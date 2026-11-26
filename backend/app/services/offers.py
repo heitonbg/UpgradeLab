@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import re
 import time
 import requests
@@ -14,9 +15,11 @@ from pathlib import Path
 from functools import lru_cache
 from sqlalchemy import select, or_, and_
 from app.core.config import settings, BACKEND_DIR
-from app.db.models import Hardware, StoreOffer, OfferSearch
+from app.core.stores import PARTNER_CATALOG_SOURCES, STORES
+from app.db.models import CatalogAccess, Hardware, StoreOffer, OfferSearch
 from app.schemas.offers import OfferInput, LABELS
 from app.services.hardware_matching import match_model
+from app.services.search_projection import search_page
 from app.services.store_providers import fetch, search_public, search_url
 
 
@@ -30,7 +33,9 @@ def model_signatures(name, kind):
     if kind == "CPU":
         pattern = r"(ryzen\s*[3579]\s*\d{4,5}[a-z0-9]*|i[3579][-\s]*\d{4,5}[a-z0-9]*|fx[-\s]*\d{4}[a-z0-9]*)"
     else:
-        pattern = r"((?:rtx|gtx|gts|gt|rx)\s*\d{3,4}\s*(?:ti\s*super|ti|super|xtx|xt)?|(?:rx\s*)?vega\s*(?:56|64)|arc\s*[ab]\d{3})"
+        pattern = (r"\b(rtx[\s-]*(?:4090|5090)[\s-]*d(?:[\s-]*v2)?\b|"
+                   r"(?:rtx|gtx|gts|gt|rx)[\s-]*\d{3,4}(?!\d)(?:[\s-]*(?:ti[\s-]*super|ti|super|xtx|xt)\b)?|"
+                   r"(?:rx[\s-]*)?vega[\s-]*(?:56|64)\b|arc[\s-]*[ab]\d{3}\b)")
     return frozenset(re.sub(r"[^a-z0-9]", "", match).replace('rxvega', 'vega') for match in re.findall(pattern, text))
 
 
@@ -190,40 +195,79 @@ def public_offer(row):
             "price_note": "Цена по прайс-листу; актуальность страницы не подтверждена" if row.origin == "catalog_import" else None}
 
 
-def available_offers(db, sources=None, category=None, include_unavailable=False,include_ineligible=False):
+def usable_offer_attributes(attributes, include_unavailable=False):
+    from app.services.price_verification import recent_check
+
+    verification = json.loads(attributes).get('price_verification', {})
+    message = str(verification.get('message', ''))
+    if re.search(r'не соответствует выбранной|модель.*не соответствует|outofstock|soldout|нет в наличии', message, re.I):
+        return False
+    return (include_unavailable or verification.get('status') != 'unavailable'
+            or not recent_check(verification, 10))
+
+
+def available_offers(db, sources=None, category=None, include_unavailable=False,include_ineligible=False, *, browse=False, internal_synced=False, search_payload=None, selection_filter=None, check_anomalies=True):
     from app.services.planning_prices import scoped_inventory
     inventory=scoped_inventory()
     if inventory is not None:
-        return [r for r in inventory if (category is None or r.category==category) and (r.source=='reference' or sources is None or r.source in sources)]
+        rows = [r for r in inventory if (category is None or r.category==category) and (r.source=='reference' or sources is None or r.source in sources)]
+        return _matching_search_rows(rows, search_payload) if search_payload is not None else rows
     from app.services.internal_offers import sync_internal
-    sync_internal(db)
+    if not internal_synced:
+        sync_internal(db, browse=browse)
     now = db_now()
-    query = select(StoreOffer).where(or_(StoreOffer.observed_at >= now - OFFER_TTL,
-                                         and_(StoreOffer.origin == "catalog_import", StoreOffer.source == "regard",
+    query = select(StoreOffer).where(or_(StoreOffer.source == "upgradelab" if browse else False,
+                                         StoreOffer.observed_at >= now - OFFER_TTL,
+                                         and_(StoreOffer.origin == "catalog_import",
                                               StoreOffer.observed_at >= now - timedelta(hours=settings.catalog_preliminary_hours))),
                                      StoreOffer.observed_at <= now + OBSERVATION_SKEW)
     if category:
         query = query.where(StoreOffer.category == category)
+    if search_payload is not None and search_payload.hardware_id is not None:
+        # Safety peers share this same hardware ID, including other sources.
+        query = query.where(StoreOffer.hardware_id == search_payload.hardware_id)
+    selected_query = query if sources is None else query.where(StoreOffer.source.in_(sources))
+    if selection_filter is not None:
+        selected_query = selected_query.where(selection_filter)
+    rows = list(db.scalars(selected_query.order_by(StoreOffer.price_rub, StoreOffer.id)))
+    if not rows:
+        return []
+    if sources is not None and check_anomalies:
+        # Safety compares linked CPU/GPU prices against other stores as well.
+        if any(row.hardware_id is not None and row.category in ('CPU', 'GPU') for row in rows):
+            peer_ids = selected_query.with_only_columns(StoreOffer.hardware_id).where(
+                StoreOffer.category.in_(('CPU', 'GPU')), StoreOffer.hardware_id.is_not(None))
+            rows.extend(db.scalars(query.where(StoreOffer.source.not_in(sources),
+                                               StoreOffer.hardware_id.in_(peer_ids))))
     from app.services.offer_safety import safe_offers
-    hardware = {h.id: h for h in db.scalars(select(Hardware))}
-    rows = safe_offers(list(db.scalars(query.order_by(StoreOffer.price_rub, StoreOffer.id))), hardware)
-    from app.services.price_verification import recent_check
-    if not include_unavailable:
-        rows = [row for row in rows if not (json.loads(row.attributes).get('price_verification', {}).get('status') == 'unavailable'
-                and recent_check(json.loads(row.attributes).get('price_verification', {}), 10))]
-    else:
-        rows = [row for row in rows if not re.search(r'не соответствует выбранной|модель.*не соответствует|outofstock|soldout|нет в наличии',
-                str(json.loads(row.attributes).get('price_verification', {}).get('message','')),re.I)]
+    hardware_ids = sorted({row.hardware_id for row in rows if row.hardware_id is not None})
+    hardware = {}
+    for start in range(0, len(hardware_ids), 500):
+        batch = hardware_ids[start:start + 500]
+        hardware.update((h.id, h) for h in db.scalars(select(Hardware).where(Hardware.id.in_(batch))))
+    rows = safe_offers(rows, hardware, check_anomalies=check_anomalies)
+    if sources is not None:
+        rows = [row for row in rows if row.source in sources]
+    # Model matching is independent of price, permissions and shipping. Keep
+    # cross-store safety above it so the peer set used for anomaly checks stays intact.
+    if search_payload is not None:
+        rows = _matching_search_rows(rows, search_payload)
+    rows = [row for row in rows if usable_offer_attributes(row.attributes, include_unavailable)]
     from app.services.catalog_access import filter_catalog
     from app.services.offer_geography import filter_geography,costed
-    from app.services.internal_offers import live_internal
-    selected=filter_catalog(db,[row for row in rows if (sources is None or row.source in sources) and live_internal(db,row)])
+    selected=filter_catalog(db, rows, browse=browse)
     if not include_ineligible:selected=[row for row in selected if json.loads(row.attributes).get('optimizer_eligible',True)]
     return sorted((costed(row) for row in filter_geography(selected)),key=lambda row:(row.price_rub,row.id))
 
 
-def search_key(payload):
-    return hashlib.sha256(json.dumps(['public-v3', payload.query.lower(), payload.category,
+def public_catalog_lookup(payload):
+    return payload.catalog_only or payload._catalog_only or (payload.method == 'http' and set(payload.sources) <= {'regard', 'upgradelab'})
+
+
+def search_key(payload, *, catalog_only=None):
+    if catalog_only is None:
+        catalog_only = public_catalog_lookup(payload)
+    return hashlib.sha256(json.dumps(['public-v4', catalog_only, payload.query.lower(), payload.category,
         sorted(payload.sources), payload.method, settings.offers_browser_search_engine,payload.city_id,payload.geo_mode,payload.max_price,payload.limit]).encode()).hexdigest()
 
 
@@ -235,6 +279,9 @@ def collect_source(source, payload, deadline, feeds, tokens):
     if source=='avito':
         return source, [], 'disabled', 'Автоматический сбор Avito отключён после отказа в доступе', {
             'attempted':False,'outcome':'access_not_permitted'}
+    if payload.catalog_only or (source in STORES and 'search' not in STORES[source]):
+        return source, [], 'catalog_import', 'Используются импортированные цены', {
+            'attempted':False,'outcome':'not_tested'}
     from app.services.source_permissions import network_allowed
     if not network_allowed(source):
         return source, [], 'disabled', 'Сетевой доступ к источнику не разрешён владельцем проекта', {'attempted':False,'outcome':'access_not_permitted'}
@@ -287,7 +334,7 @@ def collect_source(source, payload, deadline, feeds, tokens):
         return source, [], 'unavailable', 'Источник не отдал читаемые предложения: ограничение доступа, ошибка или изменившаяся разметка', {}
 
 
-def persist_search(db, payload, responses, commit=True):
+def persist_search(db, payload, responses, commit=True, *, key=None):
     statuses = []
     checked = db_now()
     for source, rows, origin, message, details in responses:
@@ -301,7 +348,8 @@ def persist_search(db, payload, responses, commit=True):
             'http_status': details.get('http_status'),
             'search_url': search_url(source, payload.query), 'discovered_urls': details.get('links', []),
             'search_engines': details.get('search_engines', [])})
-    previous = db.get(OfferSearch, search_key(payload)) or OfferSearch(key=search_key(payload))
+    key = key or search_key(payload)
+    previous = db.get(OfferSearch, key) or OfferSearch(key=key)
     previous.checked_at = checked
     if any(item['status'] == 'timeout' for item in statuses):
         previous.checked_at -= timedelta(minutes=9, seconds=30)
@@ -338,7 +386,7 @@ def batch_search_offers(db, payloads, source_first=False, priority_queries=()):
         payload._catalog_sources = restricted
         if payload.method != 'http':
             raise ValueError('Пакетный поиск поддерживает только публичные HTTP-страницы')
-        key = search_key(payload)
+        key = search_key(payload, catalog_only=payload._catalog_only)
         if key in pending:
             continue
         previous = db.get(OfferSearch, key)
@@ -361,8 +409,8 @@ def batch_search_offers(db, payloads, source_first=False, priority_queries=()):
     with ThreadPoolExecutor(max_workers=settings.offers_http_workers) as pool:
         for key, response in pool.map(collect, jobs):
             pending[key][1].append(response)
-    for payload, responses in pending.values():
-        _, statuses = persist_search(db, payload, responses, commit=False)
+    for key, (payload, responses) in pending.items():
+        _, statuses = persist_search(db, payload, responses, commit=False, key=key)
         statuses=internal_outcomes(db,payload,statuses)
         results.append({'category': payload.category, 'query': payload.query, 'sources': statuses,
                         'source_outcomes':[public_outcome(item) for item in statuses]})
@@ -374,30 +422,38 @@ def batch_search_offers(db, payloads, source_first=False, priority_queries=()):
 def search_offers(db, payload):
     from app.services.offer_geography import offer_scope
     from app.services.internal_offers import sync_internal
-    if sync_internal(db):db.commit()
-    with offer_scope(payload):return _search_offers(db,payload)
+    # Public two-source search uses local rows. collect_source still checks network
+    # permissions, and available_offers applies catalog display rights to every row.
+    started = time.perf_counter()
+    payload._catalog_only = public_catalog_lookup(payload)
+    if sync_internal(db, browse=True):
+        db.commit()
+    with offer_scope(payload):
+        result = _search_offers(db, payload)
+    elapsed = (time.perf_counter() - started) * 1000
+    if settings.offers_search_slow_ms and elapsed >= settings.offers_search_slow_ms:
+        logging.getLogger(__name__).info(
+            'offer_search duration_ms=%.1f source_count=%d matched=%d page_size=%d catalog_only=%s',
+            elapsed, len(payload.sources), result['diagnostics']['matched'], len(result['offers']),
+            payload.catalog_only)
+    return result
 
 
-def _search_offers(db, payload):
-    from app.services.catalog_access import restricted_catalog_sources
-    payload._catalog_sources = restricted_catalog_sources(db)
-    deadline = payload._deadline or time.monotonic() + 45
-    feeds, tokens = json.loads(settings.offers_feed_urls), json.loads(settings.offers_feed_tokens)
-    previous = db.get(OfferSearch, search_key(payload))
-    statuses = json.loads(previous.statuses) if previous else []
-    search_cached = previous is not None and is_fresh(previous.checked_at, SEARCH_TTL, inclusive=True)
-    if not search_cached:
-        with ThreadPoolExecutor(max_workers=settings.offers_http_workers) as pool:
-            responses = list(pool.map(lambda source: collect_source(source, payload, deadline, feeds, tokens),
-                                      dict.fromkeys(payload.sources)))
-        previous, statuses = persist_search(db, payload, responses)
-    rows = available_offers(db, payload.sources, payload.category,include_ineligible=True)
+def _matching_search_rows(rows, payload):
+    if payload.category is None:
+        grouped = {}
+        for row in rows:
+            grouped.setdefault(row.category, []).append(row)
+        matching_ids = {row.id for category, group in grouped.items()
+                        for row in _matching_search_rows(group, payload.model_copy(update={'category': category}))}
+        return [row for row in rows if row.id in matching_ids]
     if payload.category in ("CPU", "GPU"):
         rows = [row for row in rows if component_listing(row.name)]
     if payload.hardware_id:
         rows = [r for r in rows if r.hardware_id == payload.hardware_id]
     else:
-        query_signature = signature(payload.query, payload.category) if payload.category in ("CPU", "GPU") else None
+        query = re.sub(r'(?i)\b(rtx|gtx|rx|arc|ryzen)[\s-]*(?=\d)', r'\1 ', payload.query)
+        query_signature = signature(query, payload.category) if payload.category in ("CPU", "GPU") else None
         if query_signature:
             rows = [row for row in rows if signature(row.name, payload.category) == query_signature]
             memory=re.search(r'\b(\d+)\s*(?:gb|гб)\b',payload.query,re.I)
@@ -406,16 +462,111 @@ def _search_offers(db, payload):
         else:
             words = re.findall(r"[a-zа-я0-9]+", payload.query.lower())
             rows = [r for r in rows if all(word in r.name.lower() for word in words)]
+    return rows
+
+
+def _search_offers(db, payload):
+    from app.services.catalog_access import restricted_catalog_sources, validated_rights
+    payload._catalog_sources = restricted_catalog_sources(db)
+    search_cached = False
+    checked_at = db_now()
+    if payload.catalog_only:
+        statuses = [{'source': source, 'label': LABELS[source], 'status': 'catalog_import',
+                     'message': 'Используются локальные предложения', 'attempted': False,
+                     'outcome': 'not_tested'} for source in dict.fromkeys(payload.sources)]
+    else:
+        deadline = payload._deadline or time.monotonic() + 45
+        feeds, tokens = json.loads(settings.offers_feed_urls), json.loads(settings.offers_feed_tokens)
+        previous = db.get(OfferSearch, search_key(payload))
+        statuses = json.loads(previous.statuses) if previous else []
+        search_cached = previous is not None and is_fresh(previous.checked_at, SEARCH_TTL, inclusive=True)
+        if not search_cached:
+            with ThreadPoolExecutor(max_workers=settings.offers_http_workers) as pool:
+                responses = list(pool.map(lambda source: collect_source(source, payload, deadline, feeds, tokens),
+                                          dict.fromkeys(payload.sources)))
+            previous, statuses = persist_search(db, payload, responses)
+        checked_at = previous.checked_at
+    projected = search_page(db, payload)
+    if projected is None:
+        page, source_counts, facets, specs_by_id, filtered_matches = legacy_search_page(db, payload)
+    else:
+        page, source_counts, facets, specs_by_id, filtered_matches = projected
     for status in statuses:
         if status['source']=='upgradelab':
-            count=sum(r.source=='upgradelab' for r in rows)
+            count=source_counts['upgradelab']
             status.update(result_count=count,outcome='success' if count else 'no_results',attempted=False)
     candidates = [{"source": status["source"], "source_label": status["label"], "name": payload.query, "url": url}
                   for status in statuses for url in status.get("discovered_urls", [])]
     unavailable = [item['source'] for item in statuses if item['status'] in ('unavailable', 'timeout', 'disabled')]
-    return {"offers": [public_offer(r) for r in rows[:payload.limit]], "sources": statuses, "candidates": candidates,
+    offers = [public_offer(row) for row in page]
+    if payload.catalog_only:
+        for offer in offers:
+            offer['catalog_specs'] = specs_by_id[offer['id']]
+    confirmed_prices = sum(offer['price_trust'] == 'verified' for offer in offers)
+    catalog_status = None
+    if 'regard' in payload.sources and not source_counts['regard']:
+        if projected is not None:
+            from app.services.search_projection import regard_search_status
+            catalog_status = regard_search_status(db)
+        else:
+            from fastapi import Response
+            from app.api.catalog_public import catalog_readiness
+            catalog_status = catalog_readiness(db, Response())['status']
+    for status in statuses:
+        source = status['source']
+        count = source_counts[source]
+        status['matched_count'] = count
+        if source == 'regard':
+            status['catalog_result'] = ('matches' if count else
+                'catalog_empty' if catalog_status in ('not_imported', 'empty_or_historical') else
+                'catalog_restricted' if catalog_status == 'not_authorized' else 'no_matches')
+        elif payload.catalog_only and source in PARTNER_CATALOG_SOURCES:
+            access = db.get(CatalogAccess, source)
+            rights = validated_rights(access) if access else None
+            status['catalog_result'] = ('matches' if count else 'catalog_empty' if not access else
+                'catalog_restricted' if not rights or not rights.public_display or not access.public_enabled else 'no_matches')
+    reason = ('matches' if offers else 'filtered' if filtered_matches else
+              'catalog_empty' if catalog_status in ('not_imported', 'empty_or_historical') else
+              'catalog_restricted' if catalog_status == 'not_authorized' else
+              'source_unavailable' if unavailable else 'no_matches')
+    return {"offers": offers, "sources": statuses, "candidates": candidates, "facets": facets,
+            "diagnostics": {"reason": reason, "matched": sum(source_counts.values()), "excluded_by_filters": filtered_matches,
+                            "confirmed_prices_shown": confirmed_prices},
             "source_outcomes": [public_outcome(item,cached=search_cached) for item in statuses],
             "search_cached": search_cached, "unavailable_sources": unavailable,
-            "partial_result": bool(rows and unavailable),
-            "checked_at": as_utc(previous.checked_at),
+            "partial_result": bool(source_counts and unavailable),
+            "checked_at": as_utc(checked_at),
             "note": "Предложения для подбора хранятся до 24 часов с даты наблюдения; это не гарантия актуальности цены. Подтверждение страницы действительно менее 15 минут. Обмен, выкуп, неисправные товары и подозрительно низкие цены исключаются эвристическим фильтром; он не гарантирует добросовестность продавца. Условия доставки, регион и скидки проверьте на площадке."}
+
+
+def legacy_search_page(db, payload):
+    from collections import Counter
+    rows = available_offers(db, payload.sources, payload.category,include_ineligible=True,browse=True,
+                            internal_synced=True,search_payload=payload)
+    facets, specs_by_id = {}, {}
+    before_facets = len(rows)
+    if payload.catalog_only:
+        from app.services.catalog_facets import catalog_entries, filter_catalog_entries
+        entries = catalog_entries(db, rows)
+        rows, facets = filter_catalog_entries(entries, payload.facets, payload.min_price)
+        specs_by_id = {row.id: specs for row, specs in entries}
+    filtered_matches = 0
+    if not rows and (payload.geo_mode != 'all' or payload.max_price is not None):
+        from app.services.offer_geography import offer_scope
+        relaxed = payload.model_copy(update={'geo_mode':'all','city_id':None,'max_price':None})
+        with offer_scope(relaxed):
+            unfiltered = available_offers(db, payload.sources, payload.category, include_ineligible=True, browse=True,
+                                          internal_synced=True, search_payload=payload)
+        filtered_matches = len(unfiltered)
+    if not rows:
+        filtered_matches = max(filtered_matches, before_facets)
+    if payload.sort == 'newest':
+        rows.sort(key=lambda row: (row.observed_at, row.id), reverse=True)
+    elif payload.sort == 'expensive':
+        rows.sort(key=lambda row: (-row.price_rub, row.id))
+    elif payload.sort == 'name':
+        rows.sort(key=lambda row: (row.name.casefold(), row.id))
+    elif payload.catalog_only:
+        rows.sort(key=lambda row: (getattr(row, 'total_known_cost_rub', None) or row.price_rub, row.id))
+    return (rows[payload.offset:payload.offset + payload.limit],
+            Counter(row.source for row in rows), facets, specs_by_id, filtered_matches)

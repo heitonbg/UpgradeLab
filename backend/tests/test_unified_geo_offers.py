@@ -43,18 +43,112 @@ class UnifiedGeoTests(unittest.TestCase):
   for k,v in changes.items():setattr(item,k,v)
   self.db.add(item);self.db.flush();self.db.add(ListingOwner(listing_id=item.id,user_id=1));self.db.commit();return item
  def find(self,**kw):return search_offers(self.db,SearchOffers(query='RTX 5060',category='GPU',sources=['upgradelab'],**kw))
+ def test_early_model_filter_matches_previous_pipeline(self):
+  from app.services.offers import _matching_search_rows
+  self.listing()
+  self.listing(MOS, title='GeForce RTX 5060 8GB')
+  for source, url, title in [
+      ('regard', 'https://www.regard.ru/product/1101/gpu', 'GeForce RTX 5060 8GB'),
+      ('e2e4', 'https://moscow.e2e4online.ru/catalog/item/1102/', 'GeForce RTX 4060 8GB'),
+  ]:
+   self.db.add(StoreOffer(source=source, url=url, name=title, category='GPU',
+       price_rub=30000, condition='new', observed_at=NOW.replace(tzinfo=None),
+       origin='public_page', attributes=json.dumps({'geography':geography()})))
+  self.db.commit()
+
+  def previous(*args, search_payload=None, **kwargs):
+   result = available_offers(*args, **kwargs)
+   return _matching_search_rows(result, search_payload) if search_payload is not None else result
+
+  for query, scope, offset in [('rtx5060', {}, 0), ('RTX', {'city_id':KEM,'geo_mode':'local'}, 1),
+                               ('RTX 5060 Ti', {}, 0), ('RTX 5060 16GB', {}, 0), ('RTX', {}, 50)]:
+   with self.subTest(query=query, scope=scope, offset=offset):
+    def payload():
+     return SearchOffers(query=query, category='GPU', catalog_only=True, offset=offset, limit=1,
+                         sources=['regard','e2e4','upgradelab'], **scope)
+    current = search_offers(self.db, payload())
+    with patch('app.services.offers.available_offers', side_effect=previous):
+     baseline = search_offers(self.db, payload())
+    self.assertEqual(current, baseline)
+
+ def test_single_source_search_keeps_cross_store_safety_and_syncs_once(self):
+  self.listing(price='6000')
+  for source, url in [('regard', 'https://www.regard.ru/product/1001/gpu'),
+                      ('e2e4', 'https://moscow.e2e4online.ru/catalog/item/1002/')]:
+   self.db.add(StoreOffer(source=source, url=url, name='GeForce RTX 5060 8GB',
+       category='GPU', hardware_id=2, price_rub=40000, condition='new',
+       observed_at=NOW.replace(tzinfo=None), origin='public_page', attributes='{}'))
+  self.db.commit()
+  from app.services.internal_offers import sync_internal
+  with patch('app.services.internal_offers.sync_internal', wraps=sync_internal) as sync:
+   self.assertEqual(self.find()['offers'], [])
+   sync.assert_called_once_with(self.db, browse=True)
+  self.db.execute(delete(StoreOffer).where(StoreOffer.source=='e2e4'))
+  self.db.commit()
+  self.assertEqual(len(self.find()['offers']), 1)
+
+ def test_empty_category_lookup_uses_local_listings_and_keeps_geo(self):
+  self.listing()
+  self.listing(MOS)
+  request=SearchOffers(query='   ',category='GPU',sources=['upgradelab'],city_id=KEM,geo_mode='local')
+  result=search_offers(self.db,request)
+  self.assertEqual(len(result['offers']),1)
+  self.socket.assert_not_called()
+
+ def test_empty_query_never_starts_external_search(self):
+  from pydantic import ValidationError
+  for sources, method in ((['dns'],'http'),(['regard'],'web'),(['upgradelab','dns'],'http')):
+   with self.subTest(sources=sources,method=method), self.assertRaises(ValidationError):
+    SearchOffers(query='',category='GPU',sources=sources,method=method)
+
+ def test_public_search_accepts_series_and_hyphenated_model(self):
+  self.listing()
+  for query in ('rtx','RTX-5060','rtx5060'):
+   with self.subTest(query=query):
+    result=search_offers(self.db,SearchOffers(query=query,category='GPU',sources=['upgradelab']))
+    self.assertEqual(len(result['offers']),1)
+
+ def test_both_sources_answer_when_only_marketplace_matches(self):
+  self.listing()
+  with patch('app.services.source_permissions.network_allowed', return_value=True), patch('app.services.offers.search_public',side_effect=AssertionError('local lookup only')):
+   result=search_offers(self.db,SearchOffers(query='RTX 5060',category='GPU',sources=['regard','upgradelab']))
+  summaries={s['source']:s for s in result['sources']}
+  self.assertEqual(summaries['regard']['catalog_result'],'catalog_empty')
+  self.assertEqual(summaries['upgradelab']['matched_count'],1)
+  self.socket.assert_not_called()
+
  def test_local_and_other_city(self):
   self.listing();self.listing(MOS)
   self.assertEqual(len(self.find(city_id=KEM,geo_mode='local')['offers']),1)
   self.assertEqual(len(self.find()['offers']),2)
+ def test_empty_regard_catalog_has_distinct_reason(self):
+  result=search_offers(self.db,SearchOffers(query='RTX',category='GPU',sources=['regard']))
+  self.assertEqual(result['diagnostics']['reason'],'catalog_empty')
+  self.assertEqual(result['offers'],[])
+
+ def test_empty_result_distinguishes_filters_from_no_match(self):
+  self.listing()
+  filtered=self.find(city_id=MOS,geo_mode='local')
+  self.assertEqual(filtered['diagnostics']['reason'],'filtered')
+  self.assertEqual(filtered['diagnostics']['excluded_by_filters'],1)
+  missing=search_offers(self.db,SearchOffers(query='RTX 3090',category='GPU',sources=['upgradelab']))
+  self.assertEqual(missing['diagnostics']['reason'],'no_matches')
+
  def test_unknown_city_is_all_only(self):
   self.listing(None)
   self.assertEqual(self.find()['offers'][0]['geography']['location_status'],'location_unknown')
   self.assertEqual(self.find(city_id=KEM,geo_mode='local')['offers'],[])
- def test_sold_withdrawn_broken_and_expired_excluded(self):
+ def test_sold_withdrawn_and_broken_excluded(self):
   for status in ('sold','withdrawn'):self.listing(publication_status=status)
-  self.listing(condition='Неисправное');self.listing(availability_confirmed_at=NOW.replace(tzinfo=None)-timedelta(days=2))
+  self.listing(condition='Неисправное')
   self.assertEqual(self.find()['offers'],[])
+ def test_old_active_listing_is_browsable_but_cannot_be_selected(self):
+  old=NOW.replace(tzinfo=None)-timedelta(days=2)
+  self.listing(hardware_id=None, updated_at=old, created_at=old, availability_confirmed_at=None)
+  result=search_offers(self.db,SearchOffers(query='RTX',category='GPU',sources=['upgradelab']))
+  self.assertEqual(len(result['offers']),1)
+  self.assertFalse(result['offers'][0]['optimizer_eligible'])
+
  def test_deleted_listing_disappears_and_cached_id_cannot_reveal_it(self):
   item=self.listing();r=self.find()['offers'][0];self.db.execute(delete(ListingOwner).where(ListingOwner.listing_id==item.id));self.db.delete(item);self.db.commit()
   self.assertEqual(self.find()['offers'],[]);self.assertFalse(current_result(self.db,{'offer_id':r['id']}))

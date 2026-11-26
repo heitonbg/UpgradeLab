@@ -118,6 +118,20 @@ class RequirementsAnchoredFpsTests(unittest.TestCase):
         slow = self.estimate(cpu=self.cpus[2])
         self.assertLess(slow["scenario_fps"], fast["scenario_fps"])
 
+    def test_cpu_upgrade_above_requirements_still_affects_same_gpu(self):
+        other = SimpleNamespace(name="Faster CPU", raw_score=65000, type="CPU")
+        self.assertLess(self.estimate(cpu=self.cpus[1])["scenario_fps"],
+                        self.estimate(cpu=other)["scenario_fps"])
+
+    def test_resolved_steam_minimum_precedes_third_party_recommended(self):
+        steam = "https://store.steampowered.com/app/12345/"
+        profile = {**self.profile,
+                   "minimum_requirements": {"cpu": "Core i5-12400F", "gpu": "GeForce RTX 2060 SUPER"},
+                   "requirements_sources": {"minimum": {"source_url": steam}}}
+        scenario = self.estimate(profile=profile)
+        self.assertEqual(scenario["requirements"]["level"], "minimum")
+        self.assertEqual(scenario["requirements"]["source_url"], steam)
+
     def test_faster_gpu_never_reduces_fps_on_capped_curve(self):
         base_fast_gpu = {**self.base, "unrounded_fps": 160.0, "fps": 160,
                          "target_g3d_score": 39000, "min_curve_log_elasticity": 0.25}

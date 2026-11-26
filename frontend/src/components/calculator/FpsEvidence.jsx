@@ -1,13 +1,16 @@
-export function AdaptiveFpsDetails({ result }) {
+export function AdaptiveFpsDetails({ result, inline = false }) {
   if (!result) return null
   const current = result.after || result.current || result
   const sources = [...new Map((current.sources || []).map(source => [source.url || source.title, source])).values()]
-  return <details className="fps-evidence"><summary>Данные расчёта</summary>
+  const content = <>
     <p className="field-hint">Расчётный FPS зависит от сцены и настроек игры.</p>
-    {current.settings && <p>{current.settings.resolution} · {current.settings.preset}</p>}
+    <p>{current.game}{current.settings && ` · ${current.settings.resolution} · ${current.settings.preset}`}</p>
+    {current.settings && <p>Трассировка: {current.settings.rt ? 'включена' : 'выключена'} · масштабирование: {current.settings.upscaling === 'off' ? 'выключено' : current.settings.upscaling} · генерация кадров: {current.settings.frame_generation ? 'включена' : 'выключена'}</p>}
+    {current.technical_details?.status && <p>Источник оценки: {current.source_name || current.result_label || 'модель'}.</p>}
     {current.requirements_enrichment?.source_type === 'steam_developer_requirements' && current.requirements_enrichment.source_url && <p><a href={current.requirements_enrichment.source_url} target="_blank" rel="noopener noreferrer">Системные требования · Steam</a></p>}
     {sources.map((source,index)=><p key={source.url || index}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.publisher || source.title || 'Источник'}</a>{source.license && ` · ${source.license}`}</p>)}
-  </details>
+  </>
+  return inline ? content : <details className="fps-evidence"><summary>Данные расчёта</summary>{content}</details>
 }
 
 export function FpsEvidence({ outlook }) {

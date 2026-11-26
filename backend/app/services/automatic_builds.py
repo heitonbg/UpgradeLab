@@ -8,15 +8,16 @@ from itertools import product
 from types import SimpleNamespace
 from fastapi import HTTPException
 from sqlalchemy import select
-from app.db.models import Hardware
+from app.db.models import Hardware, StoreOffer
 from app.schemas.offers import LABELS
 from app.services.offers import available_offers, public_offer
 from app.services.prices import price_map, public_price
 from app.services.component_quality import quality_check
 from app.services.storage_compatibility import nvme_board_evidence
 from app.services.gaming_selection import gaming_cases, distinct_cases
-from app.services.performance import estimate_fps, fps_outlook
+from app.services.performance import estimate_profile_fps as estimate_fps, fps_outlook
 from app.services.assembly_policy import part_limit, psu_requirement, cooling_requirement
+from app.services.physical_fit import CASE_HEIGHT, cooler_case_clearance, mounting_height, physical_fit
 
 
 @memoized_check
@@ -147,7 +148,11 @@ def storage_shortlist(items, evidence, limit=8):
                for other in choices):
             continue
         frontier.append(item)
-    return frontier[:limit]
+    nvme = next((item for item in frontier if evidence[item.id]['interface'] == 'NVMe'), None)
+    shortlist = frontier[:limit]
+    if nvme is not None and limit > 1 and nvme not in shortlist:
+        shortlist[-1] = nvme
+    return shortlist
 
 
 def memory_candidates(items):
@@ -210,7 +215,37 @@ def ordered_hardware_pairs(cpus, gpus, prices, prioritize_gpu=False):
     return pairs
 
 
-def cpu_board_matches(cpu, board):
+def gaming_pair_budget_guard(hardware):
+    """Catalog-relative CPU floor for automatic gaming builds with stronger GPUs."""
+    from app.services.hardware_matching import model_key
+
+    scores = {(row.type, model_key(row.name)): row.raw_score
+              for row in hardware if row.raw_score > 0}
+    tiers = (
+        ('GeForce RTX 5070', 'AMD Ryzen 5 7500F'),
+        ('GeForce RTX 3070', 'Intel Core i5-12400F'),
+    )
+    floors = [
+        (gpu_score, cpu_score)
+        for gpu_name, cpu_name in tiers
+        if (gpu_score := scores.get(('GPU', model_key(gpu_name))))
+        and (cpu_score := scores.get(('CPU', model_key(cpu_name))))
+    ]
+
+    def accepts(cpu, gpu):
+        return all(cpu.raw_score >= cpu_floor
+                   for gpu_floor, cpu_floor in floors if gpu.raw_score >= gpu_floor)
+
+    return accepts
+
+
+def cpu_board_matches(cpu, board, *, for_new_pair=False):
+    if for_new_pair and re.search(r'\b(?:i[3579][ -]*\d{4,5}|Core\s+Ultra\s+[579]\s+\d{3})K(?:F|S)?\b', cpu.name, re.I):
+        chipsets = {'LGA1151': r'Z(?:170|270|370|390)', 'LGA1200': r'Z(?:490|590)',
+                    'LGA1700': r'Z(?:690|790)', 'LGA1851': r'Z890'}
+        supported = chipsets.get(getattr(cpu, 'socket', None))
+        if supported and not re.search(r'\b(?:' + supported + r')(?:M|I|E)?\b', board.name, re.I):
+            return False
     if re.search(r'\b(?:A520|B550)M?\b', board.name, re.I):
         return (bool(re.search(r'Ryzen\s+[3579]\s+(?:[3-9]\d{3}|\d{5})', cpu.name, re.I))
                 and not re.search(r'\b(?:3200G|3400G)\b', cpu.name, re.I))
@@ -251,12 +286,32 @@ def unique_models(offers, limit, key_fn=None):
     return result
 
 
+def expedition_33_gpu_floor(payload, hardware):
+    """Use the weakest published minimum GPU as a screening floor, not a 1440p target."""
+    from app.services.hardware_matching import model_key
+
+    game = str(getattr(payload.game, 'value', payload.game)).casefold()
+    if payload.workload != 'gaming' or not payload.mode.value.startswith(('1440p_', '4k_')):
+        return None
+    games = (game, *(str(title).casefold() for title in payload.additional_games))
+    if not any('clair obscur' in title or 'expedition 33' in title for title in games):
+        return None
+    # https://store.steampowered.com/app/1903340/Clair_Obscur_Expedition_33/
+    minimum_models = {model_key(name) for name in (
+        'GeForce GTX 1060', 'GeForce GTX 1060 6GB', 'Radeon RX 5600 XT', 'Intel Arc A380',
+    )}
+    return min((row.raw_score for row in hardware if row.type == 'GPU' and row.raw_score > 0
+                and model_key(row.name) in minimum_models), default=None)
+
 def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, flexible=False, observed=False):
     from app.services.builds import build_options, desktop_gpu
     from app.services.fps_engine_v4 import supported_profile
     game_profile = supported_profile(payload.game)
     game_name = payload.game.value if hasattr(payload.game, 'value') else str(payload.game)
-    if payload.workload=='gaming' and payload.selection_policy=='target_fps' and game_profile is not None:
+    rank_by_forecast = (payload.workload == 'gaming' and payload.selection_policy == 'target_fps'
+                        and payload.objective != 'economy')
+    if rank_by_forecast or (payload.workload == 'gaming' and payload.selection_policy == 'target_fps'
+                            and game_profile is not None):
         flexible=True
         preferred_source=None
     pool = {category: [] for category in ('motherboard', 'memory', 'storage', 'psu', 'cooler', 'case')}
@@ -295,17 +350,23 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
     cases = distinct_cases(cases)
     if preferred_source:
         for item in distinct_cases(gaming_cases([item for item in pool['case'] if item.source==preferred_source],payload.budget,payload.case_style,flexible=flexible))[:3]:
-            if item not in cases:cases.append(item)
+            if (payload.selected_case_offer_id is None or item.id == payload.selected_case_offer_id) and item not in cases:
+                cases.append(item)
     if not boards or not memory or not cases:
         raise HTTPException(400, 'В найденных предложениях нет подходящей платы, настольной памяти нужного объёма или корпуса в бюджете.')
+    case_options = shortlist(cases, 3)
+    # Keep a few taller alternatives even when inexpensive compact cases fill the shortlist.
+    measurable_cases = [(height, case) for case in cases if (height := mounting_height(case, CASE_HEIGHT)) is not None]
+    taller_cases = sorted(measurable_cases, key=lambda item: (-item[0], item[1].price_rub))[:3]
+    case_options.extend(case for _, case in taller_cases if case not in case_options)
     bases = []
     for board in boards:
         from app.services.technical_evidence import storage_status
-        storage = [item for item in pool['storage'] if storage_status(board,item)['status']!='incompatible' and (evidence[item.id]['interface'] != 'NVMe' or nvme_board_evidence(board))]
+        storage = [item for item in pool['storage'] if evidence[item.id]['capacity_gb'] >= (payload.minimum_storage_gb or 0) and storage_status(board,item)['status']!='incompatible' and (evidence[item.id]['interface'] != 'NVMe' or nvme_board_evidence(board))]
         if not storage:
             continue
         drives = storage_shortlist(storage, evidence)
-        for ram, drive, case in product(memory, drives, shortlist(cases,3)):
+        for ram, drive, case in product(memory, drives, case_options):
             board_format = attrs(board).get('form_factor')
             if attrs(case).get('board_formats') and board_format and board_format not in attrs(case)['board_formats']:
                 continue
@@ -321,8 +382,16 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
     hardware = list(db.scalars(select(Hardware)))
     cpus = [item for item in hardware if item.type == 'CPU' and item.raw_score>0 and item.socket == payload.socket and item.id in prices]
     gpus = [item for item in hardware if item.type == 'GPU' and item.raw_score>0 and item.id in prices and desktop_gpu(item.name)]
+    if payload.workload == 'gaming' and payload.selected_cpu_id is None:
+        from app.services.gaming_selection import has_integrated_graphics
+        cpus = [item for item in cpus if not has_integrated_graphics(item)]
     cpus=[h for h in cpus if payload.selected_cpu_id is None or h.id==payload.selected_cpu_id]
     gpus=[h for h in gpus if payload.selected_gpu_id is None or h.id==payload.selected_gpu_id]
+    gpu_floor = expedition_33_gpu_floor(payload, hardware)
+    if gpu_floor is not None:
+        gpus = [gpu for gpu in gpus if gpu.raw_score >= gpu_floor]
+        if not gpus:
+            raise HTTPException(400, 'Для Clair Obscur в выбранном разрешении нет видеокарты уровня минимальных требований среди доступных предложений.')
     from app.core.config import settings
     def bounded(items,limit):
         if len(items)<=limit:return items
@@ -347,76 +416,98 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
     cpus=bounded(cpus,settings.builder_max_cpu_candidates);gpus=bounded(gpus,settings.builder_max_gpu_candidates)
     deadline=time.monotonic()+settings.builder_seconds_per_profile
     timed_out=False;examined=0
+    excluded = dict(platform=0, power_or_cooling=0, budget=0, physical_fit=0)
     options, compositions = [], {}
     # Board/CPU compatibility does not depend on the GPU. Do not repeat its
     # regex and attribute checks for every RAM/SSD/case combination of every GPU.
     cpu_bases={}
     target_policy=payload.workload=='gaming' and payload.selection_policy=='target_fps' and game_profile is not None
-    prioritize_gpu = (payload.workload == 'gaming' and payload.objective == 'performance'
+    prioritize_gpu = (payload.workload == 'gaming' and payload.objective in ('balanced', 'performance')
                       and not (game_name == 'CS2' and payload.mode.value == '1080p_low'))
+    additional_profiles = [profile for title in payload.additional_games if (profile := supported_profile(title)) is not None]
     pairs=ordered_hardware_pairs(cpus,gpus,prices,prioritize_gpu)
+    if payload.workload == 'gaming' and not (payload.selected_cpu_id and payload.selected_gpu_id):
+        accepts_pair = gaming_pair_budget_guard(hardware)
+        eligible_pairs = [(cpu, gpu) for cpu, gpu in pairs if accepts_pair(cpu, gpu)]
+        excluded['cpu_gpu_balance'] = len(pairs) - len(eligible_pairs)
+        pairs = eligible_pairs
+    def pair_fps(cpu, gpu, profile):
+        return min(estimate_fps(cpu.raw_score, gpu.raw_score, gpu.name, game,
+                                payload.mode, cpu.name)
+                   for game in [profile, *additional_profiles])
+
     if target_policy:
         support_floor=min(cost for cost,_ in bases)+min(row.price_rub for row in pool['psu'])+min(row.price_rub for row in pool['cooler'])
+        from app.services.gaming_selection import cpu_preference
         def priority(pair):
             cpu,gpu=pair
-            fps=estimate_fps(cpu.raw_score,gpu.raw_score,gpu.name,payload.game,payload.mode,1.0,cpu.name)
+            fps=pair_fps(cpu, gpu, game_profile)
             floor=prices[cpu.id].price_rub+prices[gpu.id].price_rub+support_floor
-            return (floor>payload.budget,fps<payload.target_fps,floor if fps>=payload.target_fps else -fps,cpu.id,gpu.id)
+            if payload.objective == 'performance':
+                tier = cpu_preference(cpu) if fps >= payload.target_fps else 0
+                return (floor > payload.budget, fps < payload.target_fps, -tier, -fps, floor, cpu.id, gpu.id)
+            return (floor>payload.budget,fps<payload.target_fps,floor if fps>=payload.target_fps else -fps,
+                    -fps, cpu.id,gpu.id)
         pairs=sorted(pairs,key=priority)
     for cpu, gpu in pairs:
         if time.monotonic()>deadline:
             timed_out=True;break
         examined+=1
         if cpu.id not in cpu_bases:
-            compatible_boards={board.id for board in boards if cpu_board_matches(cpu,board)}
+            compatible_boards={board.id for board in boards if cpu_board_matches(cpu, board, for_new_pair=True)}
             compatible=sorted(((cost,base) for cost,base in bases if base[0].id in compatible_boards),
                               key=lambda row:(row[0],-source_count(row[1])))
             costs=[row[0] for row in compatible]
             cpu_bases[cpu.id]=(compatible,costs,costs[0] if costs else payload.budget+1)
         compatible,costs,minimum_base=cpu_bases[cpu.id]
+        if not compatible:
+            excluded['platform'] += 1
+            continue
         watts, cooling = psu_requirement(cpu, gpu), cooling_requirement(cpu)
         from app.services.technical_evidence import psu_status
         supplies = [item for item in pool['psu'] if evidence[item.id]['watts'] >= watts and psu_status(item,cpu,gpu)['status']!='incompatible']
         coolers = [item for item in pool['cooler'] if evidence[item.id]['cooling_class'] >= cooling]
         if not supplies or not coolers:
+            excluded['power_or_cooling'] += 1
             continue
         supply, cooler = min(supplies, key=lambda item:item.price_rub), min(coolers, key=lambda item:item.price_rub)
         pair_cost = prices[cpu.id].price_rub + prices[gpu.id].price_rub
         base_limit=payload.budget-pair_cost-supply.price_rub-cooler.price_rub
         if minimum_base>base_limit:
+            excluded['budget'] += 1
             continue
         viable = compatible[:bisect_right(costs,base_limit)]
         if not viable:
             continue
-        # Prefer a verified 1 TB NVMe at a modest full-build premium.
-        # The CPU/GPU pair and all eight component prices are already feasible.
-        cheapest_cost = min(row[0] for row in viable)
-        cheapest = min(viable, key=lambda row: row[0])
-        cheap_drive = cheapest[1][2]
-        cheap_spec = evidence[cheap_drive.id]
-        cheap_price_per_gb = cheap_drive.price_rub / cheap_spec['capacity_gb']
-        def acceptable_drive(row):
-            if preferred_source:
-                return True
-            drive = row[1][2]
-            capacity = evidence[drive.id]['capacity_gb']
-            if drive.price_rub / capacity > cheap_price_per_gb * 1.10:
-                return False
-            # 2 TB is optional; use it when the additional complete-build cost
-            # is modest and capacity is actually priced from this offer.
-            return capacity < 2000 or row[0] - cheapest_cost <= payload.budget * .05
-        suitable = ([row for row in viable if acceptable_drive(row)] or [cheapest]) if not target_policy else []
-        def drive_rank(row):
-            drive = evidence[row[1][2].id]
-            capacity = drive['capacity_gb']
-            return (source_count(row[1]) if preferred_source else 0,
-                    capacity >= 1000 if payload.budget >= 80000 else capacity >= 500,
-                    drive['interface'] == 'NVMe',
-                    min(capacity, 2000), -row[0])
-        cost, base = min(viable,key=lambda row:row[0]) if target_policy else max(suitable, key=drive_rank)
+        # Prefer the lowest-priced compatible NVMe without sacrificing the
+        # selected CPU/GPU or spending more than 5% extra on the whole build.
+        cheapest_cost = viable[0][0]
+        cheapest = viable[0]
+        support_limit = cheapest_cost + round((pair_cost + cheapest_cost + supply.price_rub + cooler.price_rub) * .05)
+        cap = cheapest_cost if payload.objective == 'economy' else support_limit
+        candidates = viable[:bisect_right(costs, cap)]
+        if preferred_source:
+            # Explicit source preferences take priority over the default SSD preference.
+            best_source_count = max(source_count(row[1]) for row in viable)
+            candidates = [row for row in viable if source_count(row[1]) == best_source_count]
+            cheapest = candidates[0]
+        nvme = [row for row in candidates if evidence[row[1][2].id]['interface'] == 'NVMe']
+        cost, base = min(nvme, key=lambda row: (row[1][2].price_rub, row[0])) if nvme else cheapest
+        if (target_policy and payload.objective == 'balanced'
+                and pair_fps(cpu, gpu, game_profile) < payload.target_fps):
+            # Keep the same board and case while spending only the supporting
+            # parts allowance. Prefer NVMe where the selected board supports it.
+            selected_drive = evidence[base[2].id]
+            storage_candidates = [row for row in candidates
+                                  if row[1][0].id == base[0].id and row[1][3].id == base[3].id
+                                  and evidence[row[1][2].id]['interface'] == selected_drive['interface']]
+            if storage_candidates:
+                cost, base = max(storage_candidates, key=lambda row: (
+                    evidence[row[1][2].id]['capacity_gb'], -row[0]))
         # Compare RAM options for this same board/SSD/case composition. The
         # optimization uses declared capacity/modules/speed, never an FPS bonus.
-        memory_ties = viable[:bisect_right(costs, cost)] if target_policy else viable
+        optimize_support = not target_policy or payload.objective == 'balanced'
+        memory_ties = candidates if optimize_support else [row for row in candidates if row[0] <= cost]
         same_support = [(candidate_cost, candidate) for candidate_cost, candidate in memory_ties
                         if candidate[0].id == base[0].id and candidate[2].id == base[2].id
                         and candidate[3].id == base[3].id]
@@ -427,7 +518,8 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                 q = memory_quality(cfg, payload.ram_capacity_gb)
                 speed=cfg.get('speed_mt_s') or 0
                 kit=bool(cfg.get('factory_kit'))
-                if target_policy:return (candidate_cost, -kit, -speed)
+                if target_policy:
+                    return (-q, -kit, -speed, candidate_cost) if optimize_support else (candidate_cost, -kit, -speed)
                 if payload.objective == 'economy':
                     return (candidate_cost, -q, -speed)
                 if payload.objective == 'balanced':
@@ -455,26 +547,38 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                     and item.price_rub <= supply.price_rub + 1000
                     and base_cost + item.price_rub + cooler.price_rub <= payload.budget]
             supply = gold[0] if gold else supply
-        from app.services.physical_fit import physical_fit
-        from app.db.models import StoreOffer
         gpu_offer=db.get(StoreOffer,getattr(prices[gpu.id],'offer_id',None)) if getattr(prices[gpu.id],'offer_id',None) else None
         if physical_fit(base[0],gpu_offer,base[3],supply,cooler)['status']=='incompatible':
             replacements=[]
+            candidate_supplies = shortlist(supplies, 4)
+            coolers_by_case = {}
             for candidate_cost,candidate_base in viable:
-                for candidate_supply,candidate_cooler in product(shortlist(supplies,4),shortlist(coolers,4)):
+                candidate_case = candidate_base[3]
+                if candidate_case.id not in coolers_by_case:
+                    fitted, unknown = [], []
+                    for candidate_cooler in coolers:
+                        clearance = cooler_case_clearance(candidate_case, candidate_cooler)
+                        if clearance is None:
+                            unknown.append(candidate_cooler)
+                        elif clearance >= 0:
+                            fitted.append(candidate_cooler)
+                    coolers_by_case[candidate_case.id] = [(False, item) for item in shortlist(fitted,4)] + [(True, item) for item in shortlist(unknown,4)]
+                for candidate_supply,(unverified,candidate_cooler) in product(candidate_supplies,coolers_by_case[candidate_case.id]):
                     total=pair_cost+candidate_cost+candidate_supply.price_rub+candidate_cooler.price_rub
                     if total<=payload.budget and physical_fit(candidate_base[0],gpu_offer,candidate_base[3],candidate_supply,candidate_cooler)['status']!='incompatible':
-                        replacements.append((total,candidate_cost,candidate_base,candidate_supply,candidate_cooler))
-            if not replacements:continue
-            _,cost,base,supply,cooler=min(replacements,key=lambda item:item[0])
+                        replacements.append((unverified,total,candidate_cost,candidate_base,candidate_supply,candidate_cooler))
+            if not replacements:
+                excluded['physical_fit'] += 1
+                continue
+            _,_,cost,base,supply,cooler=min(replacements,key=lambda item:item[:2])
         components = [*base, supply, cooler]
         cost = prices[cpu.id].price_rub + prices[gpu.id].price_rub + sum(item.price_rub for item in components)
         if cost > payload.budget:
+            excluded['budget'] += 1
             continue
         memory_info = memory_configuration(base[1])
         # Keep legacy FPS independent of uncalibrated RAM/channel heuristics.
-        fps = (estimate_fps(cpu.raw_score, gpu.raw_score, gpu.name, game_profile, payload.mode, 1.0, cpu.name)
-               if game_profile is not None else None)
+        fps = pair_fps(cpu, gpu, game_profile) if game_profile is not None else None
         # Equal-weight geometric mean of normalized CPU Mark, GPU G3D Mark,
         # and declared RAM quality. This is a hardware proxy, not calibrated FPS.
         ram_score=memory_quality(memory_info,payload.ram_capacity_gb)
@@ -498,7 +602,43 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
         compositions[(cpu.id, gpu.id)] = components
     options = [o for o in options if (payload.selected_cpu_id is None or o[0].id == payload.selected_cpu_id)
                and (payload.selected_gpu_id is None or o[1].id == payload.selected_gpu_id)]
-    if options and payload.workload == 'gaming':
+    forecast_options = []
+    if options and rank_by_forecast:
+        from app.services.adaptive_fps import predict_adaptive_fps
+
+        # Preserve each affordable GPU tier and a range of CPU prices.
+        # Large inventories use a bounded sample per GPU instead of spending
+        # the entire forecasting pass on one platform or one video card.
+        candidates = options
+        if len(options) > 120:
+            by_gpu = {}
+            for option in options:
+                by_gpu.setdefault(option[1].id, []).append(option)
+            candidates = []
+            for group in by_gpu.values():
+                cheapest = sorted(group, key=lambda o: (o[2], -o[0].raw_score, o[0].id))
+                fastest = sorted(group, key=lambda o: (-o[6] if game_name == 'CS2' and payload.mode.value == '1080p_low' else -o[7],
+                                                        -o[0].raw_score, o[2], o[0].id))
+                selected = {o[0].id: o for o in (*cheapest[:2], *fastest[:2])}
+                candidates.extend(selected.values())
+
+        resolution, preset = payload.mode.value.rsplit('_', 1)
+        if resolution == '4k':
+            resolution = '4K'
+        cpu_catalog = [row for row in hardware if row.type == 'CPU' and row.raw_score > 0]
+        gpu_catalog = [row for row in hardware if row.type == 'GPU' and row.raw_score > 0]
+        for option in candidates:
+            cpu, gpu = option[:2]
+            ram = memory_configuration(compositions[cpu.id, gpu.id][1])
+            forecast_settings = {'resolution': resolution, 'preset': preset,
+                        'ram_type': ram['ram_type'], 'ram_channels': ram['modules'],
+                        'ram_capacity_gb': ram['capacity_gb']}
+            estimates = [predict_adaptive_fps(cpu, gpu, game, forecast_settings, cpu_catalog=cpu_catalog,
+                                              gpu_catalog=gpu_catalog).get('average_fps')
+                         for game in (game_name, *payload.additional_games)]
+            if all(fps is not None for fps in estimates):
+                forecast_options.append((*option[:3], min(estimates), *option[4:]))
+    elif options and payload.workload == 'gaming':
         from app.services.benchmark_model_v2 import has_native_pair_measurement
         from app.services.adaptive_fps import predict_adaptive_fps
         resolution, preset = payload.mode.value.rsplit('_', 1)
@@ -506,6 +646,8 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
             resolution = '4K'
         for index, option in enumerate(options):
             cpu, gpu = option[:2]
+            if payload.additional_games:
+                continue  # Final multi-game forecasts are resolved together for each shortlisted build.
             if game_profile is not None and not has_native_pair_measurement(cpu.name, gpu.name, game_name, preset):
                 continue
             memory_info = memory_configuration(compositions[(cpu.id, gpu.id)][1])
@@ -526,9 +668,50 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                   (prices[gpu.id].source==preferred_source) for cpu,gpu,*_ in options}
         most = max(counts.values())
         options = [option for option in options if counts[(option[0].id,option[1].id)] == most]
-    if target_policy:
+    from app.services.workload_rules import detect_workloads
+    gpu_work = payload.workload == 'cpu_work' and (
+        payload.purpose in ('editing', 'local_ai') or
+        any(rule.gpu_priority for rule in detect_workloads(payload.task_description))
+    )
+    if forecast_options:
+        from app.services.target_selection import choose_build_roles
+
+        def components(option):
+            cpu, gpu = option[:2]
+            supporting = compositions[cpu.id, gpu.id]
+            return (gpu.raw_score, prices[gpu.id].price_rub, cpu.raw_score,
+                    memory_configuration(supporting[1])['capacity_gb'],
+                    evidence[supporting[2].id]['capacity_gb'])
+
+        from app.services.target_selection import balanced_build_choice
+        primary = (balanced_build_choice(forecast_options, payload.target_fps,
+                   fps=lambda o: o[3], cost=lambda o: o[2],
+                   cpu_mark=lambda o: o[0].raw_score, gpu_id=lambda o: o[1].id)
+                   if payload.objective == 'balanced' else None)
+        roles = choose_build_roles(forecast_options, payload.target_fps, fps=lambda o: o[3],
+                                   cost=lambda o: o[2], socket=lambda _: payload.socket,
+                                   identity=lambda o: (o[0].id, o[1].id),
+                                   gpu_score=lambda o: o[1].raw_score, components=components,
+                                   prefer_cpu_headroom=payload.objective == 'performance',
+                                   primary_identity=(primary[0].id, primary[1].id) if primary else None)
+        variants = [(role, 'Игровая сборка', 'Подбор по прогнозу FPS для выбранных игр.', option)
+                    for role, option in roles]
+        # Keep the least expensive goal-reaching option for the cross-platform comparison,
+        # even when this platform has already filled its local card slots.
+        economy = min((o for o in forecast_options if o[3] >= payload.target_fps),
+                      key=lambda o: (o[2], -o[3]), default=None)
+        if economy is not None and all(option is not economy for _, _, _, option in variants):
+            variants.append(('economy', 'Достижение цели с экономией',
+                             'Минимальная цена среди оценённых сборок этой платформы.', economy))
+    elif target_policy:
         from app.services.target_selection import target_variants
-        variants=target_variants(options,payload.target_fps,prefer_cpu_headroom=payload.objective=='performance')
+        variants=target_variants(options,payload.target_fps,prefer_cpu_headroom=payload.objective=='performance',
+                                 balanced=payload.objective=='balanced')
+    elif gpu_work and payload.objective != 'economy':
+        variants = build_options(
+            options, payload.target_fps, payload.game, payload.mode, payload.workload, payload.objective,
+            hardware_rank=lambda option: (option[1].raw_score, option[0].raw_score, -option[2]),
+        )
     else:
         variants = build_options(options, payload.target_fps, payload.game, payload.mode, payload.workload, payload.objective,
                              hardware_score=(lambda option: option[4]) if payload.workload=='gaming' else None,
@@ -539,7 +722,9 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
 
     def render(option, key='recommended', title='Рекомендуемая', summary='Сбалансированная игровая конфигурация в вашем бюджете.'):
         cpu, gpu, _, fps = option[:4]
-        if payload.workload == 'gaming' and game_profile is None:
+        if gpu_work and payload.objective != 'economy':
+            summary = 'Рабочий профиль с приоритетом видеокарты по G3D Mark.'
+        if payload.workload == 'gaming' and game_profile is None and not forecast_options:
             summary = 'Игровой FPS для этой игры не оценён. Состав выбран по относительным аппаратным рейтингам CPU/GPU и совместимости.'
         if not target_policy and key == 'recommended' and payload.workload == 'gaming' and payload.objective == 'performance' and game_profile is not None:
             title = 'Максимальная игровая производительность'
@@ -550,12 +735,18 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
             summary = priority + 'Реальный FPS для этой полной конфигурации не измерен.'
         supporting = list(compositions[(cpu.id, gpu.id)])
         board = supporting[0]
-        if payload.selected_case_offer_id is None and not target_policy:
+        if payload.selected_case_offer_id is None and not target_policy and not rank_by_forecast:
             index = {'recommended': 0, 'value': 1, 'performance': 2}[key]
             base_cost = sum(item.price_rub for item in supporting) - supporting[3].price_rub
-            board_format = attrs(board).get('form_factor')
-            alternatives = [case for case in cases if (not attrs(case).get('board_formats') or not board_format or board_format in attrs(case)['board_formats'])
-                            and prices[cpu.id].price_rub + prices[gpu.id].price_rub + base_cost + case.price_rub <= payload.budget]
+            gpu_offer_id = getattr(prices[gpu.id], 'offer_id', None)
+            gpu_offer = db.get(StoreOffer, gpu_offer_id) if gpu_offer_id else None
+            supply, cooler = supporting[4:6]
+            pair_cost = prices[cpu.id].price_rub + prices[gpu.id].price_rub
+            alternatives = [
+                case for case in cases
+                if pair_cost + base_cost + case.price_rub <= payload.budget
+                and physical_fit(board, gpu_offer, case, supply, cooler)['status'] != 'incompatible'
+            ]
             if alternatives:
                 preferred_cases = [case for case in alternatives if not preferred_source or
                                    supporting[3].source != preferred_source or case.source == preferred_source]
@@ -583,16 +774,16 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
             'balanced_floor_proxy': option[5], 'scenario_tiebreak_proxy': option[6],
         }
         cpu_limited_build = game_name == 'CS2' and payload.mode.value == '1080p_low'
-        selection_basis = ('target_fps_same_gpu_cpu_headroom' if target_policy and payload.objective=='performance' else 'target_fps_then_complete_cost' if target_policy else 'cpu_mark' if payload.workload=='cpu_work' else
+        selection_basis = ('target_fps_platform_tier_and_performance' if target_policy and payload.objective=='performance' else 'target_fps_value_in_budget' if target_policy and payload.objective=='balanced' else 'target_fps_then_complete_cost' if target_policy else 'gpu_work_mark' if gpu_work and payload.objective != 'economy' else 'cpu_mark' if payload.workload=='cpu_work' else
                            'cpu_gaming_proxy_then_gpu_percentile' if payload.objective=='performance' and cpu_limited_build else
                            'gpu_percentile_then_cpu_gaming_proxy' if payload.objective=='performance' else
                            'weakest_normalized_cpu_gpu_ram_hardware_dimension')
-        return {'solver_diagnostics':{'method':'bounded joint search','cpu_candidates':len(cpus),'gpu_candidates':len(gpus),'original_cpu_candidates':original_counts[0],'original_gpu_candidates':original_counts[1],'pairs_examined':examined,'time_limit_reached':timed_out,'global_optimum_proven':False},'workload':payload.workload,'objective':payload.objective, 'selection_score':fps if target_policy else cpu.raw_score if payload.workload=='cpu_work' else option[5], 'selection_basis':selection_basis, 'hardware_quality_score':None if payload.workload=='cpu_work' else option[4], 'hardware_quality_basis':None if payload.workload=='cpu_work' else 'conservative_cpu_mark_total_and_per_core_percentile_gpu_g3d_and_declared_ram_proxy', 'hardware_metrics':hardware_metrics, 'scenario': 'build', 'game': game_name, 'mode': payload.mode.value, 'variant_key': key, 'title': title, 'summary': summary,
+        return {'solver_diagnostics':{'method':'bounded joint search','cpu_candidates':len(cpus),'gpu_candidates':len(gpus),'original_cpu_candidates':original_counts[0],'original_gpu_candidates':original_counts[1],'pairs_examined':examined,'excluded_pairs':dict(excluded),'time_limit_reached':timed_out,'global_optimum_proven':False},'workload':payload.workload,'objective':payload.objective, 'selection_score':fps if target_policy else gpu.raw_score if selection_basis == 'gpu_work_mark' else cpu.raw_score if payload.workload=='cpu_work' else option[5], 'selection_basis':selection_basis, 'hardware_quality_score':None if payload.workload=='cpu_work' else option[4], 'hardware_quality_basis':None if payload.workload=='cpu_work' else 'conservative_cpu_mark_total_and_per_core_percentile_gpu_g3d_and_declared_ram_proxy', 'hardware_metrics':hardware_metrics, 'scenario': 'build', 'game': game_name, 'mode': payload.mode.value, 'variant_key': key, 'title': title, 'summary': summary,
                 'actual_config': {'socket':payload.socket,'ram_type':payload.ram_type,'ram_capacity_gb':payload.ram_capacity_gb},
                 'budget_reallocated': flexible or supporting[2].price_rub > part_limit('storage', payload.budget), 'memory_configuration': memory_info,
                 'preferred_parts_count': sum(item.get('price_source') == LABELS.get(preferred_source) for item in parts),
                 'parts': parts, 'total_price': total, 'remaining_budget': payload.budget - total,
-                'fps': fps if gaming_metrics else None,
+                'fps': fps if gaming_metrics or forecast_options else None,
                 'fps_outlook': outlook,
                 # No current benchmark validates this complete CPU/GPU/RAM
                 # configuration; a legacy interval cannot certify the goal.
@@ -611,6 +802,25 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                     'Длина GPU, высота кулера и все физические зазоры автоматически подтверждены только при наличии характеристик предложений; перед покупкой сверьте размеры.',
                     ('FPS — оценочный диапазон по модели; стоимость доставки включается только при наличии явных данных; персональные скидки не учтены.'
                      if gaming_metrics else 'Рабочий профиль ранжирован по CPU Mark; FPS и скорость приложений не оценивались.') ]}
+    if target_policy and not forecast_options and payload.objective != 'economy':
+        from app.services.target_selection import balanced_shortfall
+
+        baseline = max(options, key=lambda option: (option[3], -option[2]))
+        if baseline[3] < payload.target_fps:
+            def components(option):
+                cpu, gpu = option[:2]
+                supporting = compositions[(cpu.id, gpu.id)]
+                ram = memory_configuration(supporting[1])
+                return (gpu.raw_score, prices[gpu.id].price_rub, cpu.raw_score,
+                        ram['capacity_gb'], evidence[supporting[2].id]['capacity_gb'])
+
+            balanced = balanced_shortfall(options, baseline, fps=lambda option: option[3],
+                                           cost=lambda option: option[2], components=components)
+            if balanced is not None and all(option is not balanced for _, _, _, option in variants):
+                variants.append(('balanced_shortfall', 'Баланс CPU, GPU и памяти',
+                                 'Близкий прогноз FPS с более доступной видеокартой и улучшенными комплектующими.',
+                                 balanced))
+
     alternatives = [render(option, key, title, summary) for key, title, summary, option in variants]
     result = alternatives[0]
     return {**result, 'alternatives': alternatives}

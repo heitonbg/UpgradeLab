@@ -16,7 +16,7 @@ from app.services.builds import BuildRequest, assemble
 
 
 class ManualCompatibilityTests(unittest.TestCase):
-    def build(self, cpu_name, socket, board_name, use_offer=True):
+    def build(self, cpu_name, socket, board_name, use_offer=True, case=None, cooler=None):
         engine = create_engine("sqlite://")
         Base.metadata.create_all(engine)
         try:
@@ -41,6 +41,10 @@ class ManualCompatibilityTests(unittest.TestCase):
                 db.commit()
                 other = {key: {"name": "Synthetic fixture " + key, "price": 0}
                          for key in ("memory", "storage", "psu", "case", "cooler")}
+                if case:
+                    other['case']['name'] = case
+                if cooler:
+                    other['cooler']['name'] = cooler
                 request = BuildRequest(scenario="build", budget=10000, game="CS2", mode="1080p_low",
                                        socket=socket, ram_type="DDR4", ram_capacity_gb=16,
                                        motherboard=board, **other)
@@ -88,6 +92,11 @@ class ManualCompatibilityTests(unittest.TestCase):
     def test_unknown_board_name_preserves_existing_manual_flow(self):
         result = self.build("Intel Core i5-9400F", "LGA1151", "Synthetic board", use_offer=False)
         self.assertTrue(any("не подтверждена" in note for note in result["compatibility_notes"]))
+
+    def test_manual_case_and_cooler_names_reject_physical_conflict(self):
+        with self.assertRaisesRegex(HTTPException, '15 мм'):
+            self.build('AMD Ryzen 5 5600', 'AM4', 'ASRock B450M DDR4',
+                       case='ExeGate mEVO-9302 Black', cooler='DeepCool AG400')
 
 
 if __name__ == "__main__":

@@ -34,6 +34,8 @@ def pause_source(source, product=False):
 def search_url(source, query):
     if source=="upgradelab":return "/?tab=marketplace"
     store = STORES[source]
+    if 'search' not in store:
+        return f"https://{store['domain']}/"
     if source == "nix":
         return store["search"] + "?section=video_cards_all#" + urlencode({"keywords": query})
     return store["search"] + "?" + urlencode({store["query"]: query})
@@ -83,7 +85,7 @@ def money(value):
     return int(amount)
 
 
-def parse_html(source, html, category, page_url=None, require_single_price=False):
+def parse_html(source, html, category, page_url=None, require_single_price=False, include_out_of_stock=False):
     # A link to a CAPTCHA script is not a challenge. Shops include those scripts
     # on ordinary product pages too; inspect visible text instead of JavaScript.
     visible = re.sub(r'<(script|style)\b[^>]*>.*?</\1\s*>', '', html, flags=re.I|re.S)
@@ -107,7 +109,8 @@ def parse_html(source, html, category, page_url=None, require_single_price=False
     prices = {}
 
     def add(name, price, url, currency="RUB", availability="", description="", item_condition=""):
-        if currency not in ("RUB", "RUR", "₽") or any(x in availability.lower() for x in ("outofstock", "soldout", "discontinued")):
+        unavailable = any(x in availability.lower() for x in ("outofstock", "soldout", "discontinued"))
+        if currency not in ("RUB", "RUR", "₽") or (unavailable and not include_out_of_stock):
             return
         url = urljoin(search_url(source, ""), url)
         try:
@@ -120,7 +123,11 @@ def parse_html(source, html, category, page_url=None, require_single_price=False
             row = OfferInput(source=source, name=name, category=category,
                              price_rub=money(price), url=url, observed_at=observed,
                              condition=condition,
-                             attributes={'description': str(description)[:2000]} if description else {})
+                             attributes={
+                                 **({'description': str(description)[:2000]} if description else {}),
+                                 **({'page_stock': 'out_of_stock'} if unavailable else {'page_stock': 'in_stock'} if re.fullmatch(
+                                     r'(?:https?://schema\.org/)?instock', availability.strip(), re.I) else {}),
+                             })
             if row.url in found and not row.attributes:
                 row.attributes = found[row.url].attributes
             prices.setdefault(row.url, set()).add(row.price_rub)

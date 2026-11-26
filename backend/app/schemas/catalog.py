@@ -6,14 +6,14 @@ from app.schemas.geography import GeoEvidence
 
 FIELDS={'source_id','external_product_id','sku','vendor_code','brand','title','category','model','description',
         'price','currency','availability','quantity','product_url','image_url','source_updated_at'}
-ATTRS={'socket','ram_type','capacity_gb','modules','watts','form_factor','interface','sockets','board_formats','psu_formats'}
+ATTRS={'socket','ram_type','capacity_gb','modules','watts','form_factor','interface','sockets','board_formats','psu_formats','chipset','gpu_vendor','vram_gb','cooling','height_mm','max_cooler_height_mm'}
 
 class CatalogSchema(BaseModel):
     source: str
     version: str = Field(min_length=1,max_length=50)
-    input_adapter: Literal['tabular','regard-native-v1'] = 'tabular'
+    input_adapter: Literal['tabular','regard-native-v1','e2e4-native-v1','kns-native-v1'] = 'tabular'
     source_utc_offset_minutes: int = Field(default=180,ge=-720,le=840)
-    format: Literal['csv','xlsx']
+    format: Literal['csv','xlsx','xls']
     columns: dict[str,str]
     attributes: dict[str,str] = Field(default_factory=dict)
     geography:GeoEvidence|None=None
@@ -49,6 +49,8 @@ class CatalogSchema(BaseModel):
     @model_validator(mode='after')
     def valid_schema(self):
         if self.input_adapter=='regard-native-v1' and (self.source!='regard' or self.format!='xlsx' or self.fixture):raise ValueError('invalid_regard_adapter')
+        if self.input_adapter=='e2e4-native-v1' and (self.source!='e2e4' or self.format!='xlsx' or self.fixture):raise ValueError('invalid_e2e4_adapter')
+        if self.input_adapter=='kns-native-v1' and (self.source!='kns' or self.format!='xls' or self.fixture):raise ValueError('invalid_kns_adapter')
         if self.source not in STORES:raise ValueError('unknown_source')
         if not {'title','price'}.issubset(self.columns) or not set(self.columns).issubset(FIELDS):
             raise ValueError('invalid_columns')

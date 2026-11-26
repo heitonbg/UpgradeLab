@@ -332,12 +332,15 @@ def resolve_fps_v4(cpu, gpu, game: str | GameName, resolution: str = "1080p",
                 "measurement_type": "estimated",
                 "method": legacy.get("method", "legacy_game_profile"),
                 "source_evidence": legacy.get("sources", []),
-                "workload_source": "UpgradeLab GAME_PROFILES / legacy FPS model",
+                "workload_source": "UpgradeLab GAME_PROFILES / CPU and GPU frame times",
                 "limiting_component": None,
                 "cpu_limit_assessed": False,
+                "modeled_limiting_component": (
+                    legacy["limiting_component"] if abs(legacy["cpu_ceiling"] - legacy["gpu_ceiling"]) > 3
+                    else None),
                 "missing_data": ["independent CPU/GPU workload calibration", "verified per-game scene settings"],
                 "warnings": legacy.get("warnings", []),
-                "note": "Ориентир прежней модели для поддерживаемой игры, а не прямой замер и не независимая калибровка v4.",
+                "note": "Расчёт по игровому профилю с учётом времени CPU и GPU. Точность для этой связки не подтверждена замером.",
             }
             return _with_gpu_reference_alternative(
                 legacy_result, base, gpu, label, game_row, resolution, preset,

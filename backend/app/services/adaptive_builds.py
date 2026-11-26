@@ -33,17 +33,62 @@ def platform_candidates(payload):
             for socket, ram in dict.fromkeys(configurations)]
 
 
-def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observed=False):
-    hardware = {item.id:item for item in db.scalars(select(Hardware))}
-    rows = [row for row in available_offers(db,payload.price_sources,include_unavailable=observed) if row.id in allowed_offer_ids]
-    profiles = []
-    for profile in platform_candidates(payload):
-        if (any(row.category=='CPU' and row.hardware_id in hardware and hardware[row.hardware_id].socket==profile.socket for row in rows)
-                and any(row.category=='motherboard' and board_matches(row,profile) for row in rows)
-                and any(row.category=='memory' and memory_matches(candidate,profile)
-                        for row in rows for candidate in memory_candidates([row]))):
-            profiles.append(profile)
+def _target_build_frontier(options, target_fps):
+    """Keep only useful price/FPS trade-offs, preferring the stronger build on ties.
+
+    Platform diversity is useful only when the alternative is not strictly worse
+    on both total cost and predicted FPS. In particular, a different socket must
+    not make an expensive, slower PC look like a meaningful recommendation.
+    """
+    from app.services.target_selection import target_result_rank
+
+    comparable = [item for item in options
+                  if isinstance(item.get("total_price"), (int, float))
+                  and isinstance(item.get("fps"), (int, float))]
+    if not comparable:
+        return []
+
+    # Collapse exact cost/FPS ties deterministically. The ranking uses the same
+    # objective policy as the rest of the builder (including CPU/GPU marks).
+    tied = {}
+    for item in comparable:
+        key = (item["total_price"], item["fps"])
+        previous = tied.get(key)
+        if previous is None or target_result_rank(item, target_fps) > target_result_rank(previous, target_fps):
+            tied[key] = item
+
+    ordered = sorted(tied.values(), key=lambda item: (
+        item["total_price"], -item["fps"], repr(item.get("_profile_identity"))))
+    frontier = []
+    best_fps = float("-inf")
+    for item in ordered:
+        if item["fps"] > best_fps:
+            frontier.append(item)
+            best_fps = item["fps"]
+    return frontier
+
+
+def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observed=False, *, inventory_rows=None):
     last_error = HTTPException(400,'Нужно найти совместимый комплект CPU, платы и памяти либо более доступные детали для полной сборки.')
+    if not allowed_offer_ids:
+        raise last_error
+    inventory_rows = (available_offers(db, payload.price_sources, include_unavailable=observed)
+                      if inventory_rows is None else inventory_rows)
+    eligible = [row for row in inventory_rows if row.id in allowed_offer_ids]
+    cpu_ids = {row.hardware_id for row in eligible if row.category == 'CPU'}
+    boards = [row for row in eligible if row.category == 'motherboard']
+    memories = [candidate for row in eligible if row.category == 'memory'
+                for candidate in memory_candidates([row])]
+    if not cpu_ids or not boards or not memories:
+        raise last_error
+    hardware = {item.id:item for item in db.scalars(select(Hardware))}
+    sockets = {hardware[cpu_id].socket for cpu_id in cpu_ids if cpu_id in hardware}
+    profiles = [profile for profile in platform_candidates(payload)
+                if profile.socket in sockets
+                and any(board_matches(board, profile) for board in boards)
+                and any(memory_matches(memory, profile) for memory in memories)]
+    if not profiles:
+        raise last_error
     all_candidates=[]
     def rank(result):
         if payload.workload=='gaming' and payload.selection_policy=='target_fps':
@@ -85,11 +130,19 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
                 item["_profile_socket"] = profile.socket
                 platform_variants.append(item)
         if platform_variants:
-            from app.services.target_selection import target_result_rank
+            from app.services.target_selection import balanced_build_choice, target_result_rank
+            # Preserve AM5 and economy candidates until the role selection.
             platform_variants.sort(
                 key=lambda item: target_result_rank(item, payload.target_fps), reverse=True)
-            primary = platform_variants[0]
-            if payload.objective == 'performance':
+            # Rank by the same displayed FPS used by value_first; fps_result may differ.
+            if payload.objective == 'balanced':
+                platform_variants.sort(key=lambda item: (item.get('fps') is not None, item.get('fps') or 0, -item['total_price']), reverse=True)
+            primary = (balanced_build_choice(platform_variants, payload.target_fps,
+                        fps=lambda item: item.get('fps'), cost=lambda item: item['total_price'],
+                        cpu_mark=lambda item: (item.get('hardware_metrics') or {}).get('cpu_passmark'),
+                        gpu_id=lambda item: item['_profile_identity'][2])
+                       if payload.objective == 'balanced' else platform_variants[0])
+            if payload.objective == 'performance' and primary.get('fps') is not None:
                 def cpu_gpu(item):
                     parts=item.get('parts',[])
                     return (next((p.get('id') for p in parts if p.get('type')=='CPU'),None),
@@ -97,20 +150,30 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
                 old_cpu,old_gpu=cpu_gpu(primary)
                 upgrades=[item for item in platform_variants
                     if cpu_gpu(item)[1]==old_gpu and item['_profile_socket']==primary['_profile_socket']
-                    and item.get('fps',0)>=primary.get('fps',0)
+                    and item.get('fps') is not None and item['fps']>=primary['fps']
                     and item['total_price']<=payload.budget
                     and cpu_gpu(item)[0] in hardware]
                 if old_cpu in hardware and upgrades:
                     primary=max([primary,*upgrades],key=lambda item:(hardware[cpu_gpu(item)[0]].raw_score,item.get('fps',0),-item['total_price']))
             primary_identity, primary_socket = primary["_profile_identity"], primary["_profile_socket"]
             remaining = [item for item in platform_variants if item["_profile_identity"] != primary_identity]
+            # Avoid near-identical prices for builds with substantially worse gaming FPS.
+            if primary.get('fps') is not None and primary['fps'] > 0:
+                remaining = [item for item in remaining if item.get('fps') is None
+                             or item['fps'] >= primary['fps'] * 0.75
+                             or item['total_price'] <= primary['total_price'] * 0.80]
+            if payload.objective == 'performance':
+                preferred_sockets = {item['_profile_socket'] for item in platform_variants
+                                     if target_result_rank(item, payload.target_fps)[1] >= 3}
+                remaining = [item for item in remaining if item['_profile_socket'] not in preferred_sockets
+                             or target_result_rank(item, payload.target_fps)[1] >= 3]
             selected = [primary]
             other_platform = next((item for item in remaining
                                    if item["_profile_socket"] != primary_socket), None)
             if other_platform:
                 selected.append(other_platform)
             best_fps = max((item for item in remaining if item not in selected),
-                           key=lambda item: (item.get("fps", 0), -item.get("total_price", 0)),
+                           key=lambda item: (item.get("fps") is not None, item.get("fps") or 0, -item.get("total_price", 0)),
                            default=None)
             if best_fps:
                 selected.append(best_fps)
@@ -119,6 +182,19 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
                     break
                 if item not in selected:
                     selected.append(item)
+            from app.services.target_selection import build_component_metrics, choose_build_roles
+            roles = choose_build_roles(platform_variants, payload.target_fps,
+                fps=lambda item: item.get('fps'), cost=lambda item: item.get('total_price'),
+                socket=lambda item: item['_profile_socket'], identity=lambda item: item['_profile_identity'],
+                components=build_component_metrics,
+                gpu_score=lambda item: (item.get('hardware_metrics') or {}).get('gpu_g3d_mark'),
+                primary_identity=primary['_profile_identity'])
+            if roles:
+                selected = [item for _, item in roles]
+                primary = selected[0]
+                primary_socket = primary['_profile_socket']
+                for role, item in roles:
+                    item['build_role'] = role
             primary["alternatives"] = []
             for item in selected[1:]:
                 item["title"] = (f"Альтернативная платформа {item['_profile_socket']}"
@@ -160,7 +236,7 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
     # A preferred quote can cost more than a non-preferred quote for the same
     # CPU/GPU. If that blocks every PC, retry the full budget with cheaper quotes.
     if preferred_source:
-        result=solve_profiles(payload,db,allowed_offer_ids,preferred_source=None,observed=observed)
+        result=solve_profiles(payload,db,allowed_offer_ids,preferred_source=None,observed=observed,inventory_rows=inventory_rows)
         for variant in [result,*result.get('alternatives',[])]:
             variant['preferred_source']=preferred_source
             variant['preferred_parts_count']=sum(part.get('price_source')=='Avito' for part in variant['parts'])

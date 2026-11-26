@@ -594,7 +594,8 @@ button .loading-ring{width:15px;height:15px;margin-right:8px;border-color:curren
 .upgrade-result .result-price small { margin:0; }
 .upgrade-price-value { display:block; font-size:1.2rem; }
 .upgrade-package-parts { display:grid; gap:.65rem; padding:0; margin:0; list-style:none; font-size:.8rem; }
-.upgrade-package-parts li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.3rem .7rem; border-bottom:1px solid var(--border); padding-bottom:.6rem; }
+.upgrade-package-parts li { display:grid; grid-template-columns:minmax(0,1fr); gap:.3rem; border-bottom:1px solid var(--border); padding-bottom:.6rem; min-width:0; }
+.upgrade-package-parts li strong { min-width:0; overflow-wrap:anywhere; text-align:left; }
 .upgrade-package-parts li span { overflow-wrap:anywhere; }
 .upgrade-package-parts a { color:var(--accent-text); grid-column:1/-1; }
 .result-package-parts { margin:1.25rem 0; }

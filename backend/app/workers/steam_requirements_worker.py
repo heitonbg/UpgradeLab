@@ -1,16 +1,17 @@
 """One low-rate worker per SQLite file. Run: python -m app.workers.steam_requirements_worker."""
 from __future__ import annotations
-import asyncio,logging,signal,os
+import asyncio,logging,signal,os,time
 from pathlib import Path
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError
 from app.core.config import settings
 from app.core.price_time import db_now
 from app.db.base import engine
 from app.db.models import SteamRequirements,SteamSourceState
 from app.services.steam_http import SteamClient,SteamFailure,app_id
-from app.services.steam_storage import ensure_schema,local_game,claim,finish_task,fail_task,reserve_request
+from app.services.steam_storage import ensure_schema,local_game,claim,finish_task,fail_task,reserve_request,queue_catalog_batch
 from app.services.game_catalog import key as game_key
 
 LOG=logging.getLogger('steam_requirements')
@@ -70,14 +71,43 @@ class Worker:
         stop=stop or asyncio.Event()
         async with SteamClient(before_request=self.permit) as client:
             self.client=client
+            next_catalog_check = 0
             while not stop.is_set():
-                if not await self.run_once():
+                try:
+                    worked = await self.run_once()
+                    if (not worked and settings.steam_catalog_backfill_enabled
+                            and time.monotonic() >= next_catalog_check and not self.cooldown()):
+                        added = queue_catalog_batch(self.engine)
+                        next_catalog_check = time.monotonic() + (30 if added else 3600)
+                        worked = bool(added)
+                except OperationalError as exc:
+                    code = getattr(exc.orig, 'sqlite_errorcode', 0) or 0
+                    if code & 255 not in (5, 6) and str(exc.orig) not in (
+                        'database is locked', 'database table is locked',
+                    ):
+                        raise
+                    LOG.warning('steam_worker status=deferred code=sqlite_busy')
+                    worked = False
+                if not worked:
                     try:await asyncio.wait_for(stop.wait(),timeout=settings.steam_worker_idle_seconds)
                     except TimeoutError:pass
 
 async def _run():
     worker=Worker();stop=asyncio.Event()
     loop=asyncio.get_running_loop()
+    if os.name == 'nt' and os.environ.get('UPGRADELAB_STEAM_CONTROL_PIPE') == '1':
+        import sys
+        from threading import Thread
+
+        def wait_for_parent():
+            try:
+                os.read(sys.stdin.fileno(), 1)
+            except (OSError, ValueError):
+                pass
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(stop.set)
+
+        Thread(target=wait_for_parent, name='steam-control-pipe', daemon=True).start()
     for sig in (signal.SIGINT,signal.SIGTERM):
         try:loop.add_signal_handler(sig,stop.set)
         except NotImplementedError:pass

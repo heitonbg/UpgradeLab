@@ -84,7 +84,8 @@ def calculate(
                        and c.get("socket") == cpu_socket and cpu_capacity(c.get('raw_score', 0), c.get('name', ''), game, mode, ram_boost) > cpu_cap]
     from app.services.builds import desktop_gpu
     better_gpus = [g for g in (all_gpus or []) if desktop_gpu(g.get("name", "")) and
-                   gpu_capacity(g.get('raw_score', 0), g.get('name', ''), game, mode) > gpu_cap]
+                   g.get('raw_score', 0) >= gpu_raw * 1.10
+                   and gpu_capacity(g.get('raw_score', 0), g.get('name', ''), game, mode) > gpu_cap]
     is_maxed_out = not compatible_cpus and not better_gpus
     upgraded_fps = current_fps
 
@@ -200,10 +201,13 @@ def calculate(
 
     affordable = [item for item in candidates if has_purchase_price(item) and
                   (not has_budget_limit or item['avg_price'] <= search_budget)]
+    from app.services.performance_frontier import performance_frontier
+    affordable = performance_frontier(affordable, cost=lambda item: item['avg_price'], fps=fps_for)
     unknown = [item for item in candidates if not has_purchase_price(item) and
                (not has_budget_limit or search_budget > 0)]
     stretch = [item for item in candidates if has_purchase_price(item) and
                has_budget_limit and item['avg_price'] > search_budget]
+    stretch = performance_frontier(stretch, cost=lambda item: item['avg_price'], fps=fps_for)
     eligible = [*affordable, *unknown]
 
     def choose(items):
@@ -218,7 +222,9 @@ def calculate(
     recommended = choose(affordable) if affordable else choose(unknown) if unknown and not has_budget_limit else None
     chosen = recommended
     if selected_upgrade_id:
-        selectable = candidates if sell_mode != 'budget_plus_sell' else eligible
+        selectable = candidates if sell_mode != 'budget_plus_sell' else [
+            item for item in candidates if has_purchase_price(item) and
+            (not has_budget_limit or item['avg_price'] <= search_budget)]
         chosen = next((item for item in selectable if item.get('id') == selected_upgrade_id
                        and (sell_mode != 'budget_plus_sell' or has_purchase_price(item))), None)
         if chosen is None:
@@ -265,7 +271,9 @@ def calculate(
     if eligible:
         best = max(eligible, key=lambda item: (fps_for(item), -(item.get('avg_price') or float('inf'))))
     extra = choose(stretch) if stretch else None
-    ordered = [chosen, recommended, extra, best, *sorted(eligible, key=lambda item: (
+    value = max(affordable, key=lambda item: (
+        (fps_for(item) - current_fps) / item['avg_price'], fps_for(item)), default=None)
+    ordered = [chosen, recommended, extra, value, best, *sorted(eligible, key=lambda item: (
         item.get('avg_price') or float('inf'), -fps_for(item)))]
     alternatives, seen = [], set()
     for item in ordered:

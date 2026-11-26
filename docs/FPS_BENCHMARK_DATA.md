@@ -357,3 +357,7 @@ The local FPSHQ top-50 snapshot has 2,400 rows, 50 games, and 16 GPUs: 1,666 `mo
 The requirements-anchored CPU+GPU scenario can use exact recommended requirements or exact minimum requirements if no recommended pair resolves. It uses PassMark CPU/G3D as relative hardware features and a PCGameBenchmarks or FPSHQ GPU point as baseline. Its fixed scenario parameters and sensitivity sweep are experimental, very-low-confidence and uncalibrated; no RAM factor, 1% Low, or bottleneck is generated. The current strict full-system holdout remains one point, so no universal-accuracy claim or production promotion is made.
 
 Run `backend/scripts/evaluate_requirements_anchored.py` for source/hardware coverage and monotonicity checks. It opens the SQLite database read-only. The report deliberately separates coverage from accuracy.
+
+## Повторная оценка 20 ноября 2026
+
+Исправлено повторное применение коэффициента к GPU-опоре и распознавание 4K. Воспроизведение через `python -m scripts.evaluate_fps --curated` даёт MAE 32,385 FPS на двух предсказанных конфигурациях. Таблицы выше фиксируют исходную оценку. Выборка по-прежнему недостаточна для независимой калибровки, оценки всех игр и сравнения X3D.

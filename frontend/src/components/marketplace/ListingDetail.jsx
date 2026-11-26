@@ -1,10 +1,92 @@
+import { listingPrice } from '../../lib/marketplace'
 import { technicalText, deliveryText, SPEC_FIELDS } from '../../lib/listingDetails'
 import { contactPreview } from '../../lib/contacts'
 import { ListingPhoto } from './ListingPhoto'
-import { Button } from '../ui/Button'
-import { Card } from '../ui/Card'
+import { CategoryImage } from '../CategoryImage'
 
-export function ListingDetail({ listing, onClose }) {
-  const link = contactPreview(listing.contact,listing.contact_type||undefined).contact
-  return <div className="space-y-4 animate-slide-up"><Card className="space-y-4">{listing.photo_url&&<ListingPhoto src={listing.photo_url} alt={listing.title} zoom/>}{listing.listing_type==='exchange'&&<p>Обмен на: {listing.exchange_for}</p>}<div className="flex justify-between gap-3"><span className="text-xs px-2 py-1 rounded bg-border text-gray-300">{listing.condition}</span><strong className="text-2xl text-accent">{listing.price}</strong></div><p className="text-sm text-gray-300 whitespace-pre-wrap">{listing.description || 'Описание не добавлено.'}</p><p>{listing.city_label||"Город неизвестен"}</p><p>{deliveryText(listing.delivery)}</p>{listing.delivery?.terms&&<p className="field-hint">{listing.delivery.terms}</p>}{listing.delivery?.city_labels&&<p>{Object.values(listing.delivery.city_labels).join(', ')}</p>}<p>{technicalText(listing.technical_assessment)}</p>{Object.keys(listing.technical_assessment?.catalog_fields||{}).length>0&&<div><p>Сопоставлено с существующим каталогом:</p><dl>{Object.entries(listing.technical_assessment.catalog_fields).map(([key,value])=><div key={key}><dt>{({model:'Модель',socket:'Сокет',vram:'VRAM, ГБ',watts:'Мощность, Вт',ram_type:'Тип RAM',capacity_gb:'Объём, ГБ',interface:'Интерфейс',form_factor:'Форм-фактор',cooling_class:'Класс охлаждения'})[key]||key}</dt><dd>{Array.isArray(value)?value.join(', '):String(value??'Неизвестно')}</dd></div>)}</dl></div>}{Object.keys(listing.technical_assessment?.trusted_fields||{}).length>0&&<p className="field-hint">Доступный технический профиль: {Object.keys(listing.technical_assessment.trusted_fields).map(key=>({storage_slots:'слоты накопителей',power_connectors:'разъёмы питания',system_connector_requirements:'требования питания GPU',socket:'сокет',ram_type:'тип RAM',form_factor:'форм-фактор',sockets:'крепления кулера',board_formats:'форматы плат',psu_formats:'форматы БП',length_mm:'длина GPU',height_mm:'высота кулера',max_gpu_length_mm:'ограничение длины GPU',max_cooler_height_mm:'ограничение высоты кулера',nvme_2280:'NVMe 2280'})[key]||key).join(', ')}. Это сведения о модели, а не проверка товара и цены продавца.</p>}{listing.seller_name&&<p>Продавец: {listing.seller_name}</p>}<dl>{(SPEC_FIELDS[listing.category]||[]).filter(([key])=>listing.characteristics?.[key]!=null).map(([key,label])=><div key={key}><dt>{label} · заявлено продавцом</dt><dd>{Array.isArray(listing.characteristics[key])?listing.characteristics[key].join(', '):String(listing.characteristics[key])}</dd></div>)}</dl>{listing.technical_assessment?.missing?.length>0&&<p className="field-hint">{listing.technical_assessment.missing.join('; ')}</p>}{listing.technical_assessment?.contradictions?.length>0&&<p className="field-hint">{listing.technical_assessment.contradictions.join('; ')}</p>}<p className="field-hint">{({seller_declared:"Продавец заявлял наличие и цену; смотрите дату. Независимой проверки нет.",expired:"Подтверждение продавца устарело.",not_confirmed:"Подтверждение продавца отсутствует.",not_available:"Предложение не доступно для автоматического подбора."})[listing.seller_availability]}</p><p className="field-hint">Статус: {({active:"Активно",sold:"Продано",withdrawn:"Снято с публикации"})[listing.publication_status]||"Активно"}</p><p className="field-hint">{listing.availability_confirmed_at ? `Продавец заявлял наличие и цену: ${new Date(listing.availability_confirmed_at).toLocaleString("ru-RU")}. Это не гарантия наличия.` : "Наличие продавцом не подтверждено."}{listing.updated_at && ` Изменено: ${new Date(listing.updated_at).toLocaleString("ru-RU")}.`}</p><p className="text-xs text-gray-500">Опубликовано {new Date(listing.created_at).toLocaleString('ru-RU')}</p></Card><div className="p-4 rounded-lg bg-card border border-border"><p className="text-xs text-gray-500 mb-2">КОНТАКТ ПРОДАВЦА</p><p className="text-white font-medium break-all">{listing.contact}</p>{link && <a href={link.href} target={link.href.startsWith('https:') ? '_blank' : undefined} rel={link.href.startsWith('https:') ? 'noopener noreferrer' : undefined} className="inline-block mt-4 text-accent text-sm font-semibold hover:underline">{link.label}</a>}</div><Button variant="secondary" onClick={onClose}>Закрыть</Button></div>
+const catalogLabels = {
+  model: 'Модель', socket: 'Сокет', vram: 'Видеопамять, ГБ', watts: 'Мощность, Вт',
+  ram_type: 'Тип памяти', capacity_gb: 'Объём, ГБ', interface: 'Интерфейс',
+  form_factor: 'Форм-фактор', cooling_class: 'Класс охлаждения',
+}
+const publicationLabels = {active:'Активно', sold:'Продано', withdrawn:'Снято с публикации'}
+const availabilityLabels = {
+  seller_declared:'Продавец заявил наличие и цену',
+  expired:'Сведения продавца устарели',
+  not_confirmed:'Наличие не подтверждено',
+  not_available:'Сейчас недоступно',
+}
+const date = value => value && !Number.isNaN(Date.parse(value))
+  ? new Date(value).toLocaleDateString('ru-RU', {day:'numeric', month:'long', year:'numeric'}) : null
+
+function Specifications({ rows }) {
+  return <dl>{rows.map(([label, value]) => <div key={label}>
+    <dt>{label}</dt><dd>{Array.isArray(value) ? value.join(', ') : String(value)}</dd>
+  </div>)}</dl>
+}
+
+export function ListingDetail({ listing, owned, onEdit, onShare, shareMessage }) {
+  const price = listingPrice(listing)
+  const contact = contactPreview(listing.contact, listing.contact_type || undefined).contact
+  const assessment = listing.technical_assessment
+  const catalog = Object.entries(assessment?.catalog_fields || {})
+    .filter(([key, value]) => catalogLabels[key] && value != null)
+    .map(([key, value]) => [catalogLabels[key], value])
+  const declared = (SPEC_FIELDS[listing.category] || [])
+    .filter(([key]) => listing.characteristics?.[key] != null &&
+      (assessment?.catalog_fields?.[key] == null || String(assessment.catalog_fields[key]) !== String(listing.characteristics[key])))
+    .map(([key, label]) => [label, listing.characteristics[key]])
+  const exchange = listing.listing_type === 'exchange'
+  const published = date(listing.created_at)
+  const updated = date(listing.updated_at)
+  const reported = date(listing.availability_confirmed_at)
+  const active = !listing.publication_status || listing.publication_status === 'active'
+
+  return <div className="listing-detail">
+    <div className="listing-detail-overview">
+      <div className="listing-detail-media">
+        {listing.photo_url ? <ListingPhoto src={listing.photo_url} alt={listing.title} zoom/>
+          : <CategoryImage category={listing.category} label/>}
+      </div>
+      <section className="listing-detail-summary" aria-label="Цена и контакт">
+        <div className="listing-detail-meta">
+          {listing.condition && <span className="condition-badge">{listing.condition}</span>}
+          <span>{publicationLabels[listing.publication_status] || 'Активно'}</span>
+        </div>
+        <strong className="listing-detail-amount">{exchange ? 'Обмен'
+          : price === null ? 'Цена по договорённости' : price.toLocaleString('ru-RU') + ' ₽'}</strong>
+        {exchange && listing.exchange_for && <p>Обмен на {listing.exchange_for}</p>}
+        <p className="listing-detail-availability">{availabilityLabels[listing.seller_availability] || 'Наличие не подтверждено'}{reported && ' · ' + reported}</p>
+        <div className="listing-detail-location">
+          <strong>{listing.city_label || 'Город не указан'}</strong>
+          <p>{deliveryText(listing.delivery)}</p>
+          {listing.delivery?.terms && <p>{listing.delivery.terms}</p>}
+          {Object.keys(listing.delivery?.city_labels || {}).length > 0 && <p>{Object.values(listing.delivery.city_labels).join(', ')}</p>}
+        </div>
+        <div className="listing-detail-actions">
+          {active && contact && <a className="primary-btn" href={contact.href}
+            target={contact.href.startsWith('https:') ? '_blank' : undefined}
+            rel={contact.href.startsWith('https:') ? 'noopener noreferrer' : undefined}>{contact.label}</a>}
+          {active && !contact && listing.contact && <p className="listing-detail-contact">{listing.contact}</p>}
+          <button type="button" className="secondary-btn" onClick={onShare}>Поделиться</button>
+          {owned && <button type="button" className="secondary-btn" onClick={onEdit}>Редактировать</button>}
+        </div>
+        {listing.seller_name && <p className="field-hint">Продавец · {listing.seller_name}</p>}
+        {shareMessage && <p role="status" className="listing-share-toast">{shareMessage}</p>}
+      </section>
+    </div>
+    {listing.description && <section><h3>Описание</h3><p className="listing-detail-description">{listing.description}</p></section>}
+    <details className="listing-detail-specs">
+      <summary>Характеристики и совместимость</summary>
+      <p className="field-hint">{technicalText(assessment)}</p>
+      {catalog.length > 0 && <section><h4>По данным каталога</h4><Specifications rows={catalog}/></section>}
+      {declared.length > 0 && <section><h4>Со слов продавца</h4><Specifications rows={declared}/></section>}
+      {assessment?.missing?.length > 0 && <p className="field-hint">{assessment.missing.join(' · ')}</p>}
+      {assessment?.contradictions?.length > 0 && <ul>{assessment.contradictions.map(note => <li key={note}>{note}</li>)}</ul>}
+    </details>
+    {(published || updated) && <footer className="listing-detail-dates">
+      {published && <span>Опубликовано {published}</span>}
+      {updated && updated !== published && <span>Обновлено {updated}</span>}
+    </footer>}
+  </div>
 }

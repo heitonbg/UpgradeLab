@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import tempfile
+from contextlib import ExitStack
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -13,13 +14,14 @@ if __name__ != '__main__':
     raise SkipTest('Run test_recovery_offers.py in its own process to isolate the database and settings.')
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-with tempfile.TemporaryDirectory() as directory:
+with tempfile.TemporaryDirectory() as directory, ExitStack() as cleanup:
     os.environ.update(DATABASE_URL="sqlite:///" + (Path(directory) / "features.db").as_posix(),
                       OFFERS_LIVE_SEARCH="false", OFFERS_FEED_FILE="", OFFERS_FEED_URLS="{}", SMTP_HOST="")
     from fastapi.testclient import TestClient
     from app.main import app
     from app.core.config import settings
     from app.db.base import SessionLocal, engine
+    cleanup.callback(engine.dispose)
     from app.db.models import PasswordReset, StoreOffer, Hardware
     from app.services.offers import upsert, match_offer
     from app.services.prices import price_map
@@ -28,6 +30,14 @@ with tempfile.TemporaryDirectory() as directory:
     from app.services.mail import send_reset_email
     from pydantic import ValidationError
     from sqlalchemy import select
+
+    # Explicit grants are synthetic and scoped to this isolated offline test.
+    # All public searches default to a mocked empty transport; individual
+    # scenarios below override it with their expected records/errors.
+    from types import SimpleNamespace
+    from tests.source_grants import grant_network
+    grant_network(SimpleNamespace(addCleanup=cleanup.callback))
+    cleanup.enter_context(patch('app.services.offers.search_public', return_value=[]))
 
     with TestClient(app) as client:
         email, password = "reset@example.com", "before-reset-password"
@@ -118,7 +128,7 @@ with tempfile.TemporaryDirectory() as directory:
             found=client.post('/api/offers/search',json=search)
             assert found.status_code==200 and found.json()['offers'][0]['source']=='ozon',found.text
             assert client.post('/api/offers/search',json=search).status_code==200
-            assert provider.call_count==1
+            assert provider.call_count==1, f'Expected legacy live search once, got {provider.call_count}; response: {found.json().get("sources")}'
         with SessionLocal() as db:
             discounted=rows[1].model_copy(update={"price_rub":2300,"observed_at":datetime.utcnow()})
             upsert(db,[discounted],"feed")
@@ -169,7 +179,11 @@ with tempfile.TemporaryDirectory() as directory:
         assert all(part['price_url'].startswith('https://www.ozon.ru/') for part in result.json()['parts'])
         assert client.post('/api/builds',json=assembly).status_code==201
         expanded=client.post('/api/assemble',json={**assembly,"price_sources":["dns"]})
-        assert expanded.status_code==200 and expanded.json()['status']=='complete',expanded.text
+        assert expanded.status_code == 200, expanded.text
+        # Fixture omits physical clearances and connector evidence; it must
+        # remain preliminary instead of claiming a purchase-ready complete PC.
+        assert expanded.json()['status'] == 'draft', expanded.text
+        assert expanded.json()['purchase_ready'] is False
         assert 'ozon' in expanded.json()['search_report']['additional_sources']
         with patch.object(settings,'offers_browser_enabled',False):
             restricted=client.post('/api/assemble',json={**assembly,"price_sources":["dns"],"allow_store_fallback":False})

@@ -49,7 +49,7 @@ try:
  assert s.process.poll() is None
  duplicate=subprocess.run([sys.executable,'-m','app.workers.steam_requirements_worker'],capture_output=True,text=True,timeout=15)
  assert duplicate.returncode==0 and 'another_worker' in duplicate.stderr
- if os.name=='nt':subprocess.run(['taskkill','/PID',str(first),'/T','/F'],capture_output=True,timeout=10)
+ if os.name=='nt':assert s.request_stop()
  else:s.process.kill()
  s.process.wait(timeout=10); s.check()
  second=s.process.pid; assert first!=second

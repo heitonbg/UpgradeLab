@@ -52,7 +52,12 @@ def draft_build(payload,db,preferred_source=None):
     reliable_categories={row.category for row in rows if row.id in historical}
     preferred_and_reliable={row.id for row in rows if row.id in eligible and (row.id in historical or
                             row.source==preferred_source or row.category not in reliable_categories)}
-    pools=[preferred_and_reliable,historical,eligible]
+    # The two public sources have different evidence types (store price list
+    # and seller quote). Neither should hide the other's usable parts in a draft.
+    from app.core.stores import PUBLIC_CATALOG_SOURCES
+    local_sources = set(payload.price_sources or ())
+    pools = ([eligible] if local_sources and local_sources <= set(PUBLIC_CATALOG_SOURCES)
+             else [preferred_and_reliable, historical, eligible])
     for ids in pools:
         if not ids:continue
         try:

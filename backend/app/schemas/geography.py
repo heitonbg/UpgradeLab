@@ -5,6 +5,7 @@ from pydantic import BaseModel,Field,field_validator,model_validator
 from app.services.cities import BY_ID
 
 class GeoQuery(BaseModel):
+    catalog_only: bool = False
     city_id:str|None=None
     geo_mode:Literal['all','local','delivery']='all'
     max_price:int|None=Field(default=None,gt=0,le=100000000)

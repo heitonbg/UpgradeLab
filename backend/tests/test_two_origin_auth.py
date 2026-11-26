@@ -15,8 +15,8 @@ from app.api.deps import get_db
 from app.core.config import settings
 from app.db.models import Base
 
-FRONTEND = "https://frontendupgradelab-iwrawww.waw0.amvera.tech"
-BACKEND = "https://backendupgradelab-iwrawww.waw0.amvera.tech"
+FRONTEND = "https://frontupgradelab-iwrawww.msk1.amvera.tech"
+BACKEND = "https://backupgradelab-iwrawww.msk1.amvera.tech"
 
 
 class TwoOriginAuthTests(unittest.TestCase):

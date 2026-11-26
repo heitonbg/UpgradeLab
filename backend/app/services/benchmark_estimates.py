@@ -56,10 +56,13 @@ def fpshq_gpu_reference(gpu_name, game, mode, score_hint=None):
     if not candidate_key:
         return None
     exact = next((row for row in rows if signature(row.get("gpu", ""), "GPU") == candidate_key), None)
-    family_proxy = bool(re.search(r"\b(?:RTX\s*5090\s*D|RTX\s*4090\s*D)\b", gpu_name, re.I))
-    if exact:
-        value = float(exact["fps"])
-        chosen = [exact]
+    family_key = {"rtx5090d": "rtx5090", "rtx5090dv2": "rtx5090", "rtx4090d": "rtx4090"}.get(candidate_key)
+    fallback = next((row for row in rows if signature(row.get("gpu", ""), "GPU") == family_key), None) if family_key and exact is None else None
+    family_proxy = fallback is not None
+    reference = exact or fallback
+    if reference:
+        value = float(reference["fps"])
+        chosen = [reference]
         interpolated = family_proxy
     else:
         score = score_hint or catalog_scores().get(model_key(gpu_name))
@@ -95,7 +98,7 @@ def fpshq_gpu_reference(gpu_name, game, mode, score_hint=None):
     spread = .50 if family_proxy else .40 if interpolated or provenance == "model" else .30
     note = ("FPSHQ GPU reference, not a CPU/GPU system test. CPU performance is estimated separately. " +
             ("The D model uses a same-family reference; its own measured result was not found. " if family_proxy else "") +
-            ("GPU performance is transferred by synthetic score. " if interpolated else ""))
+            ("GPU performance is transferred by synthetic score. " if interpolated and not family_proxy else ""))
     return {"fps": value, "sources": [source], "interpolated": interpolated,
             "derived": provenance == "model", "spread": spread, "note": note,
             "year": 2026, "measurement_type": provenance, "gpu_reference": True,

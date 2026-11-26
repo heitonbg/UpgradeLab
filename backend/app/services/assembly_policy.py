@@ -2,6 +2,26 @@
 import re
 
 
+# Maximum Turbo Power from Intel ARK. K and KF share the same limit here.
+INTEL_TURBO_POWER = {'13700': 253, '14700': 253, '14900': 253, '14600': 181}
+PSU_CAPACITIES = (450, 550, 650, 750, 850, 1000, 1200, 1500)
+
+
+def _reference_gpu_power(gpu):
+    name = gpu.name.upper()
+    if re.search(r'\b(?:LAPTOP|MOBILE|MAX-Q)\b', name):
+        return None
+    if re.search(r'\bRTX\s*3080\b', name):
+        known_10gb = getattr(gpu, 'vram', None) == 10 or bool(re.search(r'\b10\s*GB\b', name))
+        is_ti = bool(re.search(r'\b3080\s*TI\b', name))
+        return (320 if known_10gb and not is_ti else 350, 750)
+    if re.search(r'\bRTX\s*5080\b', name):
+        return 360, 850
+    if re.search(r'\bRTX\s*5090\b(?!\s*D\b)', name):
+        return 575, 1000
+    return None
+
+
 def part_limit(category, budget, flexible=False):
     minimum = {'storage': 3000, 'psu': 3000, 'cooler': 1200,
                'motherboard': 3000, 'memory': 2000, 'case': 1500}[category]
@@ -25,8 +45,18 @@ def psu_requirement(cpu, gpu):
         watts = 450
     else:
         watts = 650
-    if re.search(r'\bi[79][\s-]|Ryzen\s+9|\d{4,5}K\b', cpu.name, re.I):
+    if re.search(r'\bi[79][\s-]|Ryzen\s+9|\d{4,5}KF?\b', cpu.name, re.I):
         watts = max(watts, 750)
+    reference_gpu = _reference_gpu_power(gpu)
+    if reference_gpu:
+        board_power, vendor_floor = reference_gpu
+        watts = max(watts, vendor_floor)
+        intel = re.search(r'\bIntel\b.*\b(\d{5})KF?\b', cpu.name, re.I)
+        cpu_power = INTEL_TURBO_POWER.get(intel.group(1)) if intel else None
+        if cpu_power:
+            # Allow 75 W for other components and leave 20% of PSU capacity unused.
+            target = (cpu_power + board_power + 75) / 0.8
+            watts = max(watts, next(cap for cap in PSU_CAPACITIES if cap >= target))
     return watts
 
 
@@ -84,11 +114,9 @@ def search_queries(budget, socket):
     gpu = list(dict.fromkeys(gpu))
     return {
         'CPU': cpus, 'GPU': gpu,
-        'storage': ['Netac NV3000', 'Lexar NM620', 'KingSpec NX 512GB 2280', 'Crucial BX500', 'Kingston A400',
-                    'Crucial P3 Plus 500GB', 'WD Blue SN580 500GB', 'Samsung 980 500GB'] +
-                   (['Lexar NM620 1TB', 'WD Blue SN580 1TB', 'Kingston KC3000 1TB'] if budget >= 80000 else []),
+        'storage': ['SSD M.2 NVMe 2280', 'SSD NVMe', 'SSD SATA 2.5'],
         'psu': ['DeepCool PK550D', 'MSI MAG A650BN', 'Corsair CX550', 'DeepCool PK650D', 'Corsair CX650'] +
-               (['Corsair CX750', 'MSI MAG A750GL'] if budget >= 80000 else []),
+               (['Corsair CX750', 'MSI MAG A750GL', 'DeepCool PN850M', 'DeepCool PN1000M'] if budget >= 80000 else []),
         'cooler': ['ID-COOLING SE-214-XT', 'Thermalright Assassin X 120 Refined SE', 'DeepCool AG400', 'DeepCool AG300'] +
                   (['ARCTIC Freezer 36'] if budget >= 80000 else []),
     }

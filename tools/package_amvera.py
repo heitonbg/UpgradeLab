@@ -9,7 +9,7 @@ BACKEND_FILES={'amvera.yml','Dockerfile','.dockerignore','requirements.txt','req
 FRONTEND_FILES={'amvera.yml','package.json','package-lock.json','index.html','vite.config.js','postcss.config.js','tailwind.config.js'}
 BACKEND_GUIDE="""# Backend Amvera — текущий релиз
 
-Распакуйте содержимое этого ZIP прямо в корень Code backend-проекта. Среда Docker. Не заменяйте Data: /data/pc_upgrade.db, файлы прайса, аккаунты, объявления и сборки сохраняются. Перед обновлением сделайте резервную копию SQLite. При старте добавляются таблицы общих снимков, захватов и лимитов бенчмарков; готовая БД в ZIP не включена.
+Распакуйте содержимое этого ZIP прямо в корень Code backend-проекта (не в дополнительную вложенную папку). Среда Docker. Перед обновлением сделайте резервную копию Data. ZIP не содержит SQLite, прайсов или секретов; существующую Data не очищайте — там остаются база, аккаунты, объявления и сборки.
 
 Переменные backend:
 AMVERA=1
@@ -17,21 +17,33 @@ STEAM_REQUIREMENTS_ENABLED=true
 STEAM_WORKER_ENABLED=true
 STEAM_WORKER_IDLE_SECONDS=10
 STEAM_REQUEST_INTERVAL_SECONDS=4
+STEAM_CATALOG_BACKFILL_ENABLED=false
+STEAM_SEARCH_WAIT_SECONDS=18
 DATABASE_URL=sqlite:////data/pc_upgrade.db
-FRONTEND_URL=https://frontendupgradelab-iwrawww.waw0.amvera.tech
-BACKEND_URL=https://backendupgradelab-iwrawww.waw0.amvera.tech
-CORS_ORIGINS=https://frontendupgradelab-iwrawww.waw0.amvera.tech
+FRONTEND_URL=https://frontupgradelab-iwrawww.msk1.amvera.tech
+BACKEND_URL=https://backupgradelab-iwrawww.msk1.amvera.tech
+CORS_ORIGINS=https://frontupgradelab-iwrawww.msk1.amvera.tech
 COOKIE_SECURE=true
 COOKIE_SAMESITE=none
+CATALOG_ADMIN_USER_IDS=<числовой ID аккаунта администратора>
 REGARD_BOOTSTRAP_ON_START=true
 REGARD_DOWNLOAD_ENABLED=true
 REGARD_PRICE_URL=https://www.regard.ru/api/site/pricelist
 REGARD_DAILY_SYNC_ENABLED=true
 REGARD_DAILY_SYNC_INTERVAL_SECONDS=86400
+STEAM_WORKER_ENABLED=true
 OPENROUTER_SEARCH_ENABLED=false
 OPENROUTER_ALLOW_PAID_WEB=false
 
-SOURCE_PERMISSIONS: сохраните существующий разрешённый JSON для regard (automatic_network, public_display и сведения о подтверждении). SMTP и ключи остаются только в переменных Amvera. Если Data пустая, отдельно загрузите price.xlsx, regard-schema.json и regard-rights.json; последний должен разрешать automatic_download и нужный публичный показ. Для существующей Data сохраняйте эти файлы и SQLite. Повторный SHA-256 пропускает импорт; скачивание для сравнения содержимого может всё равно требоваться.
+`CATALOG_ADMIN_USER_IDS` — ID из `/api/auth/me`; несколько ID разделяются запятой. Без этой переменной панель загрузки прайсов недоступна. `CORS_ORIGINS` должен в точности совпадать с HTTPS-origin frontend. Steam worker запускается backend-процессом, отдельный проект для него не создавайте.
+
+Оставьте существующие `SOURCE_PERMISSIONS` и подтверждения доступа Регарда без изменений. Если Data пустая, для разрешённого ежедневного импорта Регарда отдельно положите в `/data` файлы `price.xlsx`, `regard-schema.json` и `regard-rights.json`; права должны разрешать необходимое скачивание и публичный показ. Для существующей Data эти файлы и SQLite сохраняйте. Повторный SHA-256 обрабатывается идемпотентно.
+
+Для e2e4 и KNS backend создаёт отсутствующие схемы и права в `/data/catalog-import/e2e4/` и `/data/catalog-import/kns/`. Откройте в профиле «Загрузка прайсов» и выберите магазин. Для e2e4 укажите XLSX или ZIP с одним XLSX. Для KNS укажите XLS или ZIP с одним XLS. KNS импортирует цены в RUB/RUR. Лимит загрузки для этих двух магазинов составляет 32 МиБ. Прайсы публикуются после проверки без рестарта.
+
+Для CompDay и X-Com заранее разместите в Data backend-проекта `/data/catalog-import/<source>/schema.json` и `rights.json`. Затем загрузите прайс через ту же панель. Ежедневная загрузка действует для Регарда при наличии соответствующего разрешения. Проверьте каталог по `/api/catalog/categories` и через поиск.
+
+SQL-поиск включается после создания проекции v2. Сначала проверьте на копии SQLite с реальными импортами. Для заполнения существующей базы выделите окно обслуживания и остановите импорты. Из корня backend выполните `python -m scripts.rebuild_offer_projection /data/pc_upgrade.db --backup /data/backups/pc_upgrade.before-search-v2.db`. Каталог backups должен существовать, файл резервной копии должен быть новым. Для возврата к прежнему поиску установите `OFFERS_SQL_PROJECTION_ENABLED=false` и перезапустите backend. `OFFERS_SEARCH_SLOW_MS=500` включает сводные замеры без поискового текста, города и идентификаторов пользователей. Значение 0 отключает запись.
 
 BENCHMARK_REVIEWER_EMAILS: укажите email своих аккаунтов модераторов через запятую. Новые замеры pending до проверки. Очередь GET /api/benchmarks/submissions/review-queue; закрытый frametime GET /api/benchmarks/submissions/{id}/capture; решение PATCH /api/benchmarks/submissions/{id}. Распознавание файла не доказывает подлинность.
 
@@ -41,10 +53,10 @@ Steam: worker запускается backend автоматически, отд�
 """
 FRONTEND_GUIDE="""# Frontend Amvera — текущий релиз
 
-Распакуйте содержимое этого ZIP прямо в корень Code frontend-проекта. Среда Node.JS Browser; используйте amvera.yml из архива. Он задаёт адрес backend для Vite на этапе сборки.
+Распакуйте содержимое этого ZIP прямо в корень Code frontend-проекта (не в дополнительную вложенную папку). Среда Node.JS Browser; используйте `amvera.yml` из архива. Он задаёт `VITE_API_BASE_URL` для Vite во время production-сборки; runtime-переменная frontend в панели Amvera не нужна.
 
-Backend: https://backendupgradelab-iwrawww.waw0.amvera.tech
-Frontend: https://frontendupgradelab-iwrawww.waw0.amvera.tech
+Backend: https://backupgradelab-iwrawww.msk1.amvera.tech
+Frontend: https://frontupgradelab-iwrawww.msk1.amvera.tech
 
 Сначала обновите backend из парного ZIP. Общие снимки сборок и импорт CSV/JSON используют его новые API. Создание снимка требует входа, чтение публичной ссылки — нет. Для объявления копируется прямая ссылка. Для обоих проектов содержимое ZIP размещается непосредственно в Code, без дополнительной внешней папки. Deployment не выполнялся.
 """

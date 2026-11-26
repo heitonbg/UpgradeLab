@@ -11,6 +11,14 @@ from app.services.offer_safety import UNSUITABLE
 
 
 PSUS = [
+    (r"\b(?:DEEPCOOL|GAMER[ -]?STORM)\b.*\bDQ750[ -]?M[ -]?V2L\b", "DeepCool GamerStorm DQ750-M-V2L", 750, "80 PLUS Gold",
+     "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/DQ750-M-V2L-80-Plus-Gold-Power-Supply/2021/33.shtml",
+     ["OVP", "UVP", "OCP", "SCP", "OPP", "OTP"]),
+    (r"\bDEEPCOOL\b.*\bPN850M\b", "DeepCool PN850M", 850, "80 PLUS Gold",
+     "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PN850M-ATX3.1-Modular-Power-Supply/2023/17874.shtml",
+     ["OPP", "OVP", "SCP", "OTP", "OCP", "UVP"]),
+    (r"\bDEEPCOOL\b.*\bPN1000M\b", "DeepCool PN1000M", 1000, "80 PLUS Gold",
+     "https://www.deepcool.com/download/pdf/2025_LEADER_EXPO.pdf", []),
     (r"\bDEEPCOOL\b.*\bPK750D\b", "DeepCool PK750D", 750, "80 PLUS Bronze",
      "https://uk.deepcool.com/company/pressroom/newsrelease/2022/16346.shtml", []),
     (r"\bDEEPCOOL\b.*\bPN750M\b", "DeepCool PN750M", 750, "80 PLUS Gold",
@@ -208,7 +216,27 @@ def quality_check(offer, socket=None):
                                    "TLC NAND и DRAM-кеш" if model in ('Samsung 870 EVO', 'Kingston KC600 2.5″') else "Бюджетная серия; тип NAND и DRAM не приписываются без данных ревизии", storage_condition],
                         "condition": offer.condition, "health_verified": False,
                         "basis": "Интерфейс и варианты ёмкости подтверждены для модели по данным производителя."}, None
-        return None, "Серия SSD не входит в список моделей с подтверждёнными характеристиками."
+        # An unlisted new model can be compared by price if the offer declares
+        # one capacity and a compatible interface and physical size.
+        interface_text = str(attrs.get('interface') or '').upper()
+        format_text = str(attrs.get('form_factor') or '').upper()
+        text = f'{title.upper()} {interface_text} {format_text}'
+        nvme = bool(re.search(r'\bNVME\b', text))
+        sata = bool(re.search(r'\bSATA(?:[ -]?[123])?\b', text))
+        m2 = bool(re.search(r'\bM[. ]?2\b', text))
+        size_2280 = bool(re.search(r'(?<!\d)2280(?!\d)', text))
+        if offer.condition == 'new' and re.search(r'\bSSD\b|твердотельный\s+накопитель', title, re.I):
+            if nvme and m2 and size_2280 and not sata and not re.search(r'\b(?:2230|2242|2260|22110)\b', text):
+                interface, form = 'NVMe', 'M.2 2280'
+            elif sata and not nvme and not m2 and re.search(r'(?<!\d)2[.,]5(?!\d)', text):
+                interface, form = 'SATA', '2.5″'
+            else:
+                return None, "Для SSD нужны однозначно указанные интерфейс и форм-фактор."
+            return {"model": title, "label": f"Внутренний {interface} SSD", "interface": interface,
+                    "form_factor": form, "capacity_gb": capacity, "source_url": None,
+                    "claims": [f"{capacity} ГБ · {form} · {interface}"], "condition": offer.condition,
+                    "health_verified": False, "basis": "Интерфейс и объём указаны в предложении. Ресурс и скорость уточняйте по модели."}, None
+        return None, "Для этой серии SSD не подтверждены характеристики."
     if offer.category == 'cooler':
         for pattern, model, url in COOLERS:
             supported = ({'AM4', 'AM5', 'LGA1700', 'LGA1851'} if model in

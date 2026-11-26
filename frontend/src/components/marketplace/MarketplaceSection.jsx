@@ -20,6 +20,11 @@ export function MarketplaceSection({ listings=[], loading, error, onCreate, onRe
   const [isModalOpen,setIsModalOpen] = useState(false)
   const [selectedListing,setSelectedListing] = useState(null)
   const [shareMessage,setShareMessage] = useState('')
+  useEffect(() => {
+    if (!shareMessage) return
+    const timer = setTimeout(() => setShareMessage(''), 3200)
+    return () => clearTimeout(timer)
+  }, [shareMessage, selectedListing?.id])
   useEffect(()=>{
     const id=Number(new URLSearchParams(window.location.search).get('listing'))
     const item=listings.find(l=>l.id===id)
@@ -70,6 +75,9 @@ export function MarketplaceSection({ listings=[], loading, error, onCreate, onRe
       {invalidPrice?<p className="filter-validation" role="status">Укажите неотрицательную цену и корректный диапазон.</p>:dataState!=='error'&&<ListingGrid listings={filtered} loading={loading&&!listings.length} hasFilters={hasFilters} onReset={()=>setFilters(initialFilters)} onCreate={create} emptyMessage={listings.length?'Попробуйте другое название или расширьте фильтры.':undefined} onClick={setSelectedListing}/>}
     </div>
     <Modal open={isModalOpen} onClose={closeDraft} title="Новое объявление" size="lg">{user?<ListingForm key={draft?.title||'new'} initial={draft||{city_id:filters.city_id}} onSubmit={handleCreate} onCancel={closeDraft} onDirtyChange={setDraftDirty}/>:<div className="login-prompt"><span className="empty-icon"><Icon name="box" size={30}/></span><h4>Разместите свою комплектующую</h4><p>Войдите в аккаунт, чтобы опубликовать объявление и управлять им из личного кабинета.</p><Button type="button" onClick={()=>{setIsModalOpen(false);onLogin()}}>Войти в аккаунт<Icon name="arrow" size={16}/></Button></div>}</Modal>
-    {selectedListing&&<Modal open onClose={()=>setSelectedListing(null)} title={selectedListing.title} size="lg"><>{ownedIds.includes(selectedListing.id)&&<button className="secondary-btn" onClick={()=>{onEdit?.(selectedListing);setSelectedListing(null)}}>Редактировать своё объявление</button>}<button type="button" className="secondary-btn" onClick={shareSelected}>Поделиться объявлением</button>{shareMessage&&<p role="status" className="field-hint">{shareMessage}</p>}<ListingDetail listing={selectedListing} onClose={()=>setSelectedListing(null)}/></></Modal>}
+    {selectedListing&&<Modal open onClose={()=>setSelectedListing(null)} title={selectedListing.title} size="lg">
+      <ListingDetail listing={selectedListing} owned={ownedIds.includes(selectedListing.id)}
+        onEdit={()=>{onEdit?.(selectedListing);setSelectedListing(null)}} onShare={shareSelected} shareMessage={shareMessage}/>
+    </Modal>}
   </section>
 }

@@ -14,6 +14,16 @@ def offer(category, name, attributes=None, condition='new'):
 
 
 class ComponentQualityTests(unittest.TestCase):
+    def test_unlisted_new_ssd_can_be_used_when_specs_are_unambiguous(self):
+        product_name = 'OEM Example SSD 512GB M.2 2280 NVMe PCIe 4.0'
+        quality, reason = quality_check(offer('storage', product_name))
+        self.assertIsNone(reason)
+        self.assertEqual((quality['capacity_gb'], quality['interface']), (512, 'NVMe'))
+        for title in (product_name + ' SATA', 'External USB ' + product_name,
+                      'OEM Example SSD 512GB M.2 2230 NVMe'):
+            with self.subTest(title=title):
+                self.assertIsNone(quality_check(offer('storage', title))[0])
+
     def test_deepcool_750w_supplies_are_allowed_with_correct_specs(self):
         for model, rating in [('PK750D', 'Bronze'), ('PN750M', 'Gold')]:
             with self.subTest(model=model):

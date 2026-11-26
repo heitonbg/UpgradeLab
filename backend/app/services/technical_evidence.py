@@ -59,7 +59,11 @@ def psu_status(offer,cpu=None,gpu=None):
     if not quality:
         revision=bool(re.search(r'\b(?:V[2-9]|REV[. ]*[2-9])\b',offer.name,re.I))
         return {'status':'unknown','reason':'psu_revision_unknown' if revision else 'psu_model_unknown','detail':reason}
-    if cpu and gpu and quality['watts']<psu_requirement(cpu,gpu):return {'status':'incompatible','reason':'psu_insufficient_power'}
+    if cpu is not None and gpu is not None:
+        required_watts = psu_requirement(cpu, gpu)
+        if quality['watts'] < required_watts:
+            return {'status': 'incompatible', 'reason': 'psu_insufficient_power',
+                    'watts': quality['watts'], 'required_watts': required_watts}
     try:c=Connectors.model_validate(json.loads(offer.attributes).get('power_connectors'))
     except (ValueError,TypeError):return {'status':'unknown','reason':'psu_connectors_unknown','watts':quality['watts']}
     if ' '.join(c.applies_to.casefold().split())!=' '.join(offer.name.casefold().split()):return {'status':'unknown','reason':'psu_connector_profile_model_mismatch'}

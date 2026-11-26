@@ -21,6 +21,24 @@ class SteamParserTests(unittest.TestCase):
         self.assertEqual(p['target_fps'],60);self.assertEqual(p['target_resolution'],'1080p');self.assertEqual(p['target_preset'],'high')
         self.assertIsNone(p['rt']);self.assertEqual(p['vram_gb_values'],[8,16])
         self.assertEqual(p['gpu_match']['vram_validation'],'partly_unknown')
+    def test_assumed_steam_anchor_tracks_hardware_and_resolution(self):
+        from app.services.adaptive_fps import _steam_standard_fps
+        cpu = Row(raw_score=10000)
+        gpu = Row(raw_score=10000)
+        tier = {'fully_resolved': True, 'cpu_match': {'reference_cpu_mark': 10000},
+                'gpu_match': {'reference_gpu_mark': 10000}}
+        state = {'source_type': 'steam_developer_requirements',
+                 'requirements': {'minimum': tier, 'recommended': tier}}
+        def estimate(resolution, preset):
+            return _steam_standard_fps(cpu, gpu, state, {'resolution': resolution, 'preset': preset})
+        self.assertAlmostEqual(estimate('1080p', 'low')['fps'], 60)
+        self.assertAlmostEqual(estimate('1080p', 'high')['fps'], 60)
+        self.assertLess(estimate('1440p', 'high')['fps'], 60)
+        self.assertLess(estimate('4k', 'high')['fps'], estimate('1440p', 'high')['fps'])
+        self.assertEqual(estimate('1080p', 'low')['anchor_origin'], 'assumed')
+        tier['target_fps'] = 30
+        self.assertIsNone(estimate('1080p', 'low'))
+
     def test_recommended_without_explicit_target_is_not_sixty(self):
         p=split_requirements('Processor: Ryzen 5 5600 Graphics: RTX 3060')
         self.assertIsNone(p['target_fps']);self.assertIsNone(p['target_resolution']);self.assertIsNone(p['target_preset'])
@@ -71,7 +89,9 @@ class SteamDeveloperTargetTests(unittest.TestCase):
         self.assertEqual(result['data_type'],'experimental_requirements_anchored_estimate')
         profile['developer_target']['rt']=None
         result=estimate_requirements_anchored_fps(profile,cpu,gpu,[cpu],[gpu],reference)
-        self.assertEqual(result['scenario_fps'],150)
+        self.assertEqual(result['developer_target_status'], 'not_used_incomplete_conditions')
+        self.assertEqual(result['original_gpu_reference_fps'], 150)
+        self.assertEqual(result['scenario_fps'], 130.4)
 
 class SteamClientTests(unittest.IsolatedAsyncioTestCase):
     async def request(self,response):

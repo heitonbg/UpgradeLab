@@ -22,7 +22,7 @@ CATEGORIES = ('CPU', 'GPU', 'motherboard', 'memory', 'storage', 'psu', 'case', '
 PART_LABELS = dict(zip(CATEGORIES, ('Процессор', 'Видеокарта', 'Материнская плата',
                                   'Память', 'SSD', 'Блок питания', 'Корпус', 'Кулер')))
 # Readable retail pages first; each failure moves the request to another shop.
-STORE_ORDER = ('upgradelab', 'regard', 'kns', 'oldi', 'xcom', 'citilink', 'onlinetrade', 'nix',
+STORE_ORDER = ('upgradelab', 'regard', 'kns', 'oldi', 'xcom', 'e2e4', 'compday', 'citilink', 'onlinetrade', 'nix',
                'dns', 'yandex', 'ozon', 'wb', 'avito')
 
 
@@ -57,7 +57,7 @@ def queries_for(payload):
                       f'{ram} 2x{payload.ram_capacity_gb//2}GB',
                       f'{ram} {payload.ram_capacity_gb}GB KIT',
                       f'{ram} {payload.ram_capacity_gb//2}GB']]))
-    queries['case'] = {'gaming': ['DeepCool CC560', 'Montech X3 Mesh'],
+    queries['case'] = {'any': ['корпус ATX', 'корпус Micro ATX'], 'gaming': ['DeepCool CC560', 'Montech X3 Mesh'],
                        'minimal': ['DeepCool CH510', 'Montech AIR 100'],
                        'budget': ['корпус ATX', 'DeepCool CC560']}[payload.case_style]
     return {category: queries[category] for category in CATEGORIES}
@@ -80,8 +80,11 @@ def inventory(payload, db, excluded, observed=False):
         else:
             if row.price_rub > payload.budget:
                 continue
-            if row.category in ('storage', 'psu', 'cooler') and quality_check(row, payload.socket)[0] is None:
-                continue
+            if row.category in ('storage', 'psu', 'cooler'):
+                quality = quality_check(row, payload.socket)[0]
+                if quality is None or (row.category == 'storage'
+                                       and quality['capacity_gb'] < (payload.minimum_storage_gb or 0)):
+                    continue
             if row.category == 'motherboard' and not any(board_matches(row, profile) for profile in profiles):
                 continue
             if row.category == 'memory' and not any(memory_matches(candidate, profile)
@@ -110,9 +113,13 @@ def assemble_resilient(payload, db, search):
     # sources. When the user explicitly selects only these two, return the
     # honest preliminary draft directly instead of spending the live-search
     # deadline probing unrelated stores or rechecking the same unconfirmed data.
-    if selected and set(selected).issubset({'regard', 'upgradelab'}) and not any(
-            confirmed(row) for row in available_offers(db, selected)):
-        local_draft = draft_build(payload, db)
+    from app.core.stores import PUBLIC_CATALOG_SOURCES
+    public_local = payload.catalog_only and selected and set(selected) <= set(PUBLIC_CATALOG_SOURCES)
+    legacy_local = selected and set(selected) <= {'regard', 'upgradelab'}
+    without_confirmation = (public_local or legacy_local) and not any(
+        confirmed(row) for row in available_offers(db, selected))
+    if public_local or without_confirmation:
+        local_draft = draft_build(payload, db) if without_confirmation else None
         if local_draft:
             return {**local_draft, 'status': 'draft', 'purchase_ready': False,
                     'prices_confirmed': False,
@@ -128,7 +135,7 @@ def assemble_resilient(payload, db, search):
     # If Avito was selected, its outage must not prevent a complete search on
     # the other configured stores. The user's explicit request is to keep
     # trying alternatives when a marketplace cannot provide offers.
-    allow_fallback = payload.allow_store_fallback or preferred == 'avito'
+    allow_fallback = not public_local and (payload.allow_store_fallback or preferred == 'avito')
     active = ['avito'] if preferred and payload.selected_cpu_id is None else list(selected)
     excluded, attempted, statuses = set(), set(), {}
     queries = queries_for(payload)
@@ -164,7 +171,7 @@ def assemble_resilient(payload, db, search):
             try:
                 # A ready PC must survive an unavailable alternative or a cheaper
                 # unverified ad. Rebuild alternatives from confirmed quotes only.
-                return solve_profiles(request_payload(), db, allowed_offer_ids=checked_ids, preferred_source=preferred)
+                return solve_profiles(request_payload(), db, allowed_offer_ids=checked_ids, preferred_source=preferred, inventory_rows=rows)
             except HTTPException as error:
                 if error.status_code != 400:
                     raise
@@ -172,7 +179,7 @@ def assemble_resilient(payload, db, search):
             if attempt == batches or time.monotonic() >= phase_deadline or verification_batches >= 8:
                 return None
             try:
-                candidate = solve_profiles(request_payload(), db, allowed_offer_ids={row.id for row in rows}, preferred_source=preferred)
+                candidate = solve_profiles(request_payload(), db, allowed_offer_ids={row.id for row in rows}, preferred_source=preferred, inventory_rows=rows)
             except HTTPException as error:
                 if error.status_code != 400:
                     raise
@@ -310,10 +317,11 @@ def assemble_resilient(payload, db, search):
     # preferred shop again. The user's fallback setting still controls expansion.
     all_sources = list(dict.fromkeys([*selected, *STORE_ORDER]))
     if allow_fallback and len(all_sources) > len(selected):
-        checked_ids = {row.id for row in available_offers(db, all_sources) if row.id not in excluded and confirmed(row)}
+        fallback_rows = available_offers(db, all_sources)
+        checked_ids = {row.id for row in fallback_rows if row.id not in excluded and confirmed(row)}
         try:
             ready = solve_profiles(payload.model_copy(update={'price_sources': all_sources}), db,
-                                   allowed_offer_ids=checked_ids, preferred_source=preferred)
+                                   allowed_offer_ids=checked_ids, preferred_source=preferred, inventory_rows=fallback_rows)
         except HTTPException as error:
             if error.status_code != 400:
                 raise
@@ -406,6 +414,7 @@ def assemble_resilient(payload, db, search):
     pool = inventory(request_payload(), db, set(), observed=True)
     observed_ids={row.id for row in observed_rows(db,active)}
     from app.services.partial_budget import partial_budget_plan
+    from app.services.physical_fit import cooler_case_clearance
     budget_pool = {category: [row for row in pool[category] if row.id in observed_ids] for category in CATEGORIES}
     profiles = platform_candidates(payload)
     hardware = {item.id: item for item in db.scalars(select(Hardware))}
@@ -426,8 +435,12 @@ def assemble_resilient(payload, db, search):
             return False
         from app.services.automatic_builds import cpu_board_matches
         combined = {row.category: row for row in [*rows, candidate]}
+        if 'case' in combined and 'cooler' in combined:
+            clearance = cooler_case_clearance(combined['case'], combined['cooler'])
+            if clearance is not None and clearance < 0:
+                return False
         if 'CPU' in combined and 'motherboard' in combined:
-            if not cpu_board_matches(hardware[combined['CPU'].hardware_id], combined['motherboard']):
+            if not cpu_board_matches(hardware[combined['CPU'].hardware_id], combined['motherboard'], for_new_pair=True):
                 return False
         if 'motherboard' in combined and 'storage' in combined:
             from app.services.storage_compatibility import nvme_board_evidence
@@ -435,15 +448,18 @@ def assemble_resilient(payload, db, search):
             if quality and quality.get('interface') == 'NVMe' and not nvme_board_evidence(combined['motherboard']):
                 return False
         return True
+    from app.services.fps_engine_v4 import supported_profile
+    partial_profile = supported_profile(payload.game)
+
     def partial_rank(rows):
         pair={row.category:hardware.get(row.hardware_id) for row in rows if row.category in ('CPU','GPU')}
         if not pair.get('CPU') or not pair.get('GPU'):return (0,)
         from app.services.performance import estimate_fps
         cpu,gpu=pair['CPU'],pair['GPU']
-        fps=estimate_fps(cpu.raw_score,gpu.raw_score,gpu.name,payload.game,payload.mode,1.0,cpu.name)
+        fps=estimate_fps(cpu.raw_score,gpu.raw_score,gpu.name,partial_profile,payload.mode,1.0,cpu.name)
         return (min(fps,payload.target_fps),)
     selected_rows, budget_plan = partial_budget_plan(budget_pool, payload.budget, preferred, partial_compatible,
-        ranker=partial_rank if payload.workload=='gaming' and payload.selection_policy=='target_fps' else None,
+        ranker=partial_rank if partial_profile and payload.workload=='gaming' and payload.selection_policy=='target_fps' else None,
         ram_types={profile.ram_type for profile in profiles}, ram_capacity_gb=payload.ram_capacity_gb)
     found = []
     for row in selected_rows:

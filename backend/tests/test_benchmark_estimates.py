@@ -41,10 +41,6 @@ class BenchmarkEstimateTests(unittest.TestCase):
         self.assertEqual(outlook['sources'], [])
         self.assertTrue(outlook['context_sources'])
 
-
-if __name__ == '__main__':
-    unittest.main()
-
     def test_rtx_5090d_cyberpunk_qhd_uses_real_gpu_reference_without_calling_it_pair_fps(self):
         reference = benchmark_reference('GeForce RTX 5090 D', 'Cyberpunk 2077', '1440p_high')
         self.assertEqual(reference['fps'], 171)
@@ -59,3 +55,15 @@ if __name__ == '__main__':
         self.assertIn(CalcMode.MODE_4K_HIGH, GAME_PROFILES[GameName.CYBERPUNK])
         value = estimate_fps(25000, 220000, 'GeForce RTX 5090', GameName.CYBERPUNK, CalcMode.MODE_4K_HIGH, 1, 'Ryzen 5 5600')
         self.assertGreater(value, 0)
+
+    def test_special_gpu_variants_have_distinct_product_signatures(self):
+        from app.services.offers import signature
+
+        self.assertEqual(signature('GeForce RTX 5090', 'GPU'), 'rtx5090')
+        self.assertEqual(signature('GeForce RTX 5090D', 'GPU'), 'rtx5090d')
+        self.assertEqual(signature('GeForce RTX 5090 D V2', 'GPU'), 'rtx5090dv2')
+        self.assertEqual(signature('GeForce RTX 4090 D', 'GPU'), 'rtx4090d')
+
+
+if __name__ == '__main__':
+    unittest.main()

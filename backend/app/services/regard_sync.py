@@ -109,11 +109,12 @@ def fetch_official(directory,transport=None):
     finally:partial.unlink(missing_ok=True)
 
 
-def synchronize(engine,schema_path,rights,*,file=None,audience='development',analysis=False,min_products=1000,transport=None,require_public_candidates=False):
+def synchronize(engine,schema_path,rights,*,file=None,audience='development',analysis=False,min_products=1000,transport=None,require_public_candidates=False,lock_held=False):
     from app.services.regard_feed import RegardFeedAdapter
     from scripts.regard_feed import peak_memory
+    from contextlib import nullcontext
     identifier=uuid.uuid4().hex
-    with sync_lock(engine):
+    with (nullcontext() if lock_held else sync_lock(engine)):
         with Session(engine) as db:
             # Owning the process lock proves an earlier local executor stopped.
             for row in db.scalars(select(CatalogSyncRun).where(CatalogSyncRun.source=='regard',CatalogSyncRun.status=='running')):

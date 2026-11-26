@@ -432,7 +432,9 @@ def refresh_avito(db, hardware, cpu, gpu, deadline, search, game=None, mode=None
     cpu_choices = sorted(candidates_cpu, key=lambda h: (
         0 if game == GameName.CS2 and cs2_cpu_basis(h.name) else 1,
         abs(h.raw_score - cpu.raw_score * 1.25)))
+    from app.services.builds import desktop_gpu
     gpu_choices = sorted((h for h in hardware if h.type == 'GPU' and h.id != gpu.id
+                          and desktop_gpu(h.name)
                           and h.raw_score > gpu.raw_score),
                          key=lambda h: abs(h.raw_score - gpu.raw_score * 1.25))
     candidates += cpu_choices[:2] + gpu_choices[:2]

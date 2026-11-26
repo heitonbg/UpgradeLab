@@ -6,38 +6,46 @@ import { Button } from '../ui/Button'
 import { HardwareSearch } from '../ui/HardwareSearch'
 import { Modal } from '../ui/Modal'
 import { GamePicker } from './GamePicker'
-import { GAMES, MODES } from '../../constants/game'
+import { MODES } from '../../constants/game'
 import { AutoDetectButton } from '../AutoDetectButton'
 import { matchHardware, parseSystemReport } from '../../lib/hardware'
-import { PriceSources } from '../StoreOffers'
-import { useStepFlow, StepNavigation, StepHeading, StepFooter, ReviewSummary } from '../ui/StepFlow'
+import { FlowSteps, TargetFps } from './FlowSteps'
 import { Icon } from '../ui/Icon'
 
-const STEPS = [
-  {title:'Ваш ПК',short:'CPU, GPU и память',heading:'Что уже установлено?',description:'Выберите процессор и видеокарту. Параметры памяти можно уточнить позже.'},
-  {title:'Задача',short:'Игра и цель',heading:'Какого результата хотите?',description:'Укажите игру, графику и желаемый FPS. Бюджет можно оставить без ограничения.'},
-  {title:'Источники',short:'Цены и площадки',heading:'Откуда брать предложения?',description:'Выберите площадки, на которых готовы покупать комплектующие.'},
-  {title:'Проверка',short:'Перед расчётом',heading:'Посмотрим, что ограничивает ваш ПК',description:'Проверим конфигурацию и найдём подходящие варианты апгрейда.'},
-]
+export function CalculatorForm({ cpus, gpus, onSubmit, loading, onExit }) {
 
-export function CalculatorForm({ cpus, gpus, onSubmit, loading, onExit, active = true }) {
-  const flow = useStepFlow(STEPS.length, active)
   const [cpuId, setCpuId] = useState(null)
   const [gpuId, setGpuId] = useState(null)
-  const [game, setGame] = useState(GAMES[0].value)
+  const [manual, setManual] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('upgradelab-installed-models')) || {} }
+    catch { return {} }
+  })
+  function updateManual(next) {
+    setManual(next)
+    try { localStorage.setItem('upgradelab-installed-models', JSON.stringify(next)) } catch {}
+  }
+  const resolvedCpu = manual.cpu?.trim() ? matchHardware(cpus, manual.cpu)?.id : cpuId
+  const resolvedGpu = manual.gpu?.trim() ? matchHardware(gpus, manual.gpu)?.id : gpuId
+  const [installedParts,setInstalledParts] = useState({})
+  const [step, setStep] = useState(0)
+  const [game, setGame] = useState('')
   const [mode, setMode] = useState(MODES[0].value)
+  const [gaming,setGaming]=useState(true)
+  const [taskDescription,setTaskDescription]=useState('')
+  const workPurpose = taskDescription.trim() ? 'programming' : ''
+  const [memory,setMemory]=useState({capacity_gb:'',type:'',channels:''})
   const [budget, setBudget] = useState('')
   const [geo,setGeo]=useState({city_id:null,geo_mode:'all',max_price:null})
-  const [priceSources,setPriceSources] = useState(['regard','upgradelab'])
+  const priceSources = geo.price_sources ?? publicSourceIds()
   const [targetFps, setTargetFps] = useState(60)
-  const [aiMode, setAiMode] = useState('off')
+  const aiMode = 'off'
   const [pasteOpen, setPasteOpen] = useState(false)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [importInfo, setImportInfo] = useState('')
   const fileInput = useRef(null)
   const [lastCalculation,setLastCalculation]=useState('')
-  const calculationKey=JSON.stringify([cpuId,gpuId,game,mode,budget,geo,priceSources,targetFps,aiMode])
+  const calculationKey=JSON.stringify([resolvedCpu,resolvedGpu,manual,game,mode,budget,geo,priceSources,targetFps,aiMode,installedParts,gaming,workPurpose,taskDescription,memory])
 
   function importReport(raw) {
     try {
@@ -47,10 +55,19 @@ export function CalculatorForm({ cpus, gpus, onSubmit, loading, onExit, active =
       // Clear prior values: an unrecognized model must not leave an old choice.
       setCpuId(cpu?.id ?? null)
       setGpuId(gpu?.id ?? null)
+      updateManual({cpu: cpu ? '' : String(report.cpus[0]?.name || '').slice(0,180),
+        gpu: gpu ? '' : String(report.gpus[0]?.name || '').slice(0,180)})
       const mem = report.memory || {}
       const capacity = Number(mem.capacity_gb)
       const parts = [cpu ? `CPU: ${cpu.name}` : `CPU: ${report.cpus[0]?.name || 'не определён'} — выберите модель`, gpu ? `GPU: ${gpu.name}` : `GPU: ${report.gpus.map(g=>g.name).join(', ') || 'не определён'} — выберите модель`]
-      if (capacity >= 2) parts.push(`RAM: ${capacity} ГБ${mem.type ? ` ${mem.type}` : ''}. Канальный режим проверьте самостоятельно.`)
+      setMemory({capacity_gb:Number.isInteger(capacity)&&capacity>=2&&capacity<=512?capacity:'',
+        type:['DDR3','DDR4','DDR5'].includes(mem.type)?mem.type:'',
+        channels:[1,2].includes(mem.channels)?mem.channels:mem.module_count===1&&['DDR3','DDR4'].includes(mem.type)?1:''})
+      if (capacity >= 2) parts.push(`RAM: ${capacity} ГБ${mem.type ? ` ${mem.type}` : ''}.`)
+      const models = report.installed || {}
+      const memory = (mem.modules || []).map(m=>m.part_number).filter(Boolean).join(' + ')
+      setInstalledParts(Object.fromEntries(Object.entries({...models,memory}).filter(([k,v])=>['motherboard','psu','cooler','memory','case'].includes(k) && typeof v==='string' && v.trim()).map(([k,name])=>[k,{name}])))
+      if(mem.module_count) parts.push('Установлено модулей: '+mem.module_count)
       setImportInfo(parts.join('\n'))
       setError('');setPasteOpen(false);setText('')
     } catch (e) { setError(e.message || 'Не удалось прочитать отчёт.') }
@@ -67,49 +84,63 @@ export function CalculatorForm({ cpus, gpus, onSubmit, loading, onExit, active =
   async function submit(event) {
     event.preventDefault()
     if(loading)return
-    if(flow.step===STEPS.length-1&&lastCalculation===calculationKey)return
-    if(flow.step<STEPS.length-1){navigate(flow.step+1);return}
-    if(!flow.validateAll())return
-    if (!cpuId || !gpuId) { flow.go(0);setError('Выберите процессор и видеокарту из списка найденных моделей.');return }
+    if (step === 0 && (!(resolvedCpu || manual.cpu?.trim()) || !(resolvedGpu || manual.gpu?.trim()))) { setError('Укажите процессор и видеокарту.'); return }
+    if (step === 1 && (gaming ? !game : !workPurpose)) { setError('Выберите игру или опишите рабочие задачи.'); return }
+    const invalid = [...event.currentTarget.elements].find(field =>
+      !field.closest('[hidden]') && field.willValidate && !field.validity.valid)
+    if (invalid) {
+      const details = invalid.closest('details')
+      if (details) details.open = true
+      invalid.reportValidity()
+      return
+    }
+    if (step < 2) { setError(''); setStep(step + 1); return }
+    if(lastCalculation===calculationKey)return
+    if (!resolvedCpu || !resolvedGpu) {
+      setError('Названия сохранены. Для расчёта нужны аппаратные показатели CPU и GPU, которых нет в справочнике.')
+      return
+    }
+    if( (gaming && !game) || (!gaming && !workPurpose)){setError('Выберите CPU, GPU и укажите, для чего нужен апгрейд. Для игр выберите игру.');return}
+    setError('')
     if(priceSources?.length===0){setError('Выберите хотя бы одну площадку.');return}
-    const completed=await onSubmit({ geo, cpuId, gpuId, ramId: null, ramManual: null, game, mode, budget: budget === '' ? null : Number(budget), aiMode, sellMode:'budget_only', targetFps: Number(targetFps), priceSources:publicSourceIds(priceSources), expectedSalePrice:null })
+    const completed=await onSubmit({ geo, cpuId:resolvedCpu, gpuId:resolvedGpu, ramId: null,
+      installedModels:Object.fromEntries(Object.entries(installedParts).filter(([,part])=>part?.name?.trim()).map(([category,part])=>[category,part.name.trim().slice(0,180)])),
+      ramManual:memory.capacity_gb?{capacity_gb:Number(memory.capacity_gb),type:memory.type||null,channels:memory.channels?Number(memory.channels):null}:null,
+      workPurpose,taskDescription,gaming,game, mode, budget: budget === '' ? null : Number(budget), aiMode, sellMode:'budget_only', targetFps: Number(targetFps), priceSources:publicSourceIds(priceSources), expectedSalePrice:null })
     if(completed===true)setLastCalculation(calculationKey)
   }
 
-  function navigate(index) {
-    flow.go(index,()=>{
-      if(flow.step===0&&(!cpuId||!gpuId)){setError('Выберите процессор и видеокарту из списка найденных моделей.');return false}
-      if(flow.step===2&&priceSources?.length===0){setError('Выберите хотя бы одну площадку.');return false}
-      setError('');return true
-    })
-  }
-
   return <div className="configuration-panel">
-    <details className="flow-import"><summary><Icon name="drive" size={18}/><span>Заполнить из отчёта компьютера<small>Импорт вместо ручного выбора</small></span><Icon name="plus" size={16}/></summary>
-    <div className="detect-panel"><div><h3>Заполнить из данных компьютера</h3><p>Windows-скрипт прочитает модели CPU, GPU и установленную память. Запустите его, затем загрузите полученный JSON-файл.</p></div><div className="detect-actions"><a href="/scripts/run.bat" download="UpgradeLab-detect.bat" className="secondary-btn">Скачать скрипт</a><button type="button" className="secondary-btn" onClick={()=>fileInput.current?.click()}>Загрузить отчёт</button><button type="button" className="text-btn" onClick={()=>{setError('');setPasteOpen(true)}}>Вставить текст</button></div><input ref={fileInput} type="file" accept=".json,.txt,application/json" hidden onChange={importFile}/></div>
+    <div hidden={step!==0}><details className="flow-import"><summary><Icon name="drive" size={18}/><span>Заполнить из отчёта компьютера<small>Импорт вместо ручного выбора</small></span><Icon name="plus" size={16}/></summary>
+    <div className="detect-panel"><div><h3>Заполнить из данных компьютера</h3><p>Windows-скрипт заполнит доступные сведения о комплектующих. Запустите его, затем загрузите полученный JSON-файл.</p></div><div className="detect-actions"><a href="/scripts/run.bat" download="UpgradeLab-detect.bat" className="secondary-btn">Скачать скрипт</a><button type="button" className="secondary-btn" onClick={()=>fileInput.current?.click()}>Загрузить отчёт</button><button type="button" className="text-btn" onClick={()=>{setError('');setPasteOpen(true)}}>Вставить текст</button></div><input ref={fileInput} type="file" accept=".json,.txt,application/json" hidden onChange={importFile}/></div>
     {importInfo && <p className="import-summary" role="status">{importInfo}</p>}
-    </details>
+    </details></div>
     {error && !pasteOpen && <p className="error" role="alert">{error}</p>}
-    <form ref={flow.formRef} noValidate onSubmit={submit} className="configuration-form flow-form upgrade-flow">
-      <StepNavigation steps={STEPS} flow={flow} onNavigate={navigate} disabled={loading}/>
-      <StepHeading flow={flow} steps={STEPS}/>
-      <div className="flow-panel" data-flow-panel="0" hidden={flow.step!==0}>
-      <fieldset><legend>Комплектующие</legend><p className="field-hint">Начните вводить модель: например, fx6100, rtx3060 или i5 12400f.</p><div className="form-grid"><HardwareSearch label="Процессор" items={cpus} value={cpuId} onChange={setCpuId} placeholder="Найти процессор"/><HardwareSearch label="Видеокарта" items={gpus} value={gpuId} onChange={setGpuId} placeholder="Найти видеокарту" showVram={false}/></div><AutoDetectButton onDetect={(_, id)=>setGpuId(id)}/></fieldset>
-      <p className="field-hint">Оперативная память не используется для оценки FPS в этом режиме: точных игровых измерений для её объёма и частоты недостаточно.</p>
-      </div><div className="flow-panel" data-flow-panel="1" hidden={flow.step!==1}>
-      <fieldset><legend>Сценарий и бюджет</legend><div className="form-grid"><GamePicker value={game} onChange={setGame}/><label>Разрешение и графика<Select value={mode} onChange={e=>setMode(e.target.value)}>{MODES.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</Select></label><label>Бюджет из собственных средств, ₽<input type="number" min="0" max="10000000" step="100" placeholder="Без ограничения" value={budget} onChange={e=>setBudget(e.target.value)}/><small>Выручку от старой детали можно учесть после результата, когда станет известен ограничивающий компонент.</small></label><label>Использование нейросетей<Select value={aiMode} onChange={e=>setAiMode(e.target.value)}><option value="off">Не планирую</option><option value="light">Генерация изображений, небольшие LLM</option><option value="heavy">SDXL, крупные модели</option></Select></label></div></fieldset>
-      <label>Желаемый FPS<input required type="number" min="1" max="1000" value={targetFps} onChange={e=>setTargetFps(e.target.value)}/><small>Цель сравнивается с центральным прогнозом FPS. Диапазон неопределённости доступен в пояснении расчёта.</small></label>
-      </div><div className="flow-panel" data-flow-panel="2" hidden={flow.step!==2}>
-      <GeoControls value={geo} onChange={setGeo}/><PriceSources value={priceSources} onChange={setPriceSources} upgrade/>
-      </div><div className="flow-panel" data-flow-panel="3" hidden={flow.step!==3}>
-      <ReviewSummary onEdit={navigate} items={[
-        {label:'Процессор',value:cpus.find(cpu=>cpu.id===cpuId)?.name||'Не выбран',icon:'chip',step:0},
-        {label:'Видеокарта',value:gpus.find(gpu=>gpu.id===gpuId)?.name||'Не выбрана',icon:'gpu',step:0},
-        {label:'Игровая задача',value:game,note:`${MODES.find(item=>item.value===mode)?.label} · цель ${targetFps} FPS`,icon:'box',step:1},
-        {label:'Бюджет и источники',value:budget===''?'Без ограничения бюджета':Number(budget).toLocaleString('ru-RU')+' ₽',note:priceSources===null?'Все доступные источники':`Выбрано площадок: ${priceSources.length}`,icon:'search',step:2},
-      ]}/>
+    <form noValidate onSubmit={submit} className="configuration-form upgrade-flow">
+      <FlowSteps labels={["Мой компьютер", "Цель", "Покупка"]} step={step} onBack={index=>{setError('');setStep(index)}}/>
+      <div className="builder-step" hidden={step!==0}>
+      <fieldset><legend>Мой компьютер</legend><div className="form-grid"><HardwareSearch label="Процессор" items={cpus} value={cpuId} onChange={id=>{setCpuId(id);if(id)updateManual({...manual,cpu:''})}} placeholder="Найти процессор"/><HardwareSearch label="Видеокарта" items={gpus} value={gpuId} onChange={id=>{setGpuId(id);if(id)updateManual({...manual,gpu:''})}} placeholder="Найти видеокарту" showVram={false}/></div><AutoDetectButton onDetect={(_, id)=>{setGpuId(id);if(id)updateManual({...manual,gpu:''})}}/>
+      </fieldset>
+      <details><summary>Остальное железо</summary><p className="field-hint">Укажите известные модели. Недостающие характеристики можно проверить перед покупкой.</p>{[['motherboard','Материнская плата'],['memory','Память'],['psu','Блок питания'],['cooler','Кулер'],['case','Корпус']].map(([category,label])=><div className="result-actions" key={category}><label>{label}<input maxLength={180} placeholder="Введите свою модель" value={installedParts[category]?.name||''} onChange={e=>setInstalledParts(parts=>({...parts,[category]:{name:e.target.value}}))}/></label>{installedParts[category]&&<button type="button" className="text-btn" onClick={()=>setInstalledParts(parts=>({...parts,[category]:null}))}>Сбросить</button>}</div>)}
+        <div className="form-grid">
+          <label>Объём RAM, ГБ<input type="number" min="2" max="512" value={memory.capacity_gb} onChange={e=>setMemory({...memory,capacity_gb:e.target.value})}/></label>
+          <label>Тип RAM<Select value={memory.type} onChange={e=>setMemory({...memory,type:e.target.value})}><option value="">Не знаю</option>{['DDR3','DDR4','DDR5'].map(type=><option key={type}>{type}</option>)}</Select></label>
+          <label>Каналы RAM<Select value={memory.channels} onChange={e=>setMemory({...memory,channels:e.target.value})}><option value="">Не знаю</option><option value="1">Один</option><option value="2">Два</option></Select></label>
+        </div>
+      </details>
+
+      </div><div className="builder-step" hidden={step!==1}>
+      <fieldset><legend>Что хотите улучшить</legend><div className="form-grid"><label className="checkbox-label"><input type="checkbox" checked={gaming} onChange={e=>setGaming(e.target.checked)}/>Игры</label>
+      <label className="workload-description">Задачи и программы<textarea rows={5} maxLength={1000} value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="Например, Blender, локальные нейросети или Docker"/></label>
+      {gaming&&<><GamePicker value={game} onChange={setGame}/><label>Разрешение и графика<Select value={mode} onChange={e=>setMode(e.target.value)}>{MODES.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</Select></label></>}
+      <label>Бюджет из собственных средств, ₽<input type="number" min="0" max="10000000" placeholder="Без ограничения" value={budget} onChange={e=>setBudget(e.target.value)}/><small>Продажу старых деталей можно учесть после расчёта.</small></label></div></fieldset>
+      {gaming&&<TargetFps value={targetFps} onChange={setTargetFps}/>}
+      </div><div className="builder-step upgrade-purchase" hidden={step!==2}><h3>Где покупать</h3>
+      <div className="purchase-controls"><GeoControls value={{...geo,price_sources:priceSources}} onChange={setGeo} compact/></div>
+
       </div>
-      <StepFooter flow={flow} count={STEPS.length} onNext={()=>navigate(flow.step+1)} onExit={onExit} busy={loading} submitDisabled={lastCalculation===calculationKey} submitLabel={lastCalculation===calculationKey?'Параметры не изменились':'Рассчитать производительность'}/>
+      <div className="flow-footer"><Button type="button" variant="secondary" disabled={loading} onClick={step>0?()=>setStep(step-1):onExit}>{step>0?'Назад':'На главную'}</Button>
+      <button type="submit" className="primary-btn upgrade-submit" disabled={loading||(step===2&&lastCalculation===calculationKey)}>{loading?'Подбираем…':step<2?'Продолжить':lastCalculation===calculationKey?'Параметры не изменились':'Подобрать апгрейд'}</button></div>
     </form>
     <Modal open={pasteOpen} onClose={()=>setPasteOpen(false)} title="Импорт конфигурации"><p className="field-hint">Вставьте JSON нового скрипта или текстовый отчёт предыдущей версии.</p><textarea className="report-input" rows="10" value={text} onChange={e=>setText(e.target.value)} placeholder={'{"cpus": [{"name": "AMD FX-6100"}], ...}'}/>{error && <p className="error" role="alert">{error}</p>}<div className="detect-actions"><Button disabled={!text.trim()} onClick={()=>importReport(text)}>Заполнить конфигурацию</Button><Button variant="secondary" onClick={()=>setPasteOpen(false)}>Отмена</Button></div></Modal>
   </div>

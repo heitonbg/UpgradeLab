@@ -2,7 +2,9 @@ import { fpsText } from './performance.js'
 // Presentation only. Never promotes unknown/reference prices to verified ones.
 export function buildTrust(choice) {
  if(choice.parts?.some(part=>part.price_basis==='reference'||part.price_status==='reference'))return {kind:'reference',label:'Справочная конфигурация',note:'Ориентировочная стоимость. Текущие цена и наличие не подтверждены.'}
- if(choice.status==='complete'&&choice.purchase_ready===true&&choice.prices_confirmed===true)return {kind:'verified',label:'Цены сверены',note:'Проверьте наличие, доставку и условия покупки.'}
+ if(choice.purchase_state==='ready')return {kind:'verified',label:'Готово к покупке',note:'Оформление заказа зависит от магазина.'}
+ if(choice.purchase_state==='verify_offers')return {kind:'draft',label:'Предложения требуют проверки',note:'Подбор завершён. Проверьте цены, наличие и доставку.'}
+ if(!choice.purchase_state&&choice.status==='complete'&&choice.purchase_ready===true&&choice.prices_confirmed===true)return {kind:'verified',label:'Цены сверены',note:'Проверьте наличие, доставку и условия покупки.'}
  return {kind:'draft',label:'Предварительный подбор',note:'Стоимость и совместимость требуют проверки перед покупкой.'}
 }
 export function distinctBuilds(choices) {
@@ -21,11 +23,16 @@ export function compatibilityLabel(choice) {
  return 'Совместимость требует проверки'
 }
 export function buildMetric(choice) {
- if(choice.workload==='cpu_work')return {kind:'cpu',label:'CPU Mark',value:Number.isFinite(choice.selection_score)?choice.selection_score.toLocaleString('ru-RU'):'Нет данных',note:'Аппаратный ориентир, не скорость конкретных приложений.'}
+ if(choice.workload==='cpu_work')return {kind:'cpu',label:choice.selection_basis==='gpu_work_mark'?'G3D Mark':'CPU Mark',value:Number.isFinite(choice.selection_score)?choice.selection_score.toLocaleString('ru-RU'):'Нет данных',note:'Аппаратный ориентир, не скорость конкретных приложений.'}
  const result=choice.fps_result||choice.fps_v4_evidence
  const evidence=result?.current||result
  const measured=evidence?.result_type==='measured_system_fps'||evidence?.measurement_type==='measured'
- if(Number.isFinite(evidence?.average_fps))return {kind:'system_fps',label:measured?'FPS по тесту':'Прогноз FPS',value:`${measured?'':'~'}${Math.round(evidence.average_fps)}`,note:measured?'Опубликованное измерение этой связки; это не повторный тест вашего ПК.':evidence?.confidence_label||'Расчётная оценка, не замер в игре.'}
+ if(Number.isFinite(evidence?.average_fps)){
+  const method=evidence.technical_details?.method
+  const showTenths=!measured&&(method==='profile_frame_time_v1'||evidence.technical_details?.status==='universal_fallback_estimate')
+  const fps=showTenths?evidence.average_fps.toLocaleString('ru-RU',{maximumFractionDigits:1}):Math.round(evidence.average_fps)
+  return {kind:'system_fps',label:measured?'FPS по тесту':'Прогноз FPS',value:`${measured?'':'~'}${fps}`,note:measured?'Опубликованное измерение этой связки; это не повторный тест вашего ПК.':evidence?.confidence_label||'Расчётная оценка, не замер в игре.'}
+ }
  const scenario=evidence?.requirements_anchored_estimate
  if(scenario?.available&&Number.isFinite(scenario.scenario_fps)){const bounds=scenario.scenario_fps_sensitivity_range;return {kind:'experimental_scenario',label:'Экспериментальный сценарий FPS',value:`~${Math.round(scenario.scenario_fps)}${bounds?.length===2?` (${Math.round(bounds[0])}–${Math.round(bounds[1])})`:''}`,note:'Математический сценарий по требованиям игры и PassMark; не измерение и не подтверждённый прогноз.'}}
  if(Number.isFinite(evidence?.gpu_oriented_fps)){

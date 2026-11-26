@@ -209,3 +209,17 @@ class AdaptiveBuildTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class UnlockedIntelBoardTests(unittest.TestCase):
+    def test_new_pair_requires_supported_z_chipset_for_unlocked_intel_cpu(self):
+        from types import SimpleNamespace
+        cpu = SimpleNamespace(name='Intel Core i5-12600KF', socket='LGA1700')
+        for name in ('MSI PRO H610M-E DDR4', 'MSI B760M', 'LGA1700 DDR4'):
+            board = SimpleNamespace(name=name)
+            self.assertTrue(cpu_board_matches(cpu, board))
+            self.assertFalse(cpu_board_matches(cpu, board, for_new_pair=True))
+        for name in ('MSI Z690-A DDR4', 'ASUS Z790-I'):
+            self.assertTrue(cpu_board_matches(cpu, SimpleNamespace(name=name), for_new_pair=True))
+        cpu.name = 'Intel Core i5-12400F'
+        self.assertTrue(cpu_board_matches(cpu, SimpleNamespace(name='MSI H610M'), for_new_pair=True))

@@ -47,14 +47,22 @@ class RamManual(BaseModel):
 
 class PlatformUpgradeSelection(BaseModel):
     cpu_id: int = Field(gt=0)
-    motherboard_offer_id: int = Field(gt=0)
-    memory_offer_id: int = Field(gt=0)
-    cooler_offer_id: int = Field(gt=0)
+    motherboard_offer_id: int | None = Field(default=None, gt=0)
+    memory_offer_id: int | None = Field(default=None, gt=0)
+    cooler_offer_id: int | None = Field(default=None, gt=0)
+    gpu_id: int | None = Field(default=None, gt=0)
+    psu_offer_id: int | None = Field(default=None, gt=0)
 
 
 from app.schemas.geography import GeoQuery
 
 class CalculateRequest(GeoQuery):
+    installed_models: dict[Literal["motherboard", "memory", "psu", "cooler", "case"], str] = Field(default_factory=dict)
+    current_motherboard_offer_id: int | None = Field(default=None, gt=0)
+    current_memory_offer_id: int | None = Field(default=None, gt=0)
+    current_cooler_offer_id: int | None = Field(default=None, gt=0)
+    current_psu_offer_id: int | None = Field(default=None, gt=0)
+    current_case_offer_id: int | None = Field(default=None, gt=0)
     cpu_id: int = Field(gt=0)
     gpu_id: int = Field(gt=0)
     ram_id: int | None = Field(default=None, gt=0)
@@ -81,10 +89,10 @@ class CalculateRequest(GeoQuery):
     price_lookup_id: int | None = Field(default=None, gt=0)
     expected_sale_price: int | None = Field(default=None, ge=0, le=10000000)
     expected_platform_sale_price: int | None = Field(default=None, ge=0, le=10000000)
-    expected_platform_sale_price: int | None = Field(default=None, ge=0, le=10000000)
     selected_platform: PlatformUpgradeSelection | None = None
 
 class CalculateResponse(BaseModel):
+    recommendation_details: dict | None = None
     bottleneck: Bottleneck | None = None
     current_fps: int | None = None
     upgraded_fps: int | None = None
@@ -94,7 +102,7 @@ class CalculateResponse(BaseModel):
     upgrade_component: str | None = None
     ai_warning: str | None = None
     current_component_price: int = 0
-    total_budget: int = 0
+    total_budget: int | None = None
     mode: str = "budget_only"
     is_maxed_out: bool = False
     upgrade_price: dict | None = None
@@ -115,7 +123,7 @@ class CalculateResponse(BaseModel):
     price_search_summary: list[dict] = Field(default_factory=list)
     target_basis: Literal['central_estimate'] = 'central_estimate'
     resale_price: dict | None = None
-    cash_budget: int = 0
+    cash_budget: int | None = None
     net_upgrade_cost: int | None = None
     upgrade_kind: Literal['single', 'platform'] | None = None
     upgrade_parts: list[dict] = Field(default_factory=list)

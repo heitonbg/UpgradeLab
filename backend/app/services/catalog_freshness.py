@@ -10,6 +10,6 @@ def catalog_price_state(value):
             'optimizer_eligibility': usable, 'purchase_ready': False}
 
 def observation_usable(row):
-    if row.origin == 'catalog_import' and row.source == 'regard':
+    if row.origin == 'catalog_import':
         return catalog_price_state(row.observed_at)['optimizer_eligibility']
     return is_fresh(row.observed_at, OFFER_TTL, inclusive=True, future_tolerance=OBSERVATION_SKEW)

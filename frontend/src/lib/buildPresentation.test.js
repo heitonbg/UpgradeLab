@@ -18,6 +18,11 @@ test('gaming still displays the given FPS range',()=>assert.equal(buildMetric({f
 test('one adaptive system measurement is shown without a second engine value',()=>{const metric=buildMetric({fps:900,fps_result:{result_type:'measured_system_fps',average_fps:179.13,result_label:'FPS по тесту'}});assert.equal(metric.kind,'system_fps');assert.equal(metric.value,'179');assert.equal(metric.label,'FPS по тесту');assert.match(metric.note,/не повторный тест/);assert.ok(!metric.value.includes('900'))})
 test('external GPU-only evidence stays separate from whole-system FPS',()=>{const metric=buildMetric({fps:null,fps_result:{result_type:'gpu_reference_only',average_fps:null,gpu_oriented_fps:325,result_label:'Ориентир FPS видеокарты'}});assert.equal(metric.kind,'gpu_oriented');assert.equal(metric.label,'Ориентир FPS видеокарты');assert.equal(metric.value,'~325');assert.match(metric.note,/не FPS полной системы/)})
 test('adaptive estimate is marked as an estimate, not a measured run',()=>{const metric=buildMetric({fps_result:{result_type:'estimated_system_fps',average_fps:94.8,confidence_label:'ограниченный ориентир'}});assert.equal(metric.value,'~95');assert.equal(metric.label,'Прогноз FPS');assert.equal(metric.note,'ограниченный ориентир')})
+test('profile frame-time forecasts retain differences smaller than a whole FPS',()=>{
+ const metric=average_fps=>buildMetric({fps_result:{result_type:'estimated_system_fps',average_fps,technical_details:{method:'profile_frame_time_v1'}}})
+ assert.equal(metric(44.7).value,'~44,7')
+ assert.equal(metric(44.9).value,'~44,9')
+})
 test('build target uses the adaptive system result, not the legacy interval',()=>assert.match(buildTargetSummary({fps:900,fps_outlook:{minimum:900,maximum:950},fps_result:{result_type:'estimated_system_fps',average_fps:94.8}},120),/около 95 FPS.*не хватает 25 FPS/))
 test('GPU-only build result does not claim a system FPS target',()=>assert.match(buildTargetSummary({fps_result:{result_type:'gpu_reference_only',gpu_oriented_fps:325}},60),/FPS всей системы не проверен/))
 test('unavailable adaptive result never falls back to an unrelated legacy FPS field',()=>{const metric=buildMetric({fps:240,fps_result:{result_type:'unavailable'}});assert.equal(metric.kind,'unavailable');assert.equal(metric.value,'—');assert.equal(metric.label,'Оценка недоступна')})

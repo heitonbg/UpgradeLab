@@ -1,5 +1,5 @@
 import { missingPartNotice } from '../../lib/sourceDiagnostics.js'
-import { STORES } from '../StoreOffers'
+import { PUBLIC_SOURCES as STORES } from '../../lib/publicSources'
 import { Icon } from '../ui/Icon'
 import { Button } from '../ui/Button'
 
@@ -18,6 +18,9 @@ export function AssemblyPriceNotice({ draft, note }) {
 }
 
 export function PartPriceEvidence({ part }) {
+  if(part.availability_evidence==='out_of_stock')return <small className="part-price-unconfirmed">Магазин сообщил, что товара нет в наличии.</small>
+  if(part.availability_evidence==='confirmed' && part.price_verified_at)return <small>По данным магазина товар был в наличии при последней сверке.</small>
+  if(part.availability_evidence==='unknown' && part.price_verified_at)return <small className="part-price-unconfirmed">Цена сверена. Наличие не подтверждено.</small>
   if(part.price_basis==='reference')return <small className="part-price-unconfirmed">Справочная цена · наблюдалась {part.price_observed_at?new Date(part.price_observed_at).toLocaleDateString('ru-RU'):'дата неизвестна'}. Текущая цена и наличие не подтверждены.</small>
   if(part.price_status==='seller_declared')return <small className="part-price-unconfirmed">Цена и наличие заявлены продавцом; магазинной проверки нет.</small>
   if(part.price_status==='catalog_import')return <small className="part-price-unconfirmed">{part.price_freshness==='stale'?'Прайс старше 24 часов · предварительная цена':'Цена по прайс-листу'} · {part.source_price_at?new Date(part.source_price_at).toLocaleString('ru-RU'):'дата неизвестна'} · наличие и текущая цена не подтверждены.</small>

@@ -57,7 +57,7 @@ export function ListingForm({onSubmit,onCancel,initial,onDirtyChange}) {
     }catch(error){setError(error.message||'Не удалось сохранить объявление')}
     finally{setSubmitting(false)}
   }
-  return <form onSubmit={submit} onInvalid={e=>e.target.closest('details')?.setAttribute('open','')} className="listing-form"><p className="field-hint">Расскажите о комплектующей. Покупатели увидят цену, город и ваши условия передачи.</p><details open className="form-section"><summary>01 · Что вы продаёте</summary><div>
+  return <form onSubmit={submit} onInvalid={e=>e.target.closest('details')?.setAttribute('open','')} className="listing-form"><details open className="form-section"><summary>Товар</summary><div>
     <label>Тип объявления<Select aria-label="Тип объявления" value={form.listing_type} onChange={set('listing_type')}><option value="sale">Продажа</option><option value="exchange">Обмен</option></Select></label>
     <label>Название<input required minLength={2} maxLength={200} value={form.title} onChange={e=>setForm(current=>({...current,title:e.target.value,hardware_id:null}))}/></label>
 
@@ -66,27 +66,28 @@ export function ListingForm({onSubmit,onCancel,initial,onDirtyChange}) {
     {models.length>0&&<HardwareSearch hint="Привязка необязательна. Если модели нет, опишите товар вручную." label="Модель из каталога" items={models} value={form.hardware_id} onChange={id=>{const model=models.find(item=>item.id===id);if(!model){setForm(current=>({...current,hardware_id:null}));return}setForm(current=>({...current,hardware_id:model.id,title:form.category==='GPU'&&model.vram?`${model.name} ${model.vram}GB`:model.name,characteristics:form.category==='GPU'?{...current.characteristics,vram:model.vram}:form.category==='memory'?{...current.characteristics,ram_type:model.ram_type,capacity_gb:model.ram_capacity_gb}:current.characteristics}))}}/>}
     {hardwareError&&<p className="field-hint">Каталог моделей недоступен. Можно создать обычное объявление.</p>}
     {form.hardware_id&&<p className="field-hint">Модель каталога: {models.find(model=>model.id===form.hardware_id)?.name||'Выбрана'}.<button type="button" className="text-btn" onClick={()=>setForm(current=>({...current,hardware_id:null}))}>Убрать привязку</button></p>}
-    </div></details><details className="form-section"><summary>02 · Характеристики</summary><div>
+    {form.category&&<details className="listing-specs"><summary>Характеристики</summary>
     {form.category&&<ListingCharacteristics category={form.category} value={form.characteristics} onChange={characteristics=>setForm(current=>({...current,characteristics}))}/>}
     {initial?.technical_assessment&&<p className="field-hint">{technicalText(initial.technical_assessment)}. После изменения данные будут проверены заново.</p>}
-    </div></details><details className="form-section"><summary>03 · Город и передача товара</summary><div>
-    <CityPicker value={form.city_id} onChange={city_id=>setForm(current=>({...current,city_id}))}/><ListingDeliveryEditor value={form.delivery} onChange={delivery=>setForm(current=>({...current,delivery}))}/>
-    </div></details><details className="form-section" open><summary>04 · Цена и состояние</summary><div>
+    </details>}
+    </div></details><details className="form-section" open><summary>Цена и состояние</summary><div>
     <label>Состояние<Select aria-label="Состояние" value={form.condition} onChange={set('condition')}><option>Б/У</option><option>Новое</option><option>Неисправное</option></Select></label>
     <label>Цена<input required={form.listing_type==='sale'} disabled={form.listing_type==='exchange'} maxLength={50} value={form.price} onChange={set('price')}/></label>
     {form.listing_type==='exchange'&&<label>Что хотите получить<input required maxLength={500} value={form.exchange_for||''} onChange={set('exchange_for')}/></label>}
     <label>Статус<Select aria-label="Статус" value={form.publication_status} onChange={set('publication_status')}><option value="active">Активно</option><option value="sold">Продано</option><option value="withdrawn">Снято с публикации</option></Select></label>
-    </div></details><details className="form-section"><summary>05 · Фотографии</summary><div>
+    </div></details><details className="form-section"><summary>Город и доставка</summary><div>
+    <CityPicker value={form.city_id} onChange={city_id=>setForm(current=>({...current,city_id}))}/><ListingDeliveryEditor value={form.delivery} onChange={delivery=>setForm(current=>({...current,delivery}))}/>
+    </div></details><details className="form-section"><summary>Фото</summary><div>
     <label>Фото JPEG, PNG, WebP до 1 МБ<input type="file" accept="image/jpeg,image/png,image/webp" onChange={photo}/></label>
     <label>Или HTTPS-ссылка на фото<input type="url" maxLength={2000} value={form.photo_url?.startsWith('data:')?'':form.photo_url||''} onChange={set('photo_url')}/></label>
     {form.photo_url&&<><ListingPhoto src={form.photo_url} zoom/><button type="button" onClick={()=>setForm(current=>({...current,photo_url:null}))}>Убрать фото</button></>}
-    </div></details><details className="form-section" open><summary>06 · Контакты и описание</summary><div>
+    </div></details><details className="form-section" open><summary>Контакт и описание</summary><div>
     <label>Тип контакта<Select aria-label="Тип контакта" value={form.contact_type||''} onChange={set('contact_type')}><option value="">Определить автоматически / старый контакт</option><option value="telegram">Telegram</option><option value="phone">Телефон</option><option value="email">Почта</option></Select></label>
     <label>Контакт<input required maxLength={200} value={form.contact} onChange={set('contact')} placeholder="@username или +7…"/></label>
     {preview.contact?<p className="field-hint">Предпросмотр: <a href={preview.contact.href} target={preview.contact.type==='telegram'?'_blank':undefined} rel="noopener noreferrer">{preview.contact.label}</a> · {preview.contact.value}</p>
       :form.contact&&<p className="field-hint">{preview.error||'Нестандартный старый контакт будет показан текстом без ссылки'}</p>}
     <label>Описание<textarea maxLength={2000} rows={4} value={form.description||''} onChange={set('description')}/></label>
-    </div></details><details className="form-section listing-preview"><summary>Предварительный просмотр</summary><div><CategoryImage category={form.category} label/><strong>{form.title||'Название объявления'}</strong><p>{form.price||'Цена не указана'}{form.price&&' ₽'} · {form.condition}</p><p className="field-hint">Характеристики и цена являются вашим заявлением; сервер проверит их после сохранения.</p></div></details>
+    </div></details><details className="form-section listing-preview"><summary>Предварительный просмотр</summary><div>{form.photo_url?<ListingPhoto src={form.photo_url} alt={form.title||'Фото объявления'}/>:<CategoryImage category={form.category}/>}<strong>{form.title||'Название объявления'}</strong><p>{form.listing_type==='exchange'?'Обмен':form.price?`${form.price} ₽`:'Цена не указана'} · {form.condition}</p><p className="field-hint">Характеристики и цена являются вашим заявлением; сервер проверит их после сохранения.</p></div></details>
     <label className="checkbox-label"><input type="checkbox" checked={form.confirm_availability} onChange={e=>setForm(current=>({...current,confirm_availability:e.target.checked}))}/>Подтверждаю указанную цену и наличие у меня сейчас</label>
     <p className="field-hint">Это заявление продавца, а не независимая проверка товара. Редактирование описания не продлевает подтверждение.</p>
     {error&&<p role="alert" className="error">{error}</p>}

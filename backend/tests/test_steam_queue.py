@@ -32,6 +32,64 @@ class SteamFixture(unittest.TestCase):
     def enqueue(self,game=GAME,now=None):
         with Session(self.engine) as db:return request_requirements(db,game,now=now)
 class SteamQueueTests(SteamFixture):
+    def test_revision_clears_requirements_once_and_preserves_hardware(self):
+        from app.services.steam_storage import reset_requirements_cache_once
+
+        def fill():
+            self.enqueue()
+            task = claim(self.engine, 'owner')
+            finish_task(self.engine, task, 'owner', fixture(), 1903340)
+
+        fill()
+        self.assertTrue(reset_requirements_cache_once(self.engine, 'test-v1'))
+        with Session(self.engine) as db:
+            self.assertEqual(db.scalar(select(func.count()).select_from(SteamRequirements)), 0)
+            self.assertEqual(db.scalar(select(func.count()).select_from(Task)), 0)
+            self.assertGreater(db.scalar(select(func.count()).select_from(Hardware)), 0)
+        fill()
+        self.assertFalse(reset_requirements_cache_once(self.engine, 'test-v1'))
+        with Session(self.engine) as db:
+            self.assertEqual(read_status(db, GAME)['status'], 'available')
+
+    def test_search_waits_for_cached_recommended_pair(self):
+        from sqlalchemy.orm import sessionmaker
+        from app.services.steam_storage import wait_for_search_requirements
+
+        def worker_finishes(_delay):
+            task = claim(self.engine, 'owner')
+            finish_task(self.engine, task, 'owner', fixture(), 1903340)
+
+        messages = []
+        with patch('app.core.config.settings.steam_worker_enabled', True), patch('time.sleep', side_effect=worker_finishes):
+            result = wait_for_search_requirements(sessionmaker(self.engine), GAME, messages.append)
+        self.assertTrue(result['requirements']['recommended']['fully_resolved'])
+        self.assertEqual(len(messages), 1)
+
+    def test_worker_index_covers_every_selectable_game(self):
+        from app.services.game_catalog import catalog
+        from app.services.steam_storage import _local_index
+        ids = {str(game['id']) for game in catalog() if game['selectable']}
+        self.assertFalse(ids.difference(_local_index()[0]))
+
+    def test_catalog_batch_reserves_room_and_prioritizes_user(self):
+        from app.services.steam_storage import queue_catalog_batch
+        with patch('app.core.config.settings.steam_max_pending', 3):
+            count = queue_catalog_batch(self.engine, ['Portal 2', 'CS2', self.gid], NOW)
+            self.assertEqual(count, 2)
+            self.assertEqual(queue_catalog_batch(self.engine, ['Portal 2', 'CS2'], NOW), 0)
+            self.enqueue(now=NOW)
+            self.assertEqual(claim(self.engine, 'worker', NOW)['game_id'], self.gid)
+
+    def test_background_respects_negative_cache_and_claims_after_expiry(self):
+        from app.services.steam_storage import queue_catalog_batch
+        gid = str(local_game('Portal 2')['id'])
+        self.assertEqual(queue_catalog_batch(self.engine, [gid], NOW), 1)
+        task = claim(self.engine, 'worker', NOW)
+        finish_task(self.engine, task, 'worker', fixture(620), 620, NOW)
+        self.assertEqual(queue_catalog_batch(self.engine, [gid], NOW + timedelta(days=1)), 0)
+        self.assertEqual(queue_catalog_batch(self.engine, [gid], NOW + timedelta(days=31)), 1)
+        self.assertEqual(claim(self.engine, 'again', NOW + timedelta(days=31))['id'], task['id'])
+
     def test_hundred_concurrent_selections_create_one_task(self):
         with ThreadPoolExecutor(max_workers=20) as pool:results=list(pool.map(lambda _:self.enqueue(),range(100)))
         with Session(self.engine) as db:self.assertEqual(db.scalar(select(func.count()).select_from(Task)),1)
@@ -135,6 +193,19 @@ class SteamWorkerTests(SteamFixture):
         with Session(self.engine) as db:
             self.assertEqual(db.scalar(select(func.count()).select_from(SteamRequirements)),0)
             self.assertEqual(db.scalar(select(Task.last_error)),'game_title_mismatch')
+    def test_minimum_target_is_preserved_only_when_stated(self):
+        from unittest.mock import patch
+        minimum = {'target_fps': 60, 'target_resolution': '1080p', 'target_preset': 'low',
+                   'rt': False, 'upscaling': 'off', 'frame_generation': False}
+        state = {'requirements': {'minimum': minimum, 'recommended': {}}, 'source_url': 'https://store.steampowered.com/app/1/', 'last_checked_at': None}
+        with patch('app.services.steam_storage.current_status', return_value=state):
+            profile = enriched_profile({}, 'game')
+        self.assertEqual(profile['minimum_developer_target']['fps'], 60)
+        self.assertEqual(profile['minimum_developer_target']['preset'], 'low')
+        minimum['target_fps'] = None
+        with patch('app.services.steam_storage.current_status', return_value=state):
+            self.assertNotIn('minimum_developer_target', enriched_profile({}, 'game'))
+
     def test_enriched_profile_reaches_existing_model_and_ignores_ram(self):
         self.enqueue();task=claim(self.engine,'owner');finish_task(self.engine,task,'owner',fixture(),1903340)
         @with_requirements
@@ -165,6 +236,29 @@ class SteamWorkerTests(SteamFixture):
                 self.assertEqual(scenario['developer_target']['fps'],60)
                 values.append(r['average_fps'])
         self.assertGreaterEqual(values[0],values[1]);self.assertGreaterEqual(values[1],values[2])
+
+    def test_cached_steam_pair_changes_full_system_fps_when_only_cpu_changes(self):
+        from types import SimpleNamespace
+
+        self.enqueue()
+        task = claim(self.engine, 'owner')
+        finish_task(self.engine, task, 'owner', fixture(), 1903340)
+
+        @with_requirements
+        def predict(payload, db):
+            cpus = list(db.scalars(select(Hardware).where(Hardware.type == 'CPU')))
+            gpus = list(db.scalars(select(Hardware).where(Hardware.type == 'GPU')))
+            return predict_adaptive_fps(db.get(Hardware, payload.cpu_id), db.get(Hardware, 5),
+                                        GAME, {'resolution': '1080p', 'preset': 'high'},
+                                        cpu_catalog=cpus, gpu_catalog=gpus)
+
+        with Session(self.engine) as db:
+            slower = predict(SimpleNamespace(game=GAME, cpu_id=3), db)
+            faster = predict(SimpleNamespace(game=GAME, cpu_id=1), db)
+        self.assertGreater(faster['average_fps'], slower['average_fps'])
+        self.assertEqual(faster['result_type'], 'estimated_system_fps')
+        self.assertEqual(faster['requirements_anchored_estimate']['requirements']['source_url'],
+                         'https://store.steampowered.com/app/1903340/')
 
     def test_missing_appid_search_verifies_exact_title_not_first_item(self):
         self.enqueue()

@@ -16,8 +16,9 @@ from collections.abc import Mapping
 from app.services.cpu_requirements import resolve_cpu_requirement
 from app.services.external_fps_model import package
 from app.services.hardware_matching import model_key
+from app.services.performance import FRAME_TIME_OVERLAP_COST, combined_frame_rate
 
-MODEL_VERSION = "requirements_anchored_v1_experimental"
+MODEL_VERSION = "requirements_anchored_v2_experimental"
 DEFAULT_ALPHA = 0.25
 DEFAULT_ETA = 0.75
 DEFAULT_MIN_FACTOR = 0.40
@@ -186,8 +187,8 @@ def _scenario(gpu_fps: float, cpu_score: float, gpu_score: float,
     eta_effective = min(eta, curve_elasticity / alpha) if curve_elasticity is not None and alpha > 0 else 0.0
     eta_effective = max(0.0, eta_effective)
     r_balance = r_cpu / (r_gpu ** eta_effective)
-    cpu_factor = min(1.0, max(minimum_factor, r_balance ** alpha))
-    return gpu_fps * cpu_factor, eta_effective
+    cpu_capacity = gpu_fps * max(minimum_factor, r_balance ** alpha)
+    return combined_frame_rate(cpu_capacity, gpu_fps), eta_effective
 
 
 def estimate_requirements_anchored_fps(
@@ -221,7 +222,9 @@ def estimate_requirements_anchored_fps(
         return unavailable("gpu_reference_fps_missing")
 
     requirement_candidates = []
-    for level in ("recommended", "minimum"):
+    requirement_sources = profile.get("requirements_sources") or {}
+    levels = sorted(("recommended", "minimum"), key=lambda level: level not in requirement_sources)
+    for level in levels:
         candidate = profile.get(f"{level}_requirements") or {}
         cpu_text = str(candidate.get("cpu") or "").strip()
         gpu_text = str(candidate.get("gpu") or "").strip()
@@ -263,7 +266,8 @@ def estimate_requirements_anchored_fps(
     if reference_cpu is None or reference_gpu is None:
         return unavailable("recommended_passmark_reference_missing")
 
-    developer_target=profile.get("developer_target") or {}
+    developer_target = (profile.get("minimum_developer_target") if requirement_level == "minimum"
+                        else profile.get("developer_target")) or {}
     target_status="not_used_incomplete_conditions"
     original_gpu_fps=gpu_fps
     baseline_settings=gpu_reference.get("source_settings") or {}
@@ -290,6 +294,13 @@ def estimate_requirements_anchored_fps(
         gpu_fps, selected_cpu, selected_gpu, reference_cpu, reference_gpu,
         alpha, eta, minimum_factor, elasticity,
     )
+    # A developer target describes the entire reference system. Normalize
+    # the equal-stage cost so the reference pair reproduces that target.
+    target_normalization = (
+        1 + FRAME_TIME_OVERLAP_COST
+        if target_status == "used_declared_workload_target_not_measurement" else 1
+    )
+    scenario_fps *= target_normalization
 
     cpu_bounds = reference_cpu_range if isinstance(reference_cpu_range, list) and len(reference_cpu_range) == 2 else [reference_cpu, reference_cpu]
     gpu_bounds = reference_gpu_range if isinstance(reference_gpu_range, list) and len(reference_gpu_range) == 2 else [reference_gpu, reference_gpu]
@@ -306,11 +317,12 @@ def estimate_requirements_anchored_fps(
                             gpu_fps, selected_cpu, selected_gpu, cpu_ref_score, gpu_ref_score,
                             alpha_value, eta_value, factor_value, elasticity,
                         )
-                        sensitivity_values.append(value)
+                        sensitivity_values.append(value * target_normalization)
     if not sensitivity_values:
         sensitivity_values = [scenario_fps]
 
-    source = profile.get("requirements_provenance") or package().get("source") or {}
+    steam_source = requirement_sources.get(requirement_level)
+    source = steam_source or profile.get("requirements_provenance") or package().get("source") or {}
     return {
         "available": True,
         "data_type": "experimental_requirements_anchored_estimate",
@@ -330,6 +342,7 @@ def estimate_requirements_anchored_fps(
         "r_balance": round((selected_cpu / reference_cpu) /
                             ((selected_gpu / reference_gpu) ** eta_effective), 4),
         "cpu_factor": round(scenario_fps / gpu_fps, 4),
+        "frame_time_overlap_cost": FRAME_TIME_OVERLAP_COST,
         "alpha": alpha,
         "eta_requested": eta,
         "eta_effective": round(eta_effective, 4),
@@ -350,7 +363,7 @@ def estimate_requirements_anchored_fps(
         "selected_gpu": str(getattr(gpu, "name", "")),
         "requirements": {"cpu": cpu_text, "gpu": gpu_text,
                          "level": requirement_level,
-                         "source_url": profile.get("source_url"),
+                         "source_url": steam_source["source_url"] if steam_source else profile.get("source_url"),
                          "license": source.get("license"),
                          "snapshot_date": source.get("snapshot_date")},
         "gpu_baseline": {"source_name": gpu_reference.get("source_name"),

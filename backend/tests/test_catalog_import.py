@@ -82,6 +82,23 @@ class CatalogImportTests(unittest.TestCase):
     self.write(fmt='xlsx');plan=self.prepare()
     self.assertEqual(plan['report']['publishable'],8);self.apply(plan)
     self.assertEqual(len(self.offers(True)),8)
+ def test_imports_cooler_and_case_height_columns(self):
+    config=schema()
+    config['attributes']={'height_mm':'CoolerHeight','max_cooler_height_mm':'CaseLimit'}
+    values=rows()
+    csv=csv_bytes(values).decode().splitlines()
+    csv[0]+=';CoolerHeight;CaseLimit'
+    for index,row in enumerate(values,1):
+      csv[index]+= {'case':';;150 мм','cooler':';150,5 мм;'}.get(row[2], ';;')
+    self.write(values,config)
+    self.file.write_text('\n'.join(csv),encoding='utf-8')
+    self.apply()
+    offers={offer.category:offer for offer in self.offers(True)}
+    self.assertEqual(json.loads(offers['case'].attributes)['max_cooler_height_mm'],150)
+    self.assertEqual(json.loads(offers['cooler'].attributes)['height_mm'],150.5)
+    from app.services.physical_fit import cooler_case_clearance
+    self.assertEqual(cooler_case_clearance(offers['case'],offers['cooler']),-0.5)
+    self.net.assert_not_called()
  def test_cyrillic_cp1251_explicit(self):
     values=rows();values[0][1]='Процессор AMD Ryzen 5 5600'
     config=schema();config['encoding']='cp1251'

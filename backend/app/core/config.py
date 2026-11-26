@@ -18,8 +18,8 @@ class Settings(BaseSettings):
                          else "sqlite:///" + (BACKEND_DIR / "pc_upgrade.db").as_posix())
     cookie_secure: bool = Field(default_factory=lambda: os.getenv("AMVERA") == "1")
     cookie_samesite: Literal["lax", "none"] = Field(default_factory=lambda: "none" if os.getenv("AMVERA") == "1" else "lax")
-    frontend_url: str = Field(default_factory=lambda: "https://frontendupgradelab-iwrawww.waw0.amvera.tech" if os.getenv("AMVERA") == "1" else "http://localhost:5173")
-    backend_url: str = Field(default_factory=lambda: "https://backendupgradelab-iwrawww.waw0.amvera.tech" if os.getenv("AMVERA") == "1" else "")
+    frontend_url: str = Field(default_factory=lambda: "https://frontupgradelab-iwrawww.msk1.amvera.tech" if os.getenv("AMVERA") == "1" else "http://localhost:5173")
+    backend_url: str = Field(default_factory=lambda: "https://backupgradelab-iwrawww.msk1.amvera.tech" if os.getenv("AMVERA") == "1" else "")
     builder_max_cpu_candidates: int = Field(default=48, ge=1, le=100)
     builder_max_gpu_candidates: int = Field(default=48, ge=1, le=100)
     builder_seconds_per_profile: float = Field(default=3.0, ge=0.1, le=10)
@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     openrouter_primary_model: str = ''
     openrouter_fallback_model: str = ''
     openrouter_search_enabled: bool = False
+    steam_catalog_backfill_enabled: bool = False
+    steam_requirements_cache_revision: str = Field(default="on-demand-v1", max_length=20)
+    steam_search_wait_seconds: float = Field(default=18, ge=0, le=25)
     steam_requirements_enabled: bool = True
     steam_worker_enabled: bool = Field(default_factory=lambda: os.getenv("AMVERA") == "1")
     steam_request_interval_seconds: float = Field(default=4, ge=3, le=60)
@@ -50,6 +53,7 @@ class Settings(BaseSettings):
     regard_daily_sync_enabled: bool = Field(default_factory=lambda: os.getenv("AMVERA") == "1")
     regard_daily_sync_interval_seconds: int = Field(default=86400, ge=3600, le=604800)
     regard_catalog_admin_token: SecretStr = Field(default=SecretStr(''),exclude=True,repr=False)
+    catalog_admin_user_ids: str = ''
     regard_price_url: str = ''
     regard_source_utc_offset_minutes: int = Field(default=180,ge=-720,le=840)
     smtp_host: str = ""
@@ -64,13 +68,15 @@ class Settings(BaseSettings):
     source_permissions: str = "{}"
     offers_live_search: bool = True
     offers_http_workers: int = Field(default=2, ge=1, le=5)
+    offers_sql_projection_enabled: bool = True
+    offers_search_slow_ms: int = Field(default=0, ge=0)
     offers_browser_enabled: bool = False
     offers_browser_channel: str = Field(default_factory=lambda: "" if os.getenv("AMVERA") == "1" else "msedge")
     offers_browser_cdp_url: str = ""
     offers_browser_timeout_ms: int = Field(default=12000, ge=2000, le=30000)
     offers_browser_product_limit: int = Field(default=3, ge=1, le=5)
     offers_browser_search_engine: Literal["bing", "google", "yandex"] = "bing"
-    cors_origins: str = Field(default_factory=lambda: "https://frontendupgradelab-iwrawww.waw0.amvera.tech" if os.getenv("AMVERA") == "1" else "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
+    cors_origins: str = Field(default_factory=lambda: "https://frontupgradelab-iwrawww.msk1.amvera.tech" if os.getenv("AMVERA") == "1" else "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173")
 
 
     # Authentication quotas: shared through SQLite, charged before password work.
@@ -134,6 +140,16 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def catalog_admin_ids(self) -> frozenset[int]:
+        values=set()
+        for item in self.catalog_admin_user_ids.split(','):
+            item=item.strip()
+            if item:
+                try: values.add(int(item))
+                except ValueError: continue
+        return frozenset(value for value in values if value > 0)
 
 
 settings = Settings()

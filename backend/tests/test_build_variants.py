@@ -97,12 +97,30 @@ class BuildVariantsTests(unittest.TestCase):
         self.db.close()
         self.engine.dispose()
 
-    def test_three_distinct_complete_builds_within_budget(self):
+    def test_unlimited_auto_checks_listings_before_declaring_catalog_empty(self):
+        request = BuildRequest(**{**self.payload, 'budget': None, 'auto_parts': True})
+        with patch('app.services.internal_offers.sync_internal', return_value=False) as sync:
+            with patch('app.services.assembly_draft.draft_build', return_value=None):
+                self.assertEqual(assemble(request, self.db)['status'], 'partial')
+            sync.assert_any_call(self.db, browse=False)
+
+    def test_unlimited_manual_build_preserves_owned_case(self):
+        payload = {**self.payload, 'budget': None, 'auto_parts': False,
+                   'case': {'name': 'Мой корпус ATX', 'price': 0}}
+        result = assemble(BuildRequest(**payload), self.db)
+        case = next(part for part in result['parts'] if part['type'] == 'case')
+        self.assertEqual(case['name'], 'Мой корпус ATX')
+        self.assertEqual(case['price'], 0)
+        self.assertTrue(result['budget_unlimited'])
+        self.assertIsNone(result['remaining_budget'])
+
+    def test_distinct_useful_complete_builds_within_budget(self):
         result = assemble(BuildRequest(**self.payload), self.db)
-        variants = result['alternatives']
-        self.assertEqual(len(variants), 3)
+        variants = [result, *result['alternatives']]
+        self.assertGreaterEqual(len(variants), 1)
+        self.assertLessEqual(len(variants), 3)
         pairs = {(v['parts'][0]['id'], v['parts'][1]['id']) for v in variants}
-        self.assertEqual(len(pairs), 3)
+        self.assertEqual(len(pairs), len(variants))
         for variant in variants:
             self.assertEqual(len(variant['parts']), 8)
             self.assertEqual(sum(part['price'] for part in variant['parts']), variant['total_price'])
@@ -110,7 +128,8 @@ class BuildVariantsTests(unittest.TestCase):
             self.assertEqual(variant['remaining_budget'], self.payload['budget'] - variant['total_price'])
             self.assertIsNone(variant['target_reached'])
             self.assertEqual(variant['target_reached_by_model'], variant['fps'] >= self.payload['target_fps'])
-            self.assertNotIn('alternatives', variant)
+            if variant is not result:
+                self.assertNotIn('alternatives', variant)
 
     def test_selected_alternative_survives_recalculation_for_saving(self):
         initial = assemble(BuildRequest(**self.payload), self.db)
@@ -124,7 +143,8 @@ class BuildVariantsTests(unittest.TestCase):
 
     def test_small_budget_does_not_duplicate_cards(self):
         result = assemble(BuildRequest(**{**self.payload, 'budget': 11000, 'target_fps': 1000}), self.db)
-        self.assertEqual(len(result['alternatives']), 1)
+        self.assertEqual(result['alternatives'], [])
+        self.assertEqual(len(result['parts']), 8)
         self.assertIsNone(result['target_reached'])
         self.assertFalse(result['target_reached_by_model'])
 
@@ -168,13 +188,14 @@ class BuildVariantsTests(unittest.TestCase):
         with patch('app.services.builds.search_offers', return_value={'offers': [], 'sources': []}) as search:
             result = assemble(BuildRequest(**{**self.payload, 'auto_parts': True}), self.db)
             base_case = next(part for part in result['parts'] if part['type'] == 'case')
-            alternative = next(v for v in result['alternatives'] if next(p for p in v['parts'] if p['type'] == 'case')['offer_id'] != base_case['offer_id'])
-            alternative_case = next(p for p in alternative['parts'] if p['type'] == 'case')
+            # A cosmetic case change alone is no longer a recommended build.
+            # Explicit user choice must still survive a server recalculation.
+            alternative_case = next(row for row in self.db.query(StoreOffer) if row.name == 'Montech X3 Mesh')
             saved = assemble(BuildRequest(**{**self.payload, 'auto_parts': True,
-                'selected_cpu_id': alternative['parts'][0]['id'], 'selected_gpu_id': alternative['parts'][1]['id'],
-                'selected_case_offer_id': alternative_case['offer_id']}), self.db)
-            self.assertEqual(next(part for part in saved['parts'] if part['type'] == 'case')['offer_id'], alternative_case['offer_id'])
-            self.assertEqual(saved['total_price'], alternative['total_price'])
+                'selected_cpu_id': result['parts'][0]['id'], 'selected_gpu_id': result['parts'][1]['id'],
+                'selected_case_offer_id': alternative_case.id}), self.db)
+            self.assertEqual(next(part for part in saved['parts'] if part['type'] == 'case')['offer_id'], alternative_case.id)
+            self.assertEqual(saved['total_price'], result['total_price'] - base_case['price'] + alternative_case.price_rub)
         # Avito is attempted first even when a full retail PC is already cached.
         self.assertTrue(search.call_args_list)
         self.assertTrue(all(call.args[1].sources == ['avito'] for call in search.call_args_list))

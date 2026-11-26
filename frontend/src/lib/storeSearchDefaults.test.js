@@ -24,7 +24,7 @@ test('store search accepts geography nested in a saved calculator config', () =>
 
 test('store search keeps safe defaults when no prior choices exist', () => {
   assert.deepEqual(storeSearchDefaults(undefined, undefined), {
-    sources: ['regard', 'upgradelab'],
+    sources: ['regard', 'upgradelab', 'e2e4', 'compday', 'xcom', 'kns'],
     geo: { city_id: null, geo_mode: 'all', max_price: null },
   })
 })

@@ -1,7 +1,7 @@
 """Normalize seller declarations against existing catalogues, without granting trust."""
 import json,re,hashlib
 from types import SimpleNamespace
-from sqlalchemy import select
+from sqlalchemy import case, func, or_, select
 from fastapi import HTTPException
 from app.db.models import Hardware,StoreOffer,CatalogProduct
 from app.services.listing_validation import validate_model
@@ -12,15 +12,23 @@ from app.services.storage_compatibility import nvme_board_evidence
 def canonical(value):return ' '.join(str(value).casefold().split())
 def reference_fields(db,listing,*,preloaded_refs=None):
     from app.services.catalog_access import filter_catalog
-    refs=(preloaded_refs if preloaded_refs is not None else list(db.scalars(select(StoreOffer).join(CatalogProduct,CatalogProduct.offer_id==StoreOffer.id).where(StoreOffer.category==listing.category,StoreOffer.name==listing.title))))
+    relevant = {'CPU':{'socket'},'GPU':{'length_mm'},'motherboard':{'socket','ram_type','form_factor','storage_slots','nvme_2280'},'memory':{'ram_type'},'storage':{'form_factor'},'psu':{'form_factor','power_connectors','system_connector_requirements'},'case':{'board_formats','psu_formats','max_gpu_length_mm','max_cooler_height_mm'},'cooler':{'sockets','height_mm'}}.get(listing.category, set())
+    if not relevant:
+        return {}, False
+    if preloaded_refs is None:
+        query = select(StoreOffer).join(CatalogProduct, CatalogProduct.offer_id == StoreOffer.id).where(
+            StoreOffer.category == listing.category, StoreOffer.name == listing.title)
+        if db.get_bind().dialect.name == 'sqlite':
+            attrs = case((func.json_valid(StoreOffer.attributes), StoreOffer.attributes), else_='{}')
+            query = query.where(or_(*(func.json_type(attrs, '$.' + key).is_not(None) for key in sorted(relevant))))
+        refs = list(db.scalars(query))
+    else:
+        refs = preloaded_refs
     refs=filter_catalog(db,refs)
-    allowed={'socket','ram_type','form_factor','storage_slots','power_connectors','system_connector_requirements','nvme_2280','sockets','board_formats','psu_formats','length_mm','height_mm','max_gpu_length_mm','max_cooler_height_mm'}
     variants=[]
     for ref in refs:
-        try:data={k:v for k,v in json.loads(ref.attributes).items() if k in allowed}
+        try:data={k:v for k,v in json.loads(ref.attributes).items() if k in relevant}
         except (ValueError,TypeError):continue
-        relevant={'CPU':{'socket'},'GPU':{'length_mm'},'motherboard':{'socket','ram_type','form_factor','storage_slots','nvme_2280'},'memory':{'ram_type'},'storage':{'form_factor'},'psu':{'form_factor','power_connectors','system_connector_requirements'},'case':{'board_formats','psu_formats','max_gpu_length_mm','max_cooler_height_mm'},'cooler':{'sockets','height_mm'}}
-        data={k:v for k,v in data.items() if k in relevant.get(listing.category,set())}
         if data:variants.append(data)
     if not variants:return {},False
     if any(v!=variants[0] for v in variants[1:]):return {},True

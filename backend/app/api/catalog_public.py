@@ -15,6 +15,41 @@ router = APIRouter(prefix='/api/catalog', tags=['catalog'])
 VALID_CATEGORIES = ('CPU', 'GPU', 'motherboard', 'memory', 'storage', 'psu', 'case', 'cooler')
 
 
+@router.get('/categories')
+def categories(db: DBSession, response: Response):
+    from app.core.stores import PUBLIC_CATALOG_SOURCES
+    from app.services.offers import available_offers
+
+    from app.services.offer_geography import offer_scope
+    from app.schemas.geography import GeoQuery
+
+    summaries = {category: {'count': 0, 'min_price_rub': None} for category in VALID_CATEGORIES}
+    with offer_scope(GeoQuery(catalog_only=True)):
+        rows = available_offers(db, PUBLIC_CATALOG_SOURCES, include_ineligible=True, browse=True)
+    from app.services.catalog_facets import FACETS, catalog_entries
+    for row, specs in catalog_entries(db, rows):
+        if row.category not in summaries:
+            continue
+        summary = summaries[row.category]
+        summary['count'] += 1
+        if specs.get('availability'):
+            summary['in_stock'] = summary.get('in_stock', 0) + 1
+        keys = FACETS[row.category]
+        if keys:
+            counts = summary.setdefault('quick_filters', {})
+            for value in specs.get(keys[0], ()):
+                counts[value] = counts.get(value, 0) + 1
+        if summary['min_price_rub'] is None or row.price_rub < summary['min_price_rub']:
+            summary['min_price_rub'] = row.price_rub
+    for category, summary in summaries.items():
+        values = summary.pop('quick_filters', {})
+        if values:
+            summary['quick_filter'] = {'key': FACETS[category][0],
+                                       'values': sorted(values, key=values.get, reverse=True)[:4]}
+    response.headers['Cache-Control'] = 'public, max-age=30'
+    return {'categories': summaries}
+
+
 @router.get('/products')
 def products(
     db: DBSession,
@@ -108,12 +143,16 @@ def catalog_readiness(db: DBSession, response: Response):
     access = db.get(CatalogAccess, 'regard')
     rights = validated_rights(access) if access else None
     automatic_download_allowed = bool(rights and rights.automatic_download)
-    download_status = ('enabled' if bootstrap_enabled and network_enabled and automatic_download_allowed
+    from app.services.source_permissions import network_allowed
+    network_permission = network_allowed('regard')
+    download_status = ('enabled' if bootstrap_enabled and network_enabled and automatic_download_allowed and network_permission
                        else 'bootstrap_disabled' if not bootstrap_enabled
                        else 'network_disabled' if not network_enabled
-                       else 'permission_missing')
+                       else 'permission_missing' if not automatic_download_allowed
+                       else 'network_permission_missing')
     download = {'status': download_status, 'bootstrap_enabled': bootstrap_enabled,
                 'network_enabled': network_enabled,
+                'network_permission_granted': network_permission,
                 'permission_granted': automatic_download_allowed,
                 'daily_scheduler_enabled': settings.regard_daily_sync_enabled}
     if not access:

@@ -133,11 +133,27 @@ class AdaptiveFpsServiceTests(unittest.TestCase):
         result = predict_adaptive_fps(cpu, gpu, "Cyberpunk 2077", {
             "resolution": "1440p", "preset": "high"})
         self.assertEqual(result["result_type"], "estimated_system_fps")
-        self.assertEqual(result["average_fps"], 166)
+        self.assertEqual(result["average_fps"], 147.42)
+        self.assertEqual(result["technical_details"]["method"], "profile_frame_time_v1")
         alternative = result["gpu_reference_alternative"]
         self.assertEqual(alternative["gpu_oriented_fps"], 171)
         self.assertEqual(alternative["source_name"], "FPSHQ")
         self.assertEqual(alternative["source_settings"]["resolution"], "1440p")
+
+    def test_profile_prediction_distinguishes_two_cpus_with_same_gpu(self):
+        import json
+        from pathlib import Path
+
+        seed = json.loads((Path(__file__).resolve().parents[1] / "seed_data.json").read_text(encoding="utf-8"))
+        def hardware(group, name):
+            row = next(item for item in seed[group] if item["name"] == name)
+            return SimpleNamespace(name=name, raw_score=row["score"], vram=row.get("vram"))
+
+        gpu = hardware("gpus", "GeForce RTX 2060 SUPER")
+        settings = {"resolution": "1440p", "preset": "high"}
+        results = [predict_adaptive_fps(hardware("cpus", name), gpu, "Cyberpunk 2077", settings)
+                   for name in ("AMD Ryzen 5 4500", "AMD Ryzen 7 5700X")]
+        self.assertGreater(results[1]["average_fps"], results[0]["average_fps"])
 
     def test_changed_gpu_has_separate_fpshq_delta(self):
         cpu = SimpleNamespace(name="AMD Ryzen 5 5600", raw_score=21819)
@@ -176,3 +192,33 @@ class AdaptiveFpsServiceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FallbackMetadataTests(unittest.TestCase):
+    def test_steam_fallback_replaces_old_gpu_caption(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from app.services.adaptive_fps import predict_adaptive_fps
+        old = {'result_type': 'gpu_reference_only', 'confidence_label': 'old GPU-only caption',
+               'technical_details': {}, 'average_fps': None}
+        assumption = {'fps': 60, 'preset': 'low'}
+        with patch('app.services.adaptive_fps._predict_adaptive_evidence', return_value=old), \
+             patch('app.services.steam_storage.current_status', return_value={'source_url': 'https://store.steampowered.com/app/1/'}), \
+             patch('app.services.adaptive_fps._steam_standard_fps', return_value=assumption):
+            result = predict_adaptive_fps(SimpleNamespace(), SimpleNamespace(), 'test')
+        self.assertNotEqual(result['confidence_label'], 'old GPU-only caption')
+        self.assertEqual(result['confidence'], 'very_low')
+        self.assertEqual(result['average_fps'], 60)
+        self.assertEqual(result['sources'][0]['url'], 'https://store.steampowered.com/app/1/')
+
+    def test_steam_assumption_cannot_replace_measurement(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from app.services.adaptive_fps import predict_adaptive_fps
+        measured = {'result_type': 'measured_system_fps', 'average_fps': 47, 'technical_details': {}}
+        with patch('app.services.adaptive_fps._predict_adaptive_evidence', return_value=measured), \
+             patch('app.services.steam_storage.current_status', return_value=None), \
+             patch('app.services.adaptive_fps._steam_standard_fps', return_value={'fps': 60, 'preset': 'low'}):
+            result = predict_adaptive_fps(SimpleNamespace(), SimpleNamespace(), 'test')
+        self.assertEqual(result['average_fps'], 47)
+        self.assertEqual(result['result_type'], 'measured_system_fps')

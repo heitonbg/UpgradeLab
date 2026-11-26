@@ -42,6 +42,233 @@ class PlatformUpgradeTests(unittest.TestCase):
         self.db.close()
         self.engine.dispose()
 
+    def test_incompatible_known_psu_blocks_standalone_replacement(self):
+        from fastapi import HTTPException
+        from unittest.mock import patch
+
+        self.db.get(StoreOffer, 12).category = 'psu'
+        self.db.commit()
+        request = CalculateRequest(**{**self.payload, 'current_psu_offer_id': 12,
+                                      'selected_upgrade_id': 4})
+        with patch('app.services.technical_evidence.psu_status', return_value={'status': 'incompatible'}):
+            with self.assertRaises(HTTPException) as caught:
+                post_calculate(request, self.db)
+        self.assertIn('блок питания', caught.exception.detail)
+
+    def test_case_blocks_an_oversized_board_even_without_gpu_or_psu_dimensions(self):
+        self.db.add(StoreOffer(id=30, source='avito', category='case', name='Fixture case',
+            price_rub=3000, url='https://www.avito.ru/item_30', condition='used',
+            observed_at=datetime.utcnow(), origin='feed',
+            attributes=json.dumps({'board_formats': ['Mini-ITX']})))
+        board = self.db.get(StoreOffer, 10)
+        board.attributes = json.dumps({'form_factor': 'mATX'})
+        self.db.commit()
+        payload = {**self.payload, 'budget': None, 'current_memory_offer_id': 11,
+                   'current_cooler_offer_id': 12}
+        baseline = post_calculate(CalculateRequest(**payload), self.db)
+        self.assertTrue(any(item.get('kind') == 'platform' for item in baseline.alternatives))
+        request = CalculateRequest(**payload, current_case_offer_id=30)
+        result = post_calculate(request, self.db)
+        self.assertFalse(any(item.get('kind') == 'platform' for item in result.alternatives))
+
+    def test_selected_gpu_must_fit_the_existing_case(self):
+        from fastapi import HTTPException
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        self.db.add(Hardware(id=5, type='GPU', name='GeForce RTX 4070', raw_score=27000, normalized_score=80))
+        for ident, category, name, specs in (
+                (30, 'case', 'Корпус Fixture', {'max_gpu_length_mm': 240}),
+                (31, 'GPU', 'GeForce RTX 4070', {'length_mm': 300})):
+            self.db.add(StoreOffer(id=ident, source='avito', category=category, name=name,
+                price_rub=35000, url=f'https://www.avito.ru/item_{ident}', condition='used',
+                observed_at=datetime.utcnow(), origin='feed', attributes=json.dumps(specs)))
+        self.db.commit()
+        request = CalculateRequest(**{**self.payload, 'current_case_offer_id': 30, 'selected_upgrade_id': 5})
+        with patch('app.api.calculate.upgrade_price_map', return_value={5: SimpleNamespace(offer_id=31)}):
+            with self.assertRaises(HTTPException) as caught:
+                post_calculate(request, self.db)
+        self.assertEqual(caught.exception.status_code, 400)
+        self.assertIn('не помещается', caught.exception.detail)
+
+    def test_compatible_installed_memory_and_cooler_are_not_bought_twice(self):
+        request=CalculateRequest(**{**self.payload,'budget':None,
+            'current_memory_offer_id':11,'current_cooler_offer_id':12})
+        result=post_calculate(request,self.db)
+        choice=next(item for item in result.alternatives if item.get('kind')=='platform')
+        self.assertEqual({part['type'] for part in choice['parts']},{'CPU','motherboard'})
+        self.assertEqual(choice['price'],7500)
+        replay=post_calculate(CalculateRequest(**{**self.payload,'budget':None,
+            'current_memory_offer_id':11,'current_cooler_offer_id':12,
+            'selected_platform':choice['platform_selection']}),self.db)
+        self.assertEqual(replay.avg_price,7500)
+        self.assertEqual({part['type'] for part in replay.upgrade_parts},{'CPU','motherboard'})
+
+    def test_cpu_only_package_keeps_documented_board_memory_and_cooler(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from app.services.upgrade_platforms import platform_choices
+        old_cpu=self.db.get(Hardware,1)
+        old_cpu.socket='AM4'
+        old_cpu.name='AMD Ryzen 5 2600'
+        self.db.commit()
+        request=CalculateRequest(**{**self.payload,'budget':None,
+            'current_motherboard_offer_id':10,'current_memory_offer_id':11,
+            'current_cooler_offer_id':12})
+        prices={4:SimpleNamespace(price_rub=4500,observed_at=datetime.utcnow(),market='used_ru')}
+        with patch('app.services.upgrade_platforms.public_price',return_value={'is_purchase_quote':True}):
+            options=platform_choices(request,self.db,[self.db.get(Hardware,4)],prices,
+                old_cpu,self.db.get(Hardware,3),45,0,predictor=lambda _: {'average_fps':90})
+        self.assertEqual([part['type'] for part in options[0]['parts']],['CPU'])
+        self.assertEqual(options[0]['price'],4500)
+        self.assertTrue({'motherboard','memory','cooler','GPU'}.issubset(
+            {part['type'] for part in options[0]['retained_parts']}))
+
+    def test_cpu_gpu_package_retains_compatible_existing_platform(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        from app.services.upgrade_platforms import platform_choices
+        old_cpu=self.db.get(Hardware,1)
+        old_cpu.socket='AM4'
+        old_cpu.name='AMD Ryzen 5 2600'
+        self.db.commit()
+        request=CalculateRequest(**{**self.payload,'budget':None,
+            'current_motherboard_offer_id':10,'current_memory_offer_id':11,
+            'current_cooler_offer_id':12})
+        prices={4:SimpleNamespace(price_rub=4500,observed_at=datetime.utcnow(),market='used_ru'),
+                44:SimpleNamespace(price_rub=20000)}
+        new_gpu=SimpleNamespace(id=44,name='GeForce RTX 4060')
+        with patch('app.services.upgrade_platforms.public_price',return_value={'is_purchase_quote':True}):
+            options=platform_choices(request,self.db,[self.db.get(Hardware,4)],prices,
+                old_cpu,self.db.get(Hardware,3),45,0,
+                predictor=lambda _: {'average_fps':100},replacement_gpu=new_gpu)
+        self.assertEqual({part['type'] for part in options[0]['parts']},{'CPU','GPU'})
+        self.assertEqual(options[0]['price'],24500)
+        self.assertIsNone(options[0]['platform_selection']['motherboard_offer_id'])
+        self.assertTrue({'motherboard','memory','cooler'}.issubset(
+            {part['type'] for part in options[0]['retained_parts']}))
+
+    def test_selected_retained_memory_is_rechecked_after_model_change(self):
+        from fastapi import HTTPException
+        payload={**self.payload,'budget':None,'current_memory_offer_id':11}
+        result=post_calculate(CalculateRequest(**payload),self.db)
+        choice=next(item for item in result.alternatives if item.get('kind')=='platform')
+        self.db.get(StoreOffer,11).name='DDR5 32GB 2x16GB'
+        self.db.commit()
+        with self.assertRaises(HTTPException) as error:
+            post_calculate(CalculateRequest(**{**payload,'selected_platform':choice['platform_selection']}),self.db)
+        self.assertEqual(error.exception.status_code,400)
+
+    def test_documented_compatible_current_cooler_is_retained(self):
+        request=CalculateRequest(**{**self.payload,'current_cooler_offer_id':12,'budget':None})
+        result=post_calculate(request,self.db)
+        platforms=[item for item in result.alternatives if item.get('kind')=='platform']
+        self.assertTrue(platforms)
+        choice=platforms[0]
+        self.assertNotIn('cooler',[item['type'] for item in choice['parts']])
+        self.assertIn('cooler',[item['type'] for item in choice['retained_parts']])
+        self.assertIsNone(choice['platform_selection']['cooler_offer_id'])
+        self.assertEqual(choice['price'],9000)
+        replay=post_calculate(CalculateRequest(**{**self.payload,'budget':None,
+            'current_cooler_offer_id':12,'selected_platform':choice['platform_selection']}),self.db)
+        self.assertNotIn('cooler',[item['type'] for item in replay.upgrade_parts])
+        self.assertEqual(replay.avg_price,9000)
+
+    def test_insufficient_psu_requires_priced_compatible_replacement(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from app.services.upgrade_platforms import platform_choices
+        old_cpu, old_gpu, new_cpu = (self.db.get(Hardware, ident) for ident in (1, 3, 4))
+        for ident in (30, 31):
+            self.db.add(StoreOffer(id=ident, source='avito', category='psu', name=f'Fixture PSU {ident}',
+                price_rub=2000, url=f'https://www.avito.ru/psu_{ident}', condition='new',
+                observed_at=datetime.utcnow(), origin='feed', attributes='{}'))
+        self.db.commit()
+        rows=list(self.db.query(StoreOffer))
+        request=CalculateRequest(**{**self.payload, 'budget':None, 'current_psu_offer_id':30})
+        prices={4:SimpleNamespace(price_rub=4500,observed_at=datetime.utcnow(),market='used_ru')}
+        def power(row, *args):
+            return {'status':'incompatible' if row.id==30 else 'compatible'}
+        with patch('app.services.upgrade_platforms.upgrade_market_rows',return_value=rows), patch(
+                'app.services.technical_evidence.psu_status',side_effect=power), patch(
+                'app.services.upgrade_platforms.public_price',return_value={'is_purchase_quote':True}):
+            options=platform_choices(request,self.db,[new_cpu],prices,old_cpu,old_gpu,45,0,
+                                     predictor=lambda _: {'average_fps':90})
+        self.assertEqual(options[0]['platform_selection']['psu_offer_id'],31)
+        self.assertEqual(options[0]['price'],12000)
+        self.assertEqual(options[0]['parts'][-1]['type'],'psu')
+        self.assertEqual(options[0]['compatibility_checks']['power']['status'],'compatible')
+        self.assertEqual(options[0]['compatibility_status'],'unknown')
+        self.assertNotIn('psu',[part['type'] for part in options[0]['retained_parts']])
+        self.assertIn('GPU',[part['type'] for part in options[0]['retained_parts']])
+
+    def test_combined_package_revalidates_gpu_and_full_budget(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from app.services.upgrade_platforms import platform_choices
+
+        old_cpu, old_gpu, new_cpu = (self.db.get(Hardware, ident) for ident in (1, 3, 4))
+        new_gpu = SimpleNamespace(id=44, name='GeForce RTX 4060')
+        prices = {
+            4: SimpleNamespace(price_rub=4500, observed_at=datetime.utcnow(), market='used_ru'),
+            44: SimpleNamespace(price_rub=20000),
+        }
+        request = CalculateRequest(**{**self.payload, 'budget': 25000})
+        with patch('app.services.upgrade_platforms.public_price', return_value={'is_purchase_quote': True}):
+            options = platform_choices(request, self.db, [new_cpu], prices, old_cpu, old_gpu,
+                                       45, 25000, predictor=lambda _: {'average_fps': 90},
+                                       replacement_gpu=new_gpu)
+            self.assertEqual(len(options), 1)
+            choice = options[0]
+            self.assertEqual(choice['price'], 30000)
+            self.assertEqual(choice['budget_shortfall'], 5000)
+            self.assertEqual(choice['platform_selection']['gpu_id'], 44)
+            self.assertEqual(choice['parts'][-1]['type'], 'GPU')
+            selected = CalculateRequest(**{**self.payload, 'budget': None,
+                                           'selected_platform': choice['platform_selection']})
+            self.assertEqual(platform_choices(selected, self.db, [new_cpu], prices, old_cpu, old_gpu,
+                                              45, 0, predictor=lambda _: {'average_fps': 90}), [])
+            replay = platform_choices(selected, self.db, [new_cpu], prices, old_cpu, old_gpu,
+                                      45, 0, predictor=lambda _: {'average_fps': 90},
+                                      replacement_gpu=new_gpu)
+            self.assertTrue(replay[0]['selection_allowed'])
+
+    def test_repeated_platform_reference_with_unknown_resale_does_not_crash(self):
+        from unittest.mock import patch
+        from app.services.upgrade_platforms import platform_choices
+        def repeated(*args,**kwargs):
+            choices=platform_choices(*args,**kwargs)
+            return choices+choices
+        with patch('app.api.calculate.platform_choices',side_effect=repeated):
+            result=post_calculate(CalculateRequest(**{**self.payload,'budget':8000,'sell_mode':'budget_plus_sell'}),self.db)
+        self.assertEqual(result.resale_status,'unavailable')
+        keys=[item['key'] for item in result.alternatives]
+        self.assertEqual(len(keys),len(set(keys)))
+
+    def test_40k_cyberpunk_platform_ranks_all_cpus_with_displayed_model_before_truncation(self):
+        from unittest.mock import patch
+        self.db.get(Hardware,1).name='Intel Pentium G620'
+        self.db.get(Hardware,1).socket='LGA1155'
+        self.db.get(Hardware,3).name='GeForce RTX 3070 Ti'
+        self.db.get(Hardware,3).raw_score=23000
+        self.db.get(Hardware,4).name='AMD Ryzen 5 4500'
+        for ident,name,score,price in [(5,'AMD Ryzen 3 3200G',7000,4000),
+                                       (6,'AMD Ryzen 5 3400G',9000,5000),
+                                       (7,'AMD Ryzen 5 5600',21500,10000)]:
+            self.db.add(Hardware(id=ident,type='CPU',name=name,raw_score=score,normalized_score=50,socket='AM4'))
+            self.db.add(HardwarePrice(hardware_id=ident,source='avito_snapshot',price_rub=price,
+                market='used_ru',source_url=f'https://www.avito.ru/cpu_{ident}',observed_at=datetime.utcnow(),sample_count=3))
+        self.db.commit()
+        def predict(cpu,gpu,game,settings,**kwargs):
+            return {'average_fps':{1:10,4:57,5:54,6:57,7:85}[cpu.id],
+                    'technical_details':{},'result_type':'estimated_system_fps','limiting_component':'CPU'}
+        with patch('app.services.adaptive_fps.predict_adaptive_fps',side_effect=predict):
+            result=post_calculate(CalculateRequest(**{**self.payload,'game':'Cyberpunk 2077','mode':'1440p_high','budget':40000,'target_fps':60}),self.db)
+        self.assertEqual(result.upgrade_name,'AMD Ryzen 5 5600')
+        self.assertLessEqual(result.avg_price,40000)
+        self.assertEqual(result.alternatives[0]['id'],7)
+        self.assertEqual(result.alternatives[0]['fps'],85)
+
     def test_platform_sale_pays_for_package_without_increasing_single_component_budget(self):
         payload={**self.payload,'budget':5000,'expected_platform_sale_price':5000}
         result=post_calculate(CalculateRequest(**payload),self.db)
@@ -49,6 +276,24 @@ class PlatformUpgradeTests(unittest.TestCase):
         self.assertEqual(result.upgrade_kind,'platform')
         self.assertEqual(result.total_budget,10000)
         self.assertEqual(result.current_component_price,5000)
+
+    def test_over_budget_platform_becomes_selectable_after_its_sale_is_entered(self):
+        payload = {**self.payload, 'budget': 9000, 'sell_mode': 'budget_plus_sell'}
+        before = post_calculate(CalculateRequest(**payload), self.db)
+        card = next(item for item in before.alternatives if item['kind'] == 'platform')
+        self.assertFalse(card['selection_allowed'])
+
+        payload['expected_platform_sale_price'] = 1000
+        after = post_calculate(CalculateRequest(**payload), self.db)
+        card = next(item for item in after.alternatives if item['key'] == card['key'])
+        self.assertTrue(card['selection_allowed'])
+        self.assertEqual(card['resale_status'], 'manual')
+        self.assertEqual(card['net_cost'], 9000)
+        self.assertIsNone(after.resale_notice)
+        chosen = post_calculate(CalculateRequest(**payload, selected_platform=card['platform_selection']), self.db)
+        self.assertTrue(chosen.within_budget)
+        self.assertEqual(chosen.upgrade_kind, 'platform')
+        self.assertEqual(chosen.total_budget, 10000)
 
     def test_platform_sale_preserves_unlimited_budget(self):
         result=post_calculate(CalculateRequest(**{**self.payload,'budget':None,'sell_mode':'budget_plus_sell','expected_platform_sale_price':1000}),self.db)
@@ -119,6 +364,41 @@ class PlatformUpgradeTests(unittest.TestCase):
         self.assertEqual(card['price'],10000)
         self.assertEqual(card['budget_shortfall'],2000)
         self.assertFalse(card['selection_allowed'])
+
+    def test_no_distant_budget_fallback(self):
+        self.db.get(StoreOffer, 11).price_rub = 100000
+        self.db.commit()
+        result = post_calculate(CalculateRequest(**{**self.payload, 'budget': 30000}), self.db)
+        self.assertIsNone(result.upgrade_id)
+        self.assertFalse(any(card.get('kind') == 'platform' for card in result.alternatives))
+
+    def test_am5_with_existing_gpu_is_an_optional_budgeted_platform_switch(self):
+        from types import SimpleNamespace
+        from app.services.upgrade_platforms import platform_choices, rational_platform_options
+
+        cpu = Hardware(id=31, type='CPU', name='AMD Ryzen 5 7500F', raw_score=26000,
+                       normalized_score=65, socket='AM5')
+        self.db.add(cpu)
+        board = self.db.get(StoreOffer, 10)
+        board.name = 'MSI PRO B650M-B DDR5'
+        ram = self.db.get(StoreOffer, 11)
+        ram.name = 'DDR5 32GB 2x16GB'
+        self.db.commit()
+        request = CalculateRequest(**{**self.payload, 'budget': 30000, 'ram_manual': None})
+        prices = {31: SimpleNamespace(price_rub=13000, observed_at=datetime.utcnow(), market='used_ru',
+                                      source='avito_snapshot', source_url='https://www.avito.ru/example')}
+        choices = platform_choices(request, self.db, [cpu], prices, self.db.get(Hardware, 1),
+                                   self.db.get(Hardware, 3), 60, 30000,
+                                   predictor=lambda _: {'average_fps': 60})
+        choice, = choices
+        self.assertTrue(choice['platform_only'])
+        self.assertTrue(choice['selection_allowed'])
+        self.assertLessEqual(choice['price'], 30000)
+        self.assertNotIn('GPU', {part['type'] for part in choice['parts']})
+        self.assertEqual(rational_platform_options(choices, 180), [])
+        self.assertEqual(platform_choices(request, self.db, [cpu], prices, self.db.get(Hardware, 1),
+                         self.db.get(Hardware, 3), 60, 14000,
+                         predictor=lambda _: {'average_fps': 60}), [])
 
     def test_platform_selection_and_all_prices_survive_server_save(self):
         from app.api.account import save_build

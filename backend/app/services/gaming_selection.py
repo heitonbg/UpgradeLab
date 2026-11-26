@@ -14,16 +14,16 @@ CPU_SEARCHES = {
 
 def cpu_preference(cpu):
     """Preference tier for a new gaming build, not an invented FPS benchmark."""
-    ryzen = re.search(r"Ryzen\s+[3579]\s+(\d{4,5})([A-Z0-9]*)", cpu.name, re.I)
+    ryzen = re.search(r"Ryzen\s+[3579]\s+(\d{4,5})([A-Z0-9]*)", getattr(cpu, "name", ""), re.I)
     if ryzen:
         number = int(ryzen[1])
         if number in (3200, 3400):
             return 0
         return 3 if number >= 5600 else 2 if number >= 5000 else 1 if number >= 3000 else 0
-    intel = re.search(r"\bi[3579][ -]*(\d{4,5})", cpu.name, re.I)
+    intel = re.search(r"\bi([3579])[ -]*(\d{4,5})", getattr(cpu, "name", ""), re.I)
     if intel:
-        number = int(intel[1])
-        return 3 if number >= 12000 else 2 if number >= 10000 else 1 if number >= 8000 else 0
+        number = int(intel[2])
+        return 3 if number >= 12000 and intel[1] != "3" else 2 if number >= 10000 else 1 if number >= 8000 else 0
     return 1  # Unknown catalog models are not assigned a fabricated generation.
 
 
@@ -71,7 +71,7 @@ def is_case_offer(offer):
 
 def gaming_cases(offers, budget, style='gaming', flexible=False):
     offers = [offer for offer in offers if is_case_offer(offer)]
-    if style == 'budget':
+    if style in ('any', 'budget'):
         return sorted(offers, key=lambda o: (o.condition != 'new', o.price_rub))
     limit = max(3500, min(15000, round(budget * (.15 if flexible else .09))))
     candidates = [o for o in offers if o.condition == 'new' and 1500 <= o.price_rub <= limit
@@ -94,3 +94,15 @@ def distinct_cases(offers):
             result.append(offer)
             seen.add(key)
     return result
+
+
+def has_integrated_graphics(cpu):
+    """Identify known desktop SKUs with integrated graphics from their names."""
+    name = cpu.name
+    if re.search(r'\b(?:APU|Radeon Graphics)\b|\bRyzen\s+\d\s+\d{4}G(?:E|T)?\b', name, re.I):
+        return True
+    intel = re.search(r'\bCore\s+i[3579][ -]+(\d{4,5})([A-Z]*)\b', name, re.I)
+    if intel:
+        return 'F' not in intel[2].upper() and 'X' not in intel[2].upper()
+    ryzen = re.search(r'\bRyzen\s+[3579]\s+(\d{4})([A-Z0-9]*)\b', name, re.I)
+    return bool(cpu.socket == 'AM5' and ryzen and 'F' not in ryzen[2].upper())

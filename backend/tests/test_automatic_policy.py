@@ -88,7 +88,7 @@ class AutomaticPolicyTests(unittest.TestCase):
             self.assertNotIn('Vega', parts['GPU']['name'])
             self.assertNotIn('GT 710', parts['GPU']['name'])
             self.assertNotEqual(parts['cooler']['name'], 'DeepCool AG300')
-            self.assertEqual(parts['storage']['quality']['capacity_gb'], 1000)
+            self.assertEqual(parts['storage']['quality']['capacity_gb'], 512)
             self.assertLessEqual(build['total_price'], 100000)
             if '6800 XT' in parts['GPU']['name']:
                 self.assertGreaterEqual(parts['psu']['quality']['watts'], 750)

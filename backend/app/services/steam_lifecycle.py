@@ -31,10 +31,14 @@ class SteamSupervisor:
             try:
                 # An explicit effective URL prevents a child's cwd/.env from selecting another DB.
                 environment = dict(os.environ, DATABASE_URL=engine.url.render_as_string(hide_password=False))
+                windows = os.name == 'nt'
+                if windows:
+                    environment['UPGRADELAB_STEAM_CONTROL_PIPE'] = '1'
                 self.process = subprocess.Popen(
                     [sys.executable, '-m', 'app.workers.steam_requirements_worker'],
                     cwd=Path(__file__).resolve().parents[2], env=environment,
-                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+                    stdin=subprocess.PIPE if windows else None,
+                    creationflags=subprocess.CREATE_NO_WINDOW if windows else 0)
                 LOG.info('steam_worker status=spawned pid=%s', self.process.pid)
             except OSError:
                 self.process = None
@@ -65,6 +69,13 @@ class SteamSupervisor:
         while not self.stopped.wait(15):
             self.check()
 
+    def request_stop(self):
+        """Closing the inherited pipe sends EOF through the Windows venv launcher."""
+        if self.process is None or self.process.stdin is None:
+            return False
+        self.process.stdin.close()
+        return True
+
     def close(self):
         self.stopped.set()
         if self.thread is not None:
@@ -72,10 +83,16 @@ class SteamSupervisor:
         with self.mutex:
             if self.process is not None and self.process.poll() is None:
                 if os.name == 'nt':
-                    # Windows venv python is a launcher with another Python child.
-                    # Terminating only the launcher would orphan the real worker/lock.
-                    subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+                    if self.request_stop():
+                        try:
+                            self.process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            LOG.warning('steam_worker status=cooperative_shutdown_timeout')
+                    if self.process.poll() is None:
+                        outcome = subprocess.run(['taskkill', '/PID', str(self.process.pid), '/T', '/F'],
+                                                 capture_output=True, timeout=10)
+                        if outcome.returncode and self.process.poll() is None:
+                            LOG.warning('steam_worker status=tree_shutdown_failed returncode=%s', outcome.returncode)
                 else:
                     self.process.terminate()
                 try:

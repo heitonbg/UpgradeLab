@@ -18,6 +18,7 @@ class Part(BaseModel):
     price:int|None=Field(default=None,ge=0,le=10000000)
     url:str=Field(default='',max_length=1000)
     image_url:str=Field(default='',max_length=1000)
+    quantity:int=Field(default=1,ge=1,le=16)
     @field_validator('url','image_url')
     @classmethod
     def links(cls,v):

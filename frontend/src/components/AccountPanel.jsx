@@ -7,14 +7,15 @@ export function AuthForm({ onAuth, initialMode = 'login' }) {
   const [register, setRegister] = useState(initialMode === 'register')
   const [form, setForm] = useState({ name: '', email: '', password: '', remember_me: true })
   const [confirmation, setConfirmation] = useState('')
+  const [confirmationError, setConfirmationError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [checking,setChecking] = useState(false)
   const [recovering,setRecovering] = useState(false)
   async function submit(event) {
-    event.preventDefault();setError('')
-    if (register && form.password !== confirmation) { setError('Пароли не совпадают.');return }
+    event.preventDefault();setError('');setConfirmationError('')
+    if (register && form.password !== confirmation) { setConfirmationError('Пароли не совпадают.');return }
     setBusy(true)
     try { await onAuth(await authenticate(`/api/auth/${register ? 'register' : 'login'}`, form, {onChallenge:()=>setChecking(true)})) }
     catch(e) { setError(e.message) }
@@ -26,7 +27,7 @@ export function AuthForm({ onAuth, initialMode = 'login' }) {
     {register && <label>Имя<input required minLength="2" maxLength="80" autoComplete="name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ваше имя"/></label>}
     <label>Email<input required type="email" maxLength="254" autoComplete="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="mail@example.com"/></label>
     <label>Пароль<div className="password-field"><input required type={showPassword?'text':'password'} minLength={register?8:1} maxLength="128" autoComplete={register?'new-password':'current-password'} value={form.password} onChange={e=>setForm({...form,password:e.target.value})} placeholder={register?'Не менее 8 символов':'Ваш пароль'}/><button type="button" onClick={()=>setShowPassword(!showPassword)} aria-label={showPassword?'Скрыть пароль':'Показать пароль'}>{showPassword?'Скрыть':'Показать'}</button></div></label>
-    {register && <label>Повторите пароль<input required type={showPassword?'text':'password'} minLength="8" maxLength="128" autoComplete="new-password" value={confirmation} onChange={e=>setConfirmation(e.target.value)}/></label>}
+    {register && <label>Повторите пароль<input required type={showPassword?'text':'password'} minLength="8" maxLength="128" autoComplete="new-password" value={confirmation} aria-invalid={Boolean(confirmationError)} aria-describedby={confirmationError ? 'auth-confirmation-error' : undefined} onChange={e=>{setConfirmation(e.target.value);setConfirmationError('')}}/>{confirmationError&&<small id="auth-confirmation-error" className="error" role="alert">{confirmationError}</small>}</label>}
     {!register&&<button type="button" className="text-btn" onClick={()=>setRecovering(true)}>Забыли пароль?</button>}
     <label className="checkbox-label"><input type="checkbox" checked={form.remember_me} onChange={e=>setForm({...form,remember_me:e.target.checked})}/><span>Запомнить меня на 30 дней</span></label>
     {error && <p className="error" role="alert">{error}</p>}<button className="primary-btn" disabled={busy}>{busy?(checking?'Проверяем запрос…':'Подождите…'):register?'Зарегистрироваться':'Войти'}</button></form></div>

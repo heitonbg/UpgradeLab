@@ -15,10 +15,18 @@ from app.api.calculate import post_calculate
 from app.services.performance import cpu_capacity, cs2_gpu_reference
 from app.services.prices import public_price
 from app.services.upgrade_prices import upgrade_price_map, refresh_upgrade_prices, upgrade_search_candidates, upgrade_search_summary
+from app.services.builds import desktop_gpu
 from app.core.config import settings
 
 
 class UpgradeRecommendationsTests(unittest.TestCase):
+    def test_video_adapters_are_not_accepted_as_gpu_upgrades(self):
+        self.assertFalse(desktop_gpu('Insignia USB3.0 to dual HDMI Adapter'))
+        self.assertFalse(desktop_gpu('USB DisplayPort video adapter'))
+        self.assertTrue(desktop_gpu('GeForce RTX 5090 D'))
+        # A product title may mention HDMI ports and remain a real graphics card.
+        self.assertTrue(desktop_gpu('GeForce RTX 5060 8GB 2x HDMI'))
+
     def setUp(self):
         self.engine = create_engine('sqlite://')
         Base.metadata.create_all(self.engine)
@@ -143,13 +151,12 @@ class UpgradeRecommendationsTests(unittest.TestCase):
         self.assertIn('соответствие бюджету не подтверждено', result.recommendation)
         self.assertTrue(all(card['price'] is None for card in result.alternatives))
 
-    def test_target_already_met_does_not_hide_optional_comparison(self):
+    def test_target_already_met_needs_no_upgrade(self):
         result = post_calculate(self.payload.model_copy(update={'target_fps': 60}), self.db)
         self.assertIsNone(result.upgrade_id)
-        self.assertTrue(result.alternatives)
-        selected = post_calculate(self.payload.model_copy(update={
-            'target_fps': 60, 'selected_upgrade_id': result.alternatives[0]['id']}), self.db)
-        self.assertEqual(selected.upgrade_id, result.alternatives[0]['id'])
+        self.assertEqual(result.alternatives, [])
+        self.assertTrue(result.target_reached)
+        self.assertIn('уже достигает цели', result.recommendation)
 
     def test_upgrade_goal_is_central_fps_not_either_edge_of_the_range(self):
         reached = post_calculate(self.payload.model_copy(update={'target_fps':420}), self.db)
@@ -220,6 +227,17 @@ class UpgradeRecommendationsTests(unittest.TestCase):
         self.assertEqual(result.resale_price['min_price_rub'],6000)
         self.assertEqual(result.resale_price['max_price_rub'],8000)
         self.assertEqual(result.resale_price['sample_count'],3)
+
+    def test_saved_used_price_prefills_resale_without_increasing_budget(self):
+        self.db.add(HardwarePrice(hardware_id=1, source='avito_snapshot', price_rub=8050,
+            market='used_ru', source_url='https://www.avito.ru/example',
+            sample_count=3, observed_at=self.now))
+        self.db.commit()
+        result = post_calculate(self.payload.model_copy(update={'budget': 40000, 'price_sources': ['dns']}), self.db)
+        self.assertEqual(result.resale_price['price_origin'], 'resale_snapshot')
+        self.assertEqual(result.resale_price['avg_price'], 8050)
+        self.assertFalse(result.resale_price['is_purchase_quote'])
+        self.assertEqual(result.total_budget, 40000)
 
     def test_resale_requires_three_sellers_and_ignores_sold_ads(self):
         self.db.add(User(id=1,email='one@example.test',name='Seller',password_hash='fixture'))

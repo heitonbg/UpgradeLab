@@ -43,7 +43,7 @@ def verify_build_prices(db, result, browser_sources=None, deadline=None):
             kwargs={'deadline':deadline} if deadline is not None else {}
             try:
                 candidates = parse_html(row.source, fetch(row.url, store=row.source,product=True,**kwargs), row.category,
-                                        row.url, require_single_price=True)
+                                        row.url, require_single_price=True, include_out_of_stock=True)
             except Exception:
                 if not browser_sources or row.source not in browser_sources:
                     raise
@@ -52,6 +52,8 @@ def verify_build_prices(db, result, browser_sources=None, deadline=None):
                 candidates = read_browser_product(row.source,row.url,row.category,**kwargs)
             if len(candidates) != 1:
                 raise RuntimeError('Товар не найден по точной ссылке')
+            if candidates[0].attributes.get('page_stock') == 'out_of_stock':
+                return row.id, None, 'outofstock: магазин указал, что товара нет'
             return row.id, candidates[0], None
         except TimeoutError:
             return row.id,None,'request_deadline'
@@ -75,6 +77,7 @@ def verify_build_prices(db, result, browser_sources=None, deadline=None):
             matched = match_offer(hardware, candidate)
             if not matched or matched.id != row.hardware_id:
                 candidate, error = None, 'Модель на странице товара не соответствует выбранной комплектующей'
+        data.pop('page_stock', None)
         if candidate:
             row.price_rub, row.name, row.observed_at = candidate.price_rub, candidate.name, candidate.observed_at
             row.condition = candidate.condition

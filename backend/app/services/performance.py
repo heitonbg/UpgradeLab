@@ -10,6 +10,15 @@ from app.schemas.calculate import GameName, CalcMode
 from app.services.benchmark_estimates import benchmark_reference, catalog_scores
 from functools import lru_cache
 
+FRAME_TIME_OVERLAP_COST = 0.15
+PROFILE_FRAME_TIME_METHOD = "profile_frame_time_v1"
+
+
+def combined_frame_rate(cpu_fps: float, gpu_fps: float) -> float:
+    """Combine overlapping CPU/GPU stages with a residual cost for the faster stage."""
+    cpu_ms, gpu_ms = 1000 / cpu_fps, 1000 / gpu_fps
+    return 1000 / (max(cpu_ms, gpu_ms) + FRAME_TIME_OVERLAP_COST * min(cpu_ms, gpu_ms))
+
 
 RDR2_2060_SUPER = [
     {"title": "The FPS Review: RTX 2060 SUPER, 1440p custom High", "fps": 53.2,
@@ -178,9 +187,19 @@ def ram_performance_factor(game, cpu_name='', ram_type=None, ram_channels=None):
 def estimate_fps(cpu_raw, gpu_raw, gpu_name, game, mode, ram_factor=1, cpu_name=''):
     profile = GAME_PROFILES[game][mode]
     cpu_limit = cpu_capacity(cpu_raw, cpu_name, game, mode, ram_factor)
-    reference = benchmark_reference(gpu_name, game.value, mode.value, gpu_raw)
-    gpu_limit = reference["fps"] if reference else gpu_capacity(gpu_raw, gpu_name, game, mode)
+    gpu_limit = gpu_capacity(gpu_raw, gpu_name, game, mode)
     return max(1, round(min(cpu_limit, gpu_limit) * profile['overhead']))
+
+
+def estimate_profile_fps(cpu_raw, gpu_raw, gpu_name, game, mode, cpu_name=''):
+    # CS2 Low has an existing calibration tied to reviewed CPU/GPU curves.
+    # Keep that calibration until a replacement is validated on those runs.
+    if game == GameName.CS2 and mode == CalcMode.MODE_1080P_LOW:
+        return estimate_fps(cpu_raw, gpu_raw, gpu_name, game, mode, cpu_name=cpu_name)
+    profile = GAME_PROFILES[game][mode]
+    cpu_limit = cpu_capacity(cpu_raw, cpu_name, game, mode)
+    gpu_limit = gpu_capacity(gpu_raw, gpu_name, game, mode)
+    return round(max(1.0, combined_frame_rate(cpu_limit, gpu_limit) * profile['overhead']), 2)
 
 
 def fps_outlook(estimate, gpu_name, game, mode):

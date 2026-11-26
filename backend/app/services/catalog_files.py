@@ -9,12 +9,41 @@ from zipfile import ZipFile,BadZipFile
 from xml.etree import ElementTree as ET
 
 MAX_BYTES=8*1024*1024
+MAX_PARTNER_BYTES=32*1024*1024
+NATIVE_PARTNER_ADAPTERS=('e2e4-native-v1','kns-native-v1')
 MAX_EXPANDED=32*1024*1024
 MAX_ROWS=20000
 MAX_COLS=64
 MAX_VALUE=4096
 
 class CatalogError(ValueError):pass
+
+def unpack_single_sheet(archive_path, staged, expected_suffix):
+    """Extract one bounded price file to the caller-selected path."""
+    try:
+        with ZipFile(archive_path) as archive:
+            files = [item for item in archive.infolist() if not item.is_dir()]
+            if len(files) != 1:
+                raise CatalogError('zip_must_contain_one_price_file')
+            item = files[0]
+            path = PurePosixPath(item.filename)
+            if path.is_absolute() or '..' in path.parts or '\\' in item.filename:
+                raise CatalogError('unsafe_zip_path')
+            if path.suffix.lower() != '.' + expected_suffix:
+                raise CatalogError('zip_wrong_sheet_type')
+            if item.flag_bits & 1 or item.file_size > MAX_PARTNER_BYTES or item.file_size > max(1, item.compress_size) * 150:
+                raise CatalogError('zip_limit')
+            written = 0
+            with archive.open(item) as source, staged.open('wb') as output:
+                while block := source.read(1024 * 1024):
+                    written += len(block)
+                    if written > MAX_PARTNER_BYTES:
+                        raise CatalogError('zip_limit')
+                    output.write(block)
+    except CatalogError:
+        raise
+    except (BadZipFile, OSError, RuntimeError):
+        raise CatalogError('invalid_upload_zip') from None
 
 def checked(value):
     value='' if value is None else str(value)
@@ -38,6 +67,10 @@ def read_table(data,schema):
     if schema.input_adapter=='regard-native-v1':
         from app.services.regard_feed import RegardFeedAdapter
         return RegardFeedAdapter(schema.source_utc_offset_minutes).read(data).rows
+    if schema.input_adapter in NATIVE_PARTNER_ADAPTERS:
+        if len(data)>MAX_PARTNER_BYTES:raise CatalogError('file_too_large')
+        from app.services.partner_feeds import read_e2e4_xlsx,read_kns_xls
+        return read_e2e4_xlsx(data) if schema.input_adapter=='e2e4-native-v1' else read_kns_xls(data)
     if len(data)>MAX_BYTES:raise CatalogError('file_too_large')
     if schema.format=='csv':
         if data.startswith(b'PK') or b'\x00' in data:raise CatalogError('wrong_file_type')

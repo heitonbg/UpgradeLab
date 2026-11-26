@@ -68,6 +68,17 @@ one owner for each scrolling surface. */
   display:block;
   min-width:0
 }
+.ui-combobox-control>button:first-child:has(.ui-select-chevron)
+{
+  padding-inline-end:13px
+}
+.ui-select-chevron
+{
+  display:block;
+  flex:0 0 16px;
+  align-self:center;
+  color:var(--text-secondary)
+}
 .ui-options
 {
   z-index:var(--popover-z);
@@ -959,3 +970,5 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea
  .regard-admin-pagination{gap:8px;font-size:12px}
  .regard-admin-pagination button{padding:8px}
 }
+
+.ui-combobox-year { color: var(--text-muted, #a5aaba); font-size: 0.875em; margin-left: 0.6em; white-space: nowrap; }

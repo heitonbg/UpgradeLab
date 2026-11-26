@@ -1,0 +1,1362 @@
+[
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 40000,
+      "target_fps": 60,
+      "game": "CS2",
+      "mode": "1080p_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 17.100653900000907,
+    "status": "partial",
+    "total_price": null,
+    "fps": null,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": null,
+      "kind": null,
+      "confidence": null,
+      "confidence_label": null,
+      "source_settings": null,
+      "sources": null
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Процессор Intel Core i3-10105F Comet Lake-S, 4C/8T, 3700MHz 6Mb TDP-65 Вт LGA1200 tray (OEM) (CM8070104291323)",
+        "price": 6375,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/879879/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "Видеокарта AFOX NVIDIA GeForce GT 740 Single Fan, 2Gb GDDR5, 128 бит, PCI-E, VGA, DVI, HDMI, Retail (AF740-2048D5H3-V2)",
+        "price": 7425,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1247735/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3200MHz, CL16, 1.35V, Netac Shadow S (NTSSD4P32DP-16W) Retail",
+        "price": 14900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1301089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 60000,
+      "target_fps": 120,
+      "game": "Cyberpunk 2077",
+      "mode": "1440p_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 15.825887700004387,
+    "status": "draft",
+    "total_price": 57640,
+    "fps": 7,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 6.92,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "1440p",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "FPSHQ · GeForce GTX 1650 · Cyberpunk 2077 · 1440p High",
+          "url": "https://fpshq.com/fps/cyberpunk-2077/",
+          "fps": 7,
+          "settings": "1440p High · GPU reference",
+          "gpu": "GeForce GTX 1650"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i5-14400F",
+        "price": 14700,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1255322/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce GTX 750",
+        "price": 7725,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1003089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата BaseTech H610M-K, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 3SATA3, 5.1-ch, GLAN, 4 USB 3.0, HDMI, DP, mATX, Retail (BT-H610M-K)",
+        "price": 4650,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1317370/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3600MHz, CL16, 1.35 В, G.Skill, Ripjaws V (F4-3600C16D-16GVKC)",
+        "price": 16100,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/749261/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) Apacer 512Gb AS350X, 2.5\", SATA3 (AP512GAS350XR-1)",
+        "price": 6600,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/865835/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)",
+        "price": 5400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1028362/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора ID-COOLING SE-214-XT BASIC для Socket/115x/1200/1700/1851/AM4/AM5, 120 мм, 1800rpm, 35.2 дБА, 180 Вт, 4-pin PWM, Al+Cu (SE-214-XT BASIC)",
+        "price": 1425,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1244174/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 80000,
+      "target_fps": 144,
+      "game": "Baldur's Gate 3",
+      "mode": "4k_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 29.46735950000584,
+    "status": "draft",
+    "total_price": 79089,
+    "fps": 33,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 32.96,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "4K",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "Notebookcheck (2023) · GeForce RTX 2060 Super",
+          "url": "https://www.notebookcheck.net/Baldur-s-Gate-3-tech-review-Laptop-and-desktop-benchmarks.739444.0.html",
+          "fps": 84.7,
+          "settings": "1920×1080 High",
+          "gpu": "GeForce RTX 2060 Super"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i3-13100F",
+        "price": 9600,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1158294/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce RTX 2060 SUPER",
+        "price": 35700,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1098636/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата BaseTech H610M-K, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 3SATA3, 5.1-ch, GLAN, 4 USB 3.0, HDMI, DP, mATX, Retail (BT-H610M-K)",
+        "price": 4650,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1317370/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3200MHz, CL16, 1.35V, Netac Shadow S (NTSSD4P32DP-16W) Retail",
+        "price": 14900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1301089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) Apacer 512Gb AS350X, 2.5\", SATA3 (AP512GAS350XR-1)",
+        "price": 6600,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/865835/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)",
+        "price": 5400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1028362/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора DeepCool AG300 G2 для Socket/1700/1851/1954/AM4/AM5, 92 мм, 2300rpm, 31 дБА, 160 Вт, 4-pin PWM, Al+Cu ( R-AG300-BKAMMG2)",
+        "price": 1199,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1414468/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 90000,
+      "target_fps": 240,
+      "game": "CS2",
+      "mode": "4k_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 22.398737900002743,
+    "status": "draft",
+    "total_price": 89113,
+    "fps": 93,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 92.72,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "4K",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "FPSHQ · GeForce RTX 4060 · CS2 · 4K High",
+          "url": "https://fpshq.com/can-run/rtx-4060/cs2/",
+          "fps": 138,
+          "settings": "4K High · GPU reference",
+          "gpu": "GeForce RTX 4060"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i3-10105F @ 3.70GHz",
+        "price": 6375,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/879879/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce RTX 3060 Ti",
+        "price": 46699,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1424318/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата GIGABYTE H410M K 2.0, Socket1200, Intel Q470, 2xDDR4, PCI-Ex16, 2SATA3, 7.1-ch, GLAN, 4 USB 3.2, HDMI, mATX, Retail",
+        "price": 6900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1332776/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3200MHz, CL16, 1.35V, Netac Shadow S (NTSSD4P32DP-16W) Retail",
+        "price": 14900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1301089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) Apacer 512Gb AS350X, 2.5\", SATA3 (AP512GAS350XR-1)",
+        "price": 6600,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/865835/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)",
+        "price": 5400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1028362/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора DeepCool AG300 G2 для Socket/1700/1851/1954/AM4/AM5, 92 мм, 2300rpm, 31 дБА, 160 Вт, 4-pin PWM, Al+Cu ( R-AG300-BKAMMG2)",
+        "price": 1199,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1414468/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 100000,
+      "target_fps": 60,
+      "game": "Cyberpunk 2077",
+      "mode": "1440p_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 22.62363870000263,
+    "status": "draft",
+    "total_price": 87640,
+    "fps": 45,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 44.58,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "1440p",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "FPSHQ · GeForce GTX 1660 Super · Cyberpunk 2077 · 1440p High",
+          "url": "https://fpshq.com/can-run/gtx-1660-super/cyberpunk-2077/",
+          "fps": 46,
+          "settings": "1440p High · GPU reference",
+          "gpu": "GeForce GTX 1660 Super"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i5-14400F",
+        "price": 14700,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1255322/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce RTX 2060 SUPER",
+        "price": 35700,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1098636/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата GIGABYTE H610M K DDR4, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 2SATA3, 7.1-ch, GLAN, 4 USB 3.2, HDMI, mATX, Retail",
+        "price": 5625,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1157329/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3200MHz, CL16, 1.35V, Netac Shadow S (NTSSD4P32DP-16W) Retail",
+        "price": 14900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1301089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) KingSpec 512Gb NX Series NX-512, M.2 2280, PCIe 3.0 x4, NVMe (NX-512 2280) Retail",
+        "price": 8850,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1105863/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)",
+        "price": 5400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1028362/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора ID-COOLING SE-214-XT BASIC для Socket/115x/1200/1700/1851/AM4/AM5, 120 мм, 1800rpm, 35.2 дБА, 180 Вт, 4-pin PWM, Al+Cu (SE-214-XT BASIC)",
+        "price": 1425,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1244174/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 120000,
+      "target_fps": 60,
+      "game": "Cyberpunk 2077",
+      "mode": "1440p_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 23.65841110000474,
+    "status": "draft",
+    "total_price": 108539,
+    "fps": 56,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 56.49,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "1440p",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "FPSHQ · GeForce RTX 5060 · Cyberpunk 2077 · 1440p High",
+          "url": "https://fpshq.com/can-run/rtx-5060/cyberpunk-2077/",
+          "fps": 59,
+          "settings": "1440p High · GPU reference",
+          "gpu": "GeForce RTX 5060"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i5-14400F",
+        "price": 14700,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1255322/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce RTX 3070 Ti",
+        "price": 55399,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1424319/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата GIGABYTE H610M K DDR4, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 2SATA3, 7.1-ch, GLAN, 4 USB 3.2, HDMI, mATX, Retail",
+        "price": 5625,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1157329/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3600MHz, CL16, 1.35 В, G.Skill, Ripjaws V (F4-3600C16D-16GVKC)",
+        "price": 16100,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/749261/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) KingSpec 512Gb NX Series NX-512, M.2 2280, PCIe 3.0 x4, NVMe (NX-512 2280) Retail",
+        "price": 8850,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1105863/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)",
+        "price": 5400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1028362/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора ID-COOLING SE-214-XT BASIC для Socket/115x/1200/1700/1851/AM4/AM5, 120 мм, 1800rpm, 35.2 дБА, 180 Вт, 4-pin PWM, Al+Cu (SE-214-XT BASIC)",
+        "price": 1425,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1244174/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 150000,
+      "target_fps": 144,
+      "game": "CS2",
+      "mode": "1080p_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 12.523767600003339,
+    "status": "draft",
+    "total_price": 73814,
+    "fps": 166,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 166.41,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "1080p",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "FPSHQ · GeForce GTX 1660 Super · CS2 · 1080p High",
+          "url": "https://fpshq.com/can-run/gtx-1660-super/cs2/",
+          "fps": 205,
+          "settings": "1080p High · GPU reference",
+          "gpu": "GeForce GTX 1660 Super"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i3-12100F",
+        "price": 9600,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1015168/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce GTX 1660 SUPER",
+        "price": 27200,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1231278/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата GIGABYTE H610M K DDR4, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 2SATA3, 7.1-ch, GLAN, 4 USB 3.2, HDMI, mATX, Retail",
+        "price": 5625,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1157329/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3200MHz, CL16, 1.35V, Netac Shadow S (NTSSD4P32DP-16W) Retail",
+        "price": 14900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1301089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) KingSpec 512Gb NX Series NX-512, M.2 2280, PCIe 3.0 x4, NVMe (NX-512 2280) Retail",
+        "price": 8850,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1105863/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)",
+        "price": 5400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1028362/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора DeepCool AG300 G2 для Socket/1700/1851/1954/AM4/AM5, 92 мм, 2300rpm, 31 дБА, 160 Вт, 4-pin PWM, Al+Cu ( R-AG300-BKAMMG2)",
+        "price": 1199,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1414468/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 200000,
+      "target_fps": 240,
+      "game": "Cyberpunk 2077",
+      "mode": "1440p_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 26.331121600000188,
+    "status": "draft",
+    "total_price": 199315,
+    "fps": 80,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 79.89,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "1440p",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "FPSHQ · GeForce RTX 5070 · Cyberpunk 2077 · 1440p High",
+          "url": "https://fpshq.com/can-run/rtx-5070/cyberpunk-2077/",
+          "fps": 83,
+          "settings": "1440p High · GPU reference",
+          "gpu": "GeForce RTX 5070"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i7-14700F",
+        "price": 34100,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1255338/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce RTX 5070",
+        "price": 125000,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1337552/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата BaseTech H610M-K, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 3SATA3, 5.1-ch, GLAN, 4 USB 3.0, HDMI, DP, mATX, Retail (BT-H610M-K)",
+        "price": 4650,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1317370/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3200MHz, CL16, 1.35V, Netac Shadow S (NTSSD4P32DP-16W) Retail",
+        "price": 14900,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1301089/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) Apacer 512Gb AS350X, 2.5\", SATA3 (AP512GAS350XR-1)",
+        "price": 6600,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/865835/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 750 Вт ATX MSI MAG A750GL PCIE5, 120 мм, 80 Plus Gold, Retail (306-7ZP8B11-CE0)",
+        "price": 9375,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1348155/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора Arctic Freezer 36 для Socket/1700/1851/AM4/AM5, 120 мм, 1800rpm, 4-pin PWM, Al+Cu (ACFRE00121A)",
+        "price": 3650,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1309308/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  },
+  {
+    "request": {
+      "catalog_only": true,
+      "city_id": null,
+      "geo_mode": "all",
+      "max_price": null,
+      "limit": 100,
+      "scenario": "build",
+      "budget": 300000,
+      "target_fps": 60,
+      "game": "Baldur's Gate 3",
+      "mode": "4k_high",
+      "additional_games": [],
+      "socket": "AUTO",
+      "ram_type": "AUTO",
+      "ram_capacity_gb": 16,
+      "minimum_storage_gb": null,
+      "price_sources": [
+        "e2e4"
+      ],
+      "pricing_mode": null,
+      "condition": "any",
+      "workload": "gaming",
+      "include_games": false,
+      "task_description": "",
+      "purpose": "gaming",
+      "objective": "balanced",
+      "selection_policy": "target_fps",
+      "include_stretch": true,
+      "auto_parts": true,
+      "allow_store_fallback": false,
+      "allow_platform_change": true,
+      "case_style": "any",
+      "selected_cpu_id": null,
+      "selected_gpu_id": null,
+      "selected_case_offer_id": null,
+      "motherboard": null,
+      "memory": null,
+      "storage": null,
+      "psu": null,
+      "case": null,
+      "cooler": null
+    },
+    "seconds": 36.43119509999815,
+    "status": "draft",
+    "total_price": 211040,
+    "fps": 49,
+    "physical_compatibility": {
+      "status": "unknown",
+      "reason": "physical_dimensions_missing",
+      "missing": [
+        "case_board_format",
+        "case_psu_format",
+        "case_gpu_length",
+        "case_cooler_height"
+      ]
+    },
+    "fps_evidence": {
+      "average_fps": 49.41,
+      "kind": null,
+      "confidence": "low",
+      "confidence_label": "Расчётный FPS.",
+      "source_settings": {
+        "resolution": "4K",
+        "preset": "high",
+        "rt": false,
+        "upscaling": "off",
+        "frame_generation": false,
+        "ram_type": "DDR4",
+        "ram_channels": 2,
+        "ram_capacity_gb": 16
+      },
+      "sources": [
+        {
+          "title": "Notebookcheck (2023) · GeForce RTX 3060 Ti",
+          "url": "https://www.notebookcheck.net/Baldur-s-Gate-3-tech-review-Laptop-and-desktop-benchmarks.739444.0.html",
+          "fps": 98.1,
+          "settings": "1920×1080 High",
+          "gpu": "GeForce RTX 3060 Ti"
+        }
+      ]
+    },
+    "parts": [
+      {
+        "type": "CPU",
+        "name": "Intel Core i9-13900F",
+        "price": 41400,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1163268/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "GPU",
+        "name": "GeForce RTX 5070",
+        "price": 125000,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1337552/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "motherboard",
+        "name": "Материнская плата GIGABYTE H610M K DDR4, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 2SATA3, 7.1-ch, GLAN, 4 USB 3.2, HDMI, mATX, Retail",
+        "price": 5625,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1157329/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "memory",
+        "name": "Комплект памяти DDR4 DIMM 16Gb (2x8Gb), 3600MHz, CL16, 1.35 В, G.Skill, Ripjaws V (F4-3600C16D-16GVKC)",
+        "price": 16100,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/749261/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "storage",
+        "name": "Твердотельный накопитель (SSD) KingSpec 512Gb NX Series NX-512, M.2 2280, PCIe 3.0 x4, NVMe (NX-512 2280) Retail",
+        "price": 8850,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1105863/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "case",
+        "name": "Корпус Тесла (Tesla) 1703BM, mATX, Mini-Tower, черный, без БП (TSL-1703-BM)",
+        "price": 1040,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1218724/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "psu",
+        "name": "Блок питания 750 Вт ATX MSI MAG A750GL PCIE5, 120 мм, 80 Plus Gold, Retail (306-7ZP8B11-CE0)",
+        "price": 9375,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1348155/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      },
+      {
+        "type": "cooler",
+        "name": "Кулер для процессора Arctic Freezer 36 для Socket/1700/1851/AM4/AM5, 120 мм, 1800rpm, 4-pin PWM, Al+Cu (ACFRE00121A)",
+        "price": 3650,
+        "price_source": "e2e4",
+        "price_url": "https://moscow.e2e4online.ru/catalog/item/1309308/",
+        "source_price_at": "2026-11-23T08:51:50Z",
+        "purchase_ready": false
+      }
+    ]
+  }
+]

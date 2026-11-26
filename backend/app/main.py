@@ -15,6 +15,9 @@ def create_app() -> FastAPI:
     from app.db.migrations import migrate_steam_requirements
     migrate_steam_requirements(engine)
     Base.metadata.create_all(bind=engine)
+    if settings.steam_requirements_enabled:
+        from app.services.steam_storage import reset_requirements_cache_once
+        reset_requirements_cache_once(engine, settings.steam_requirements_cache_revision)
     from app.db.migrations import migrate_listings, migrate_benchmarks, migrate_hardware_specifications
     migrate_listings(engine)
     migrate_benchmarks(engine)
@@ -46,10 +49,22 @@ def create_app() -> FastAPI:
             supervisor.close()
 
     @app.on_event("startup")
+    def prepare_catalog_import_directories():
+        # Provision empty, permissioned manual-feed packs on the persistent
+        # volume before an operator opens the upload panel. This does not
+        # download files or contact stores.
+        db_path = engine.url.database
+        if engine.url.get_backend_name() == 'sqlite' and db_path and db_path != ':memory:':
+            from app.services.retail_catalog_sync import ensure_partner_catalog_packs
+            ensure_partner_catalog_packs(Path(db_path).resolve().parent / 'catalog-import')
+
+    @app.on_event("startup")
     def start_regard_import():
         if os.getenv("AMVERA") == "1":
             from scripts.startup import run_import
             threading.Thread(target=run_import, name="regard-bootstrap", daemon=True).start()
+            from app.services.retail_catalog_sync import import_price_packs
+            threading.Thread(target=import_price_packs, args=(engine,), name="retail-catalog-import", daemon=True).start()
 
     @app.on_event("startup")
     def import_benchmark_snapshot():
@@ -66,13 +81,14 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    from app.api import games, benchmarks, catalog_history, product_discovery, catalog_admin, catalog_public
+    from app.api import games, benchmarks, catalog_history, product_discovery, catalog_admin, catalog_public, catalog_uploads
     from app.api import shared_builds
     app.include_router(shared_builds.router)
     app.include_router(benchmarks.router)
     app.include_router(product_discovery.router)
     app.include_router(catalog_history.router)
     app.include_router(catalog_admin.router)
+    app.include_router(catalog_uploads.router)
     app.include_router(catalog_public.router)
     from app.api import steam_requirements
     app.include_router(steam_requirements.router)

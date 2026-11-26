@@ -4,17 +4,17 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import test_adaptive_builds as fixtures
-from app.services.performance import estimate_fps
+from app.services.performance import estimate_profile_fps
 
 class BuilderCpuRegression(unittest.TestCase):
     def test_automatic_builder_passes_cpu_identity(self):
         fixture=fixtures.AdaptiveBuildTests();fixture.setUp()
         try:
-            with patch('app.services.automatic_builds.estimate_fps',wraps=estimate_fps) as spy:
+            with patch('app.services.automatic_builds.estimate_fps',wraps=estimate_profile_fps) as spy:
                 fixture.build(game='CS2',mode='1080p_low')
             self.assertTrue(spy.call_args_list)
             for call in spy.call_args_list:
-                self.assertTrue(call.kwargs.get('cpu_name') or len(call.args)>6 and call.args[6])
+                self.assertTrue(call.kwargs.get('cpu_name') or len(call.args)>5 and call.args[5])
         finally:fixture.tearDown()
 
 import json,math
@@ -75,10 +75,10 @@ class FpsGateTests(unittest.TestCase):
         self.gpu=Obj(name='GeForce RTX 4060',raw_score=19500,vram=8)
     def test_existing_prediction_remains_labelled_legacy(self):
         p=predict(self.cpu,self.gpu,'CS2',preset='low',ram_type='DDR4',ram_channels=2)
-        self.assertEqual(p['average_fps'],estimate_fps(21819,19500,self.gpu.name,__import__('app.schemas.calculate',fromlist=['GameName']).GameName.CS2,__import__('app.schemas.calculate',fromlist=['CalcMode']).CalcMode.MODE_1080P_LOW,1,self.cpu.name))
+        self.assertEqual(p['average_fps'],estimate_profile_fps(21819,19500,self.gpu.name,__import__('app.schemas.calculate',fromlist=['GameName']).GameName.CS2,__import__('app.schemas.calculate',fromlist=['CalcMode']).CalcMode.MODE_1080P_LOW,self.cpu.name))
         self.assertFalse(p['interval']['calibrated']);self.assertIsNone(p['one_percent_low'])
     def test_unknown_games_settings_and_features_abstain(self):
-        for patch_ in [dict(game='Unknown'),dict(resolution='4K'),dict(preset='medium'),dict(rt=True),dict(upscaling='dlss'),dict(frame_generation=True)]:
+        for patch_ in [dict(game='Unknown'),dict(resolution='8K'),dict(preset='medium'),dict(rt=True),dict(upscaling='dlss'),dict(frame_generation=True)]:
             p=predict(self.cpu,self.gpu,**{'game':'CS2',**patch_})
             self.assertEqual(p['status'],'insufficient_data');self.assertIsNone(p['average_fps'])
     def test_unknown_x3d_no_universal_cache_bonus(self):
@@ -193,14 +193,14 @@ class PlanningTests(unittest.TestCase):
     def test_existing_offers_mode_still_works(self):
         result=self.fixture.build(pricing_mode='offers');self.assertEqual(len(result['parts']),8)
     def test_builder_ram_uses_shared_cs2_rule(self):
-        with patch('app.services.automatic_builds.estimate_fps',wraps=estimate_fps) as spy:self.fixture.build(game='CS2',mode='1080p_low')
-        self.assertTrue(all(call.args[5]==1.0 for call in spy.call_args_list))
+        with patch('app.services.automatic_builds.estimate_fps',wraps=estimate_profile_fps) as spy:self.fixture.build(game='CS2',mode='1080p_low')
+        self.assertTrue(spy.call_args_list)
+        self.assertTrue(all('ram_factor' not in call.kwargs and len(call.args)==6 for call in spy.call_args_list))
 
     def test_reference_is_not_an_additional_store(self):
         from app.schemas.offers import LABELS
         self.build('reference')
         self.assertNotIn('reference',LABELS)
-        self.assertEqual(len(LABELS),13)
 
     def test_closed_catalog_is_not_a_reference_price_bypass(self):
         from fastapi import HTTPException

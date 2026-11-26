@@ -1,0 +1,96 @@
+.configuration-form [hidden] { display: none !important; }
+
+.flow-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 clamp(12px, 3vw, 24px) 12px;
+}
+
+.flow-steps button {
+  min-height: 44px;
+  padding: 6px;
+  border-bottom: 2px solid transparent;
+  text-align: center;
+  font-size: 13px;
+}
+
+.flow-steps button[aria-current] { border-color: currentColor; font-weight: 700; }
+.flow-steps button:disabled:not([aria-current]) { opacity: .6; }
+.configuration-form .workload-description textarea { min-height: 8rem; resize: none; }
+.purchase-source-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 12px; }
+.purchase-source-options label { margin: 0; }
+.project-footer { padding: 18px 0; border-top: 1px solid rgba(160, 176, 210, .22); font-size: 13px; }
+.project-footer p { margin: 6px 0 0; }
+.home-page .project-footer { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 28px; padding: 28px 0; }
+.project-footer nav { display: grid; justify-items: start; gap: 8px; }
+.project-footer nav button { text-align: left; color: inherit; }
+@media (max-width: 700px) { .home-page .project-footer { grid-template-columns: 1fr; gap: 20px; } }
+.build-composition { width: 100%; border-collapse: collapse; table-layout: fixed; margin-block: 16px; }
+.build-composition caption { text-align: left; font-weight: 700; margin-bottom: 8px; }
+.build-composition :is(th, td) { padding: 8px 6px; text-align: left; overflow-wrap: anywhere; border-bottom: 1px solid rgba(160, 176, 210, .22); }
+.build-composition :is(th, td):last-child { width: 23%; text-align: right; }
+.build-composition th:first-child { width: 27%; }
+.build-part-evidence { margin-block: 12px; }
+.listing-share-toast {
+  position: fixed;
+  z-index: 3;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border: 1px solid #829aff;
+  border-radius: 8px;
+  background: #202536;
+  color: #fff;
+}
+.configuration-form input[type="number"] { appearance: textfield; }
+.configuration-form input[type="number"]::-webkit-inner-spin-button,
+.configuration-form input[type="number"]::-webkit-outer-spin-button { appearance: none; }
+
+.pickable-offer { position: relative; }
+.pickable-offer.is-selected { border-color: #54c78c !important; background: rgba(35, 130, 83, .16) !important; }
+.pickable-offer.is-selected::after { content: '✓ Выбрано'; color: #80dfa9; font-size: 12px; position: absolute; right: 12px; bottom: 8px; pointer-events: none; }
+.pickable-offer:hover, .pickable-offer:focus-within { outline: 1px solid #829aff; }
+.pickable-offer .offer-card-pick { position: absolute; inset: 0; z-index: 1; border-radius: inherit; cursor: pointer; }
+.pickable-offer :is(.result-actions, .offer-evidence, .catalog-price-compare) { position: relative; z-index: 2; }
+.catalog-picker-modal .catalog-filters { width: 100%; max-width: none; }
+.catalog-picker-modal .compact-offer .catalog-offer-buy .result-actions > a { width: auto; min-width: 104px; white-space: nowrap; word-break: normal; }
+.catalog-picker-modal .compact-offer > .offer-card-pick { position: absolute; inset: 0; margin: 0; }
+.configuration-form .flow-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+@media (min-width: 1000px) { .home-method > div { min-width: 0; } .home-method h2 { max-width: none; white-space: nowrap; } }
+
+@media (max-width: 600px) {
+  .modal-dialog:has(.catalog-picker-modal) {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: none;
+    border-radius: 0;
+  }
+}
+
+.upgrade-flow .upgrade-purchase { display: block; min-width: 0; width: 100%; }
+.upgrade-flow .upgrade-purchase[hidden] { display: none; }
+.upgrade-purchase .purchase-controls { width: 100%; }
+.build-composition-wrap { max-width: 100%; overflow-x: auto; }
+
+.configuration-form .flow-footer { background: transparent; border-top: 0; padding: 24px 0 0; }
+@media (max-width: 700px) { .configuration-form .flow-footer { padding: 20px 0 0 !important; flex-wrap: nowrap; } }
+
+.build-source-cell { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.build-source-cell small { color: var(--text-muted); }
+.build-store-link { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; text-decoration: none; }
+
+.pickable-offer.is-selected::after { position: static; grid-column: 2; grid-row: 2; align-self: center; justify-self: start; }
+@media (max-width: 560px) { .catalog-picker-modal .pickable-offer.is-selected::after { grid-column: 2; grid-row: 3; } }
+
+.additional-game { position: relative; display: block; padding-right: 52px; }
+.additional-game .remove-additional-game { position: absolute; right: 0; top: 26px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; min-width: 42px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 24px; line-height: 1; cursor: pointer; }
+.additional-game .remove-additional-game:hover { color: var(--text-primary); border-color: var(--accent); }
+
+@media (max-width: 600px) {
+  .flow-steps { grid-template-columns: 1fr; gap: 4px; padding: 0 0 16px; }
+  .flow-steps button { min-width: 0; min-height: 40px; padding: 8px 12px; text-align: left; border: 0; border-left: 3px solid transparent; white-space: normal; overflow-wrap: anywhere; }
+  .flow-steps button[aria-current] { border-left-color: var(--accent); color: var(--text-primary); background: rgba(130, 154, 255, .1); }
+}

@@ -38,6 +38,8 @@ class SourceReadinessTests(unittest.TestCase):
 
     def test_all_twelve_sources_and_four_categories_through_http_transport(self):
         for source,store in STORES.items():
+            if 'search' not in store:
+                continue
             for category,name,price in CASES:
                 with self.subTest(source=source,category=category):
                     url='https://www.'+store['domain']+PATHS[source]
@@ -79,6 +81,8 @@ class SourceReadinessTests(unittest.TestCase):
                 result=collect_source(source,payload,time.monotonic()+5,{}, {})
                 if source=='avito':
                     self.assertEqual(result[4]['outcome'],'access_not_permitted');self.assertFalse(result[4]['attempted'])
+                elif 'search' not in STORES[source]:
+                    self.assertEqual(result[2], 'catalog_import');self.assertFalse(result[4]['attempted'])
                 else:
                     self.assertEqual(result[2],'unavailable');self.assertIn('изоляц',result[3])
 
@@ -135,7 +139,7 @@ class SourceReadinessTests(unittest.TestCase):
         from app.api.offers import status
         with patch('app.services.browser_offers.browser_diagnostics',return_value={'enabled':False}):
             result=status(self.db)
-        self.assertEqual(len(result['sources']),13)
+        self.assertEqual(len(result['sources']),len(STORES)+1)
         self.assertTrue(all(item['live_status']=='not_checked' and not item['browser_enabled']
                             for item in result['sources']))
 

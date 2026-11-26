@@ -12,7 +12,7 @@ from app.core.price_time import as_utc,iso_utc,as_naive_utc,OBSERVATION_SKEW
 from app.db.models import Hardware,StoreOffer,CatalogProduct,CatalogAccess,CatalogImport,CatalogObservation
 from app.schemas.catalog import CatalogSchema,CatalogRights
 from app.schemas.offers import OfferInput,store_url
-from app.services.catalog_files import CatalogError,read_table,MAX_BYTES
+from app.services.catalog_files import CatalogError,read_table,MAX_BYTES,MAX_PARTNER_BYTES,NATIVE_PARTNER_ADAPTERS
 from app.services.offers import signature,model_signatures,component_listing,title_category,consistent_hardware_title
 from app.services.network_policy import validate_url,NetworkPolicyError
 from app.services.offer_safety import safe_offers
@@ -142,10 +142,17 @@ def normalize(raw,schema,hardware):
         stamp=as_utc(stamp)
         if stamp is None or stamp>price_time.utc_now()+OBSERVATION_SKEW:raise CatalogError('invalid_source_date')
     attributes={}
+    from app.services.physical_fit import CASE_HEIGHT, COOLER_HEIGHT, HEIGHT_FIELDS, parse_height_mm
     for field,column in schema.attributes.items():
         value=raw[column].strip()
         if not value:continue
-        if field in ('capacity_gb','modules','watts'):
+        if field in HEIGHT_FIELDS:
+            if (category, field) not in (('case', CASE_HEIGHT), ('cooler', COOLER_HEIGHT)):
+                continue
+            value = parse_height_mm(value)
+            if value is None:
+                continue
+        elif field in ('capacity_gb','modules','watts','vram_gb'):
             if not value.isdecimal() or not 0<int(value)<1000000:raise CatalogError('invalid_attribute')
             value=int(value)
         elif field in ('sockets','board_formats','psu_formats'):
@@ -183,7 +190,7 @@ def normalize(raw,schema,hardware):
         if not quality_ok:reasons.append('quality_rejected')
     row['analysis_eligible']=bool(schema.input_adapter=='regard-native-v1' and matching in ('matched','structured') and stamp is not None and price==price.to_integral_value() and availability!='out_of_stock' and quality_ok)
     # Unknown stock can support a preliminary Regard estimate, never a confirmed offer.
-    row['preliminary_eligible']=bool(row['analysis_eligible'] and url and availability=='unknown')
+    row['preliminary_eligible']=bool(schema.input_adapter in ('regard-native-v1','e2e4-native-v1','kns-native-v1') and matching in ('matched','structured') and url and stamp is not None and price==price.to_integral_value() and availability=='unknown' and quality_ok)
     row['eligible']=not reasons
     row['reasons']=reasons
     row['key']=digest([schema.source,identity])
@@ -208,7 +215,7 @@ def prepare_import(engine,file,schema_path,*,received_at=None,metrics=None):
     schema=load_schema(schema_path)
     path=Path(file)
     if path.suffix.lower()!='.'+schema.format:raise CatalogError('extension_mismatch')
-    data=read_local(file)
+    data=read_local(file, MAX_PARTNER_BYTES if schema.input_adapter in NATIVE_PARTNER_ADAPTERS else MAX_BYTES)
     opened=time.perf_counter()
     table=read_table(data,schema)
     parsed=time.perf_counter()
@@ -291,7 +298,14 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
         db.execute(text('BEGIN IMMEDIATE'))
         existing=db.get(CatalogImport,receipt_key)
         if existing:
-            result=json.loads(existing.report);db.rollback()
+            result=json.loads(existing.report)
+            if source == 'e2e4':
+                from app.services.catalog_history import record_prices
+                record_prices(db, plan, receipt_key, import_schema.source_utc_offset_minutes,
+                              None, skip_existing=True)
+                db.commit()
+            else:
+                db.rollback()
             return {**result,'idempotent':True}
         if plan['plan_sha256']!=prepared['plan_sha256']:
             raise CatalogError('concurrent_catalog_change_repreview')
@@ -317,7 +331,7 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
                 db.add(CatalogObservation(product_key=row['key'],import_key=receipt_key,payload=canonical(row) if previous is None else canonical({'event':'updated','changed':{k:row.get(k) for k in row if json.loads(previous).get(k)!=row.get(k)}}),imported_at=now))
             item.payload=canonical(row)
             if ((row['eligible'] or row.get('preliminary_eligible')) and (public or fixture)) or (analysis and row.get('analysis_eligible')):
-                product_url=row['product_url'] or '/?tab=search&catalog_source=regard&product_id='+row['external_product_id']
+                product_url=row['product_url'] or '/?tab=search&catalog_source='+source+'&product_id='+row['external_product_id']
                 offer=db.get(StoreOffer,item.offer_id) if item.offer_id else None
                 by_url=db.scalar(select(StoreOffer).where(StoreOffer.url==product_url))
                 if by_url and (offer is None or by_url.id!=offer.id):raise CatalogError('existing_url_conflict')
@@ -364,6 +378,8 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
             report['staged_count']=len(staged);report['staged_sample']=staged[:20]
             record_prices(db,plan,receipt_key,import_schema.source_utc_offset_minutes,source_stamp)
             db.get(CatalogImport,receipt_key).report=canonical(report)
+        elif source == 'e2e4':
+            record_prices(db,plan,receipt_key,import_schema.source_utc_offset_minutes,None)
         db.commit();return report
     except Exception:
         db.rollback();raise

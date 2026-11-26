@@ -133,7 +133,7 @@ class UniversalFpsV4Tests(unittest.TestCase):
         try:
             with Session(engine) as db:
                 cpu = Hardware(type='CPU', name='AMD Ryzen 5 5600', raw_score=21819, normalized_score=21819, cores=6, socket='AM4')
-                replacement = Hardware(type='CPU', name='AMD Ryzen 7 7800X3D', raw_score=34000, normalized_score=34000, cores=8, socket='AM5')
+                replacement = Hardware(type='CPU', name='AMD Ryzen 7 5800X3D', raw_score=28000, normalized_score=28000, cores=8, socket='AM4')
                 gpu = Hardware(type='GPU', name='GeForce RTX 3060', raw_score=17008, normalized_score=17008, vram=12)
                 db.add_all([cpu, replacement, gpu]); db.commit()
                 request = CalculateRequest.model_validate({
@@ -214,6 +214,30 @@ class UniversalFpsV4Tests(unittest.TestCase):
                 self.assertEqual(response.fps_result['current']['result_type'], 'estimated_system_fps')
                 self.assertGreater(response.fps_result['current']['gpu_oriented_fps'], 0)
                 self.assertIsNotNone(response.fps_result['current']['average_fps'])
+        finally:
+            engine.dispose()
+
+    def test_bg3_without_fps_evidence_still_lists_faster_desktop_gpu(self):
+        from unittest.mock import patch
+        engine = create_engine('sqlite://')
+        Base.metadata.create_all(engine)
+        try:
+            with Session(engine) as db:
+                cpu = Hardware(type='CPU', name='AMD Ryzen 5 5600', raw_score=21500, normalized_score=21500, socket='AM4')
+                gpu = Hardware(type='GPU', name='GeForce RTX 3060', raw_score=17000, normalized_score=17000)
+                faster = Hardware(type='GPU', name='GeForce RTX 4070', raw_score=27000, normalized_score=27000)
+                db.add_all([cpu, gpu, faster])
+                db.commit()
+                request = CalculateRequest.model_validate({'cpu_id': cpu.id, 'gpu_id': gpu.id,
+                    'game': "Baldur's Gate 3", 'mode': '1440p_high', 'budget': None})
+                with patch('app.services.adaptive_fps.predict_adaptive_fps', return_value={
+                    'average_fps': None, 'technical_details': {}, 'result_type': 'unavailable',
+                }):
+                    response = _post_calculate(request, db)
+                self.assertIsNone(response.current_fps)
+                self.assertIsNone(response.upgraded_fps)
+                self.assertEqual([item['id'] for item in response.alternatives], [faster.id])
+                self.assertTrue(response.alternatives[0]['technical_only'])
         finally:
             engine.dispose()
 
@@ -339,6 +363,10 @@ class UniversalFpsV4Tests(unittest.TestCase):
                 })
                 response = _post_calculate(request, db)
                 self.assertIsNotNone(response.current_fps)
+                self.assertTrue(response.target_reached)
+                self.assertIsNone(response.upgrade_id)
+                self.assertEqual(response.alternatives,[])
+                self.assertIn('уже достигает цели',response.recommendation)
                 self.assertIsNone(response.upgraded_fps)
                 self.assertIsNotNone(response.bottleneck)
                 self.assertIsNone(response.fps_v4_evidence['gain_fps'])

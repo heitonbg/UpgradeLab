@@ -3,19 +3,71 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from app.api.deps import DBSession
 from app.crud import hardware as hw_crud
-from app.db.models import Hardware
+from app.db.models import Hardware, HardwarePrice, StoreOffer
 from app.schemas.calculate import CalculateRequest, CalculateResponse
 from app.services import calculator
 from app.services.performance import fps_outlook, CS2_CPU_SOURCE
 from app.services.fps_engine_v4 import comparable_pair_measurements
 from app.services.prices import public_price
 from app.services.upgrade_prices import upgrade_price_map, internal_resale_estimates, refresh_upgrade_prices, upgrade_search_summary
-from app.services.upgrade_platforms import platform_choices
+from app.services.upgrade_platforms import nearby_budget_shortfall, platform_choices
 from dataclasses import replace
+from datetime import timedelta
+from app.core.price_time import is_fresh
 
 router = APIRouter(prefix="/api", tags=["calculator"])
 
 from app.services.builds import BuildRequest, assemble, desktop_gpu
+
+
+from typing import Literal
+from pydantic import Field
+
+
+class WorkUpgradeRequest(CalculateRequest):
+    game: str = ""
+    purpose: Literal["programming", "graphics", "editing"]
+    task_description: str = Field(default="", max_length=1000)
+
+
+@router.post("/calculate/work")
+def calculate_work_upgrade(payload: WorkUpgradeRequest, db: DBSession):
+    from app.services.offer_geography import offer_scope
+    from app.services.prices import price_map
+
+    cpu, gpu = (db.get(Hardware, item_id) for item_id in (payload.cpu_id, payload.gpu_id))
+    if not cpu or cpu.type != 'CPU' or not gpu or gpu.type != 'GPU':
+        raise HTTPException(400, 'Выберите процессор и видеокарту.')
+    with offer_scope(payload):
+        prices = price_map(db, payload.price_sources)
+    available = {item_id: public_price(quote) for item_id, quote in prices.items()
+                 if payload.budget is None or quote.price_rub <= payload.budget}
+    options = []
+    for current in (cpu, gpu):
+        if current.raw_score <= 0:
+            continue
+        candidates = [item for item in db.scalars(select(Hardware).where(
+            Hardware.type == current.type, Hardware.raw_score > current.raw_score))
+            if item.id in available and available[item.id].get('is_purchase_quote')
+            and (bool(cpu.socket) and item.socket == cpu.socket if current.type == 'CPU' else desktop_gpu(item.name))]
+        if candidates:
+            best = max(candidates, key=lambda item: (item.raw_score, -prices[item.id].price_rub))
+            quote = available[best.id]
+            options.append({'type': current.type, 'name': best.name, 'price': prices[best.id].price_rub,
+                            'price_source': quote['price_source'],
+                            'gain_percent': round(100 * (best.raw_score / current.raw_score - 1))})
+    from app.services.workload_rules import detect_workloads
+
+    detected = detect_workloads(payload.task_description)
+    if payload.purpose in ('graphics', 'editing') or any(rule.gpu_priority for rule in detected):
+        options.sort(key=lambda item: item['type'] != 'GPU')
+    capacity = payload.ram_manual.capacity_gb if payload.ram_manual else None
+    memory_floor = max((rule.ram_gb for rule in detected), default=0)
+    memory_hint = None
+    if capacity is not None and capacity < memory_floor:
+        memory_hint = f'Для указанных задач стоит сравнить конфигурацию с {memory_floor} ГБ памяти.'
+    return {'options': options, 'memory_hint': memory_hint,
+            'detected_workloads': [rule.label for rule in detected]}
 
 
 @router.post("/assemble")
@@ -29,7 +81,31 @@ def post_calculate(payload: CalculateRequest, db: DBSession):
     from app.services.internal_offers import sync_internal
     if sync_internal(db):db.commit()
     with offer_scope(payload):
-        return _post_calculate(payload,db)
+        result = _post_calculate(payload,db)
+        from app.services.recommendation_details import explain
+        for variant in result.alternatives:
+            quote = variant.get('upgrade_price') or variant.get('price_quote') or {}
+            parts = variant.get('parts') or [{'type':variant.get('component'), 'name':variant['name']}]
+            estimate = variant.get('fps_result') or {}
+            budget = payload.budget
+            if budget is not None and variant.get('kind') == 'platform':
+                budget += payload.expected_platform_sale_price or 0
+            elif budget is not None:
+                budget += variant.get('resale_value') or 0
+            variant['recommendation_details'] = explain(
+                parts, estimate.get('after') or estimate,
+                total=variant.get('price') or quote.get('avg_price'), budget=budget,
+                compatibility=variant.get('compatibility_status'),
+                retained=variant.get('retained_parts') or [])
+            variant['recommendation_details']['platform'] = {
+                'socket': variant.get('socket'), 'ram_type': variant.get('ram_type'),
+                'ram_capacity_gb': variant.get('ram_capacity_gb')}
+            variant['recommendation_details']['checks'] = variant.get('compatibility_notes') or []
+        matched = next((item for item in result.alternatives if item.get('id') == result.upgrade_id
+                        and item.get('kind') == result.upgrade_kind
+                        and (item.get('kind') != 'platform' or item.get('parts') == result.upgrade_parts)), None)
+        result.recommendation_details = (matched or {}).get('recommendation_details')
+        return result
 
 
 @with_requirements
@@ -47,6 +123,26 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
     if cpu.raw_score<=0 or gpu.raw_score<=0:
         raise HTTPException(400,'Недостаточно достоверных аппаратных показателей для оценки FPS.')
 
+    if payload.installed_models:
+        from app.services.offer_geography import offer_scope
+        from app.schemas.geography import GeoQuery
+        from app.services.offers import available_offers
+        # Installed equipment has no delivery constraint.
+        from app.core.stores import PUBLIC_CATALOG_SOURCES
+        with offer_scope(GeoQuery(catalog_only=payload.catalog_only)):
+            sources = PUBLIC_CATALOG_SOURCES if payload.catalog_only else ('regard', 'upgradelab')
+            rows = available_offers(db, sources, browse=True)
+        normalize = lambda name: ' '.join(name.casefold().split())
+        matches = {}
+        for category, name in payload.installed_models.items():
+            field = f'current_{category}_offer_id'
+            if getattr(payload, field) is None:
+                match = next((row for row in rows if row.category == category
+                              and normalize(row.name) == normalize(name)), None)
+                if match:
+                    matches[field] = match.id
+        payload = payload.model_copy(update=matches)
+
     ram_type, ram_channels = None, None
     ram_capacity_gb = None
     if payload.ram_id:
@@ -59,11 +155,65 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         ram_type, ram_channels = payload.ram_manual.type, payload.ram_manual.channels
         ram_capacity_gb = payload.ram_manual.capacity_gb
 
+    installed_psu = db.get(StoreOffer, payload.current_psu_offer_id) if payload.current_psu_offer_id else None
+    if installed_psu and installed_psu.category != 'psu':
+        raise HTTPException(400, 'Выбранный блок питания не соответствует категории')
+    installed_case = db.get(StoreOffer, payload.current_case_offer_id) if payload.current_case_offer_id else None
+    if installed_case and installed_case.category != 'case':
+        raise HTTPException(400, 'Выбранный корпус не соответствует категории')
+    from app.services.technical_evidence import psu_status
+    from app.services.physical_fit import physical_fit
+
+    single_price_quotes = None
+
+    def single_replacement_error(candidate):
+        nonlocal single_price_quotes
+        next_cpu = candidate if candidate.type == 'CPU' else cpu
+        next_gpu = candidate if candidate.type == 'GPU' else gpu
+        if installed_psu and psu_status(installed_psu, next_cpu, next_gpu)['status'] == 'incompatible':
+            return 'Для этой детали нужно заменить блок питания. Выберите полный комплект апгрейда.'
+        if installed_case and candidate.type == 'GPU':
+            if single_price_quotes is None:
+                single_price_quotes = upgrade_price_map(db, payload.price_sources)
+            offer_id = getattr(single_price_quotes.get(candidate.id), 'offer_id', None)
+            offer = db.get(StoreOffer, offer_id) if offer_id else None
+            if physical_fit(None, offer, installed_case, None, None)['status'] == 'incompatible':
+                return 'Видеокарта не помещается в указанный корпус. Выберите другую модель.'
+        return None
+
+    def single_replacement_fits(candidate):
+        return single_replacement_error(candidate) is None
+
+    if payload.selected_upgrade_id:
+        selected = db.get(Hardware, payload.selected_upgrade_id)
+        if selected and selected.type in {'CPU', 'GPU'}:
+            reason = single_replacement_error(selected)
+            if reason:
+                raise HTTPException(400, reason)
+
     # The current optimizer has calibrated recommendation logic only for its
     # legacy profiles. Let every catalog game reach the API, but abstain from
     # upgrades when that title has no defensible workload model.
     from app.core.constants import GAME_PROFILES
     from app.services.adaptive_fps import predict_adaptive_fps, compare_adaptive_results
+    if not payload.selected_upgrade_id and not payload.selected_platform:
+        resolution, preset = payload.mode.value.rsplit('_', 1)
+        cpu_rows = list(db.scalars(select(Hardware).where(Hardware.type == 'CPU', Hardware.raw_score > 0)))
+        gpu_rows = list(db.scalars(select(Hardware).where(Hardware.type == 'GPU', Hardware.raw_score > 0)))
+        initial = predict_adaptive_fps(cpu, gpu, payload.game.value if hasattr(payload.game, 'value') else payload.game,
+            {'resolution': '4K' if resolution == '4k' else resolution, 'preset': preset,
+             'ram_type': ram_type, 'ram_channels': ram_channels, 'ram_capacity_gb': ram_capacity_gb},
+            cpu_catalog=cpu_rows, gpu_catalog=gpu_rows)
+        current = initial.get('average_fps')
+        if current is not None and current >= payload.target_fps:
+            return CalculateResponse(current_fps=round(current), avg_price=0,
+                target_fps=payload.target_fps, target_reached=True,
+                bottleneck=initial.get('limiting_component'),
+                recommendation=f'По расчётной модели текущая система уже достигает цели {payload.target_fps} FPS. Для этой цели апгрейд не требуется.',
+                fps_result={'current':initial,'after':None,**compare_adaptive_results(initial,None)},
+                fps_v4_evidence={'current':initial.get('technical_details'), 'after':None,
+                    'gain_fps':None, 'gpu_oriented_gain_fps':None},
+                alternatives=[])
     if payload.game not in GAME_PROFILES:
         resolution, preset = payload.mode.value.rsplit('_', 1)
         if resolution == '4k':
@@ -90,16 +240,25 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                                                   adaptive_settings, cpu_catalog=cpu_catalog, gpu_catalog=gpu_catalog)
             after_evidence = after_adaptive["technical_details"]
         universal_options = []
-        quotes = upgrade_price_map(db, payload.price_sources)
+        quotes = single_price_quotes if single_price_quotes is not None else upgrade_price_map(db, payload.price_sources)
         if candidate is None and current_adaptive.get("average_fps") is not None:
             # CPU replacement stays on the current platform; unknown sockets cannot be assumed compatible.
             eligible = [h for h in [*cpu_catalog, *gpu_catalog]
-                        if h.id not in (cpu.id, gpu.id) and (
-                            h.type == "GPU" and desktop_gpu(h.name) and h.raw_score > gpu.raw_score or
+                        if h.id not in (cpu.id, gpu.id) and single_replacement_fits(h) and (
+                            h.type == "GPU" and desktop_gpu(h.name) and h.raw_score >= gpu.raw_score * 1.10 or
                             h.type == "CPU" and cpu.socket and h.socket == cpu.socket
                             and h.raw_score > cpu.raw_score)]
-            eligible = sorted(eligible, key=lambda h: (
-                0 if h.id in quotes else 1, h.raw_score, h.id))[:40]
+            eligible = [h for h in eligible if payload.budget is None or
+                        h.id not in quotes or quotes[h.id].price_rub <= payload.budget]
+            shortlist = {}
+            for kind in ("CPU", "GPU"):
+                candidates = [h for h in eligible if h.type == kind]
+                priced = sorted((h for h in candidates if h.id in quotes),
+                                key=lambda h: (quotes[h.id].price_rub, -h.raw_score, h.id))
+                fastest = sorted((h for h in candidates if h.id in quotes), key=lambda h: (-h.raw_score, h.id))
+                unknown = sorted((h for h in candidates if h.id not in quotes), key=lambda h: (-h.raw_score, h.id))
+                shortlist.update((h.id, h) for h in [*priced[:10], *fastest[:10], *unknown[:3]])
+            eligible = shortlist.values()
             scored = []
             for h in eligible:
                 quote = quotes.get(h.id)
@@ -112,8 +271,25 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                 if value is None or not calculator.meaningful_upgrade(current_adaptive["average_fps"], value):
                     continue
                 scored.append((h, predicted, quote))
-            scored.sort(key=lambda item: (item[1]["average_fps"] >= payload.target_fps,
-                item[2] is not None, item[1]["average_fps"]), reverse=True)
+            priced = [item for item in scored if item[2] is not None
+                      and public_price(item[2]).get('is_purchase_quote')]
+            from app.services.performance_frontier import performance_frontier
+            priced = performance_frontier(priced, cost=lambda item: item[2].price_rub,
+                                           fps=lambda item: item[1]['average_fps'])
+            reached = [item for item in priced if item[1]['average_fps'] >= payload.target_fps]
+            if reached:
+                primary = max(priced, key=lambda item: (item[1]['average_fps'], -item[2].price_rub, -item[0].id))
+            else:
+                primary = max(priced or scored, key=lambda item: (
+                    item[1]['average_fps'], -(item[2].price_rub if item[2] else float('inf')),
+                    -item[0].id), default=None)
+            remaining = sorted(priced, key=lambda item: (
+                -(item[1]['average_fps'] - current_adaptive['average_fps']) / item[2].price_rub,
+                item[2].price_rub, item[0].id))
+            unknown = sorted((item for item in scored if item[2] is None),
+                             key=lambda item: (-item[1]['average_fps'], item[0].id))
+            scored = list({item[0].id:item for item in
+                           ([primary] if primary else []) + remaining + unknown}.values())
             for h, predicted, quote in scored[:3]:
                 universal_options.append({"id": h.id, "name": h.name, "type": h.type,
                     "fps": round(predicted["average_fps"]),
@@ -125,10 +301,30 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             if scored:
                 candidate, after_adaptive, selected_quote = scored[0]
                 after_evidence = after_adaptive["technical_details"]
+        if candidate is None and current_adaptive.get("average_fps") is None:
+            technical_gpus = [
+                h for h in gpu_catalog if desktop_gpu(h.name) and single_replacement_fits(h)
+                and h.raw_score > gpu.raw_score * 1.10
+                and (payload.budget is None or h.id not in quotes
+                     or quotes[h.id].price_rub <= payload.budget)
+            ]
+            technical_gpus.sort(key=lambda h: (-h.raw_score, h.id))
+            for h in technical_gpus[:3]:
+                quote = quotes.get(h.id)
+                universal_options.append({
+                    "id": h.id, "name": h.name, "kind": "single", "component": "GPU",
+                    "avg_price": quote.price_rub if quote else None,
+                    "upgrade_price": public_price(quote),
+                    "technical_only": True,
+                    "compatibility_notes": [
+                        "Отбор по аппаратному баллу видеокарты. Игровой прирост не рассчитан.",
+                        "Проверьте мощность и разъёмы БП, размеры корпуса и совместимость платы.",
+                    ],
+                })
         # Platform proceeds are available only when selling the old CPU/board/RAM,
         # never to a single-component replacement which still needs those parts.
         platform_sale = payload.expected_platform_sale_price or 0
-        platform_budget = (payload.budget or 0) + platform_sale
+        platform_budget = (payload.budget + platform_sale) if payload.budget is not None else None
         platforms = []
         chosen_platform = None
         if current_adaptive.get("average_fps") is not None:
@@ -140,8 +336,6 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                 option["fps_result"] = {"current": current_adaptive, "after": option["prediction"],
                     **compare_adaptive_results(current_adaptive, option["prediction"])}
             universal_options.extend(platforms)
-            if platforms and len(universal_options) > 3:
-                universal_options = universal_options[:2] + [platforms[0]]
             if platforms and len(universal_options) > 3:
                 universal_options = universal_options[:2] + [platforms[0]]
             if payload.selected_platform:
@@ -186,6 +380,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             compatibility_note = ("Для замены CPU сохранён сокет текущей платформы; поддержку BIOS проверьте отдельно."
                                   if candidate and candidate.type == "CPU" else
                                   "Для замены видеокарты проверьте питание и размеры корпуса.")
+        if fps_value is None and universal_options:
+            recommendation = 'Найдены видеокарты с более высоким аппаратным баллом. Для оценки прироста FPS нужны игровые данные.'
         return CalculateResponse(
             bottleneck=current_adaptive.get("limiting_component"),
             upgrade_id=candidate.id if candidate else None,
@@ -232,7 +428,9 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             db, all_hw, cpu, gpu, time.monotonic() + 45, search_offers,
             payload.price_sources, payload.game, payload.mode, resale_fallback=single_offer_fallback,
             target_fps=payload.target_fps, ram_type=ram_type, ram_channels=ram_channels, focus_id=payload.price_lookup_id)
-    prices = upgrade_price_map(db, payload.price_sources)
+    prices = (single_price_quotes if single_price_quotes is not None and not payload.refresh_avito_prices
+              else upgrade_price_map(db, payload.price_sources))
+    single_price_quotes = prices
     market_resale_quotes = internal_resale_estimates(db)
     resale_quotes = market_resale_quotes if payload.sell_mode == 'budget_plus_sell' else {}
     def sale_value(hardware_id):
@@ -244,12 +442,12 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
     all_cpus = [
         {"id": h.id, "name": h.name, "raw_score": h.raw_score, "avg_price": prices[h.id].price_rub if h.id in prices else None,
          "price_is_reference": h.id in prices and getattr(prices[h.id], 'reference_only', False), "socket": h.socket}
-        for h in all_hw if h.type == "CPU" and h.raw_score>0 and not h.name.casefold().startswith('apple m')
+        for h in all_hw if h.type == "CPU" and h.raw_score>0 and not h.name.casefold().startswith('apple m') and (h.id == cpu.id or single_replacement_fits(h))
     ]
     all_gpus = [
         {"id": h.id, "name": h.name, "raw_score": h.raw_score, "avg_price": prices[h.id].price_rub if h.id in prices else None,
          "price_is_reference": h.id in prices and getattr(prices[h.id], 'reference_only', False), "vram": h.vram}
-        for h in all_hw if h.type == "GPU" and h.raw_score>0
+        for h in all_hw if h.type == "GPU" and h.raw_score>0 and (h.id == gpu.id or single_replacement_fits(h))
     ]
     all_rams = [
         {"id": h.id, "name": h.name, "raw_score": h.raw_score, "ram_type": h.ram_type, "ram_capacity_gb": h.ram_capacity_gb, "ram_channels": h.ram_channels}
@@ -288,7 +486,7 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                      'manual' if payload.expected_sale_price is not None else
                      'estimated' if resale_hardware.id in resale_quotes else 'unavailable')
     resale_notice = None
-    if resale_status == 'unavailable':
+    if resale_status == 'unavailable' and payload.expected_platform_sale_price is None:
         resale_notice = (f'Для {resale_hardware.name} пока нет трёх свежих объявлений той же модели на бирже UpgradeLab. '
                          f'{payload.budget or 0:,} ₽ — ваши деньги; выручка от продажи пока неизвестна. '
                          'Укажите свою ожидаемую цену продажи в форме, если хотите учесть её в бюджете.')
@@ -297,13 +495,61 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
 
     platforms, chosen_platform, platform_note = [], None, None
     legacy = cpu.socket not in ('AM4', 'AM5', 'LGA1200', 'LGA1700')
-    if result.bottleneck.value == 'CPU' or payload.selected_platform:
-        platform_budget = (payload.budget or 0) + (payload.expected_platform_sale_price or 0) if payload.expected_platform_sale_price is not None else result.total_budget
-        platforms = platform_choices(payload, db, all_hw, prices, cpu, gpu, result.current_fps, platform_budget)
-        affordable = [item for item in platforms if item['selection_allowed']]
+    platform_predictions = {}
+    if not payload.selected_upgrade_id or payload.selected_platform:
+        if payload.expected_platform_sale_price is not None:
+            platform_budget = (payload.budget + payload.expected_platform_sale_price) if payload.budget is not None else None
+        else:
+            platform_budget = result.total_budget
+        platform_resolution,platform_preset=payload.mode.value.rsplit('_',1)
+        platform_settings={'resolution':'4K' if platform_resolution=='4k' else platform_resolution,'preset':platform_preset}
+        def platform_predict(candidate):
+            if candidate.id not in platform_predictions:
+                platform_predictions[candidate.id]=predict_adaptive_fps(candidate,gpu,payload.game.value,
+                    platform_settings,cpu_catalog=cpu_catalog,gpu_catalog=gpu_catalog)
+            return platform_predictions[candidate.id]
+        platform_current=platform_predict(cpu).get('average_fps')
+        platforms = platform_choices(payload, db, all_hw, prices, cpu, gpu,
+            platform_current if platform_current is not None else result.current_fps, platform_budget,
+            predictor=platform_predict)
+        selected_gpu_id = payload.selected_platform.gpu_id if payload.selected_platform else None
+        gpu_candidates = [g for g in gpu_catalog if g.raw_score >= gpu.raw_score * 1.10
+                          and desktop_gpu(g.name) and g.id in prices
+                          and public_price(prices[g.id]).get('is_purchase_quote')]
+        if selected_gpu_id is not None:
+            gpu_candidates = [g for g in gpu_candidates if g.id == selected_gpu_id]
+        elif payload.selected_platform or payload.selected_upgrade_id:
+            gpu_candidates = []
+        else:
+            if payload.budget is not None:
+                gpu_candidates = [g for g in gpu_candidates
+                                  if prices[g.id].price_rub <= platform_budget or nearby_budget_shortfall(
+                                      platform_budget, prices[g.id].price_rub - platform_budget)]
+            cheapest_gpus = sorted(gpu_candidates, key=lambda g: (prices[g.id].price_rub, -g.raw_score, g.id))
+            fastest_gpus = sorted(gpu_candidates, key=lambda g: (-g.raw_score, g.id))
+            gpu_candidates = list({g.id:g for g in cheapest_gpus[:2] + fastest_gpus[:2]}.values())
+        package_cpus = [item for item in cpu_catalog if item.id in prices]
+        cheap_cpus = sorted(package_cpus, key=lambda item: (prices[item.id].price_rub, -item.raw_score, item.id))
+        fast_cpus = sorted(package_cpus, key=lambda item: (-item.raw_score, item.id))
+        if payload.selected_platform:
+            shortlisted_cpus = [item for item in package_cpus if item.id == payload.selected_platform.cpu_id]
+        else:
+            shortlisted_cpus = list({item.id:item for item in cheap_cpus[:12] + fast_cpus[:12]}.values())
+        for replacement_gpu in gpu_candidates:
+            platforms.extend(platform_choices(payload, db, shortlisted_cpus, prices, cpu, gpu,
+                platform_current if platform_current is not None else result.current_fps, platform_budget,
+                predictor=lambda candidate: predict_adaptive_fps(candidate, replacement_gpu, payload.game.value,
+                    platform_settings, cpu_catalog=cpu_catalog, gpu_catalog=gpu_catalog),
+                replacement_gpu=replacement_gpu))
+        from app.services.upgrade_platforms import rational_platform_options
+        affordable = ([item for item in platforms if item['selection_allowed']]
+                      if payload.selected_platform else rational_platform_options(platforms, payload.target_fps))
+        if not payload.selected_platform:
+            platforms = [*affordable, *[item for item in platforms
+                                        if item.get('platform_only') or not item['selection_allowed']]]
         if payload.selected_platform:
             if not affordable:
-                if resale_status == 'unavailable':
+                if resale_status == 'unavailable' and payload.expected_platform_sale_price is None:
                     raise HTTPException(400, 'Цена продажи старого CPU не получена: бюджет для этого комплекта пока не подтверждён. Повторите поиск или укажите ожидаемую цену продажи.')
                 raise HTTPException(400, 'Выбранный комплект платформы устарел, несовместим или больше не помещается в бюджет. Повторите расчёт.')
             chosen_platform = affordable[0]
@@ -316,8 +562,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                 chosen_platform = candidate
         if platforms:
             cheapest = min(platforms, key=lambda item: item['price'])
-            platform_note = ('Проверены комплекты смены платформы: CPU, материнская плата, RAM и кулер. '
-                             'Видеокарта остаётся. Ожидаемую выручку за старые CPU, плату и RAM можно указать отдельно; она действует только для смены платформы.')
+            platform_note = ('Проверены комплекты смены платформы: CPU, материнская плата и RAM, кулер сохраняется при совместимости или включается в список покупок. '
+                             'Состав замены указан в карточке. Ожидаемую выручку за старые CPU, плату и RAM можно указать отдельно; она действует только для смены платформы.')
             if not affordable:
                 if resale_status == 'unavailable':
                     platform_note += f" Минимальный найденный комплект — {cheapest['price']:,} ₽. Его доступность по бюджету зависит от ещё неизвестной цены продажи старого CPU."
@@ -334,10 +580,10 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             result = replace(result, total_budget=platform_budget, current_component_price=payload.expected_platform_sale_price)
             resale_status = 'manual'
         choice = chosen_platform
-        explanation = (f"Рассмотрена смена платформы {cpu.socket} → {choice['socket']}: {choice['name']}, плата, RAM и кулер. "
+        explanation = (f"Рассмотрен комплект модернизации {cpu.socket} → {choice['socket']}: {choice['name']}, плата и RAM, кулер сохраняется при совместимости или включается в список покупок. "
                        f"Сумма комплекта {choice['price']:,} ₽; прогноз {choice['fps']} FPS вместо {result.current_fps} FPS. ")
         explanation += (f'Цель {payload.target_fps} FPS достигнута по модели.' if choice['target_reached'] else
-                        f'Цель {payload.target_fps} FPS не достигнута; дальнейший результат ограничен оставшейся видеокартой и моделью расчёта.')
+                        f'Цель {payload.target_fps} FPS не достигнута; прогноз не достигает запрошенного значения.')
         result = replace(result, upgraded_fps=choice['fps'], recommendation=explanation,
                          avg_price=choice['price'], upgrade_id=choice['id'], upgrade_name=choice['name'],
                          upgrade_component=f"Смена платформы: {choice['name']} + плата + RAM + кулер",
@@ -379,7 +625,9 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
     delta_percent = gain_per_ruble = None
     replacement = db.get(Hardware, result.upgrade_id) if result.upgrade_id else None
     if replacement and chosen_platform:
-        next_cpu, next_gpu = replacement, gpu
+        selected_gpu_id = chosen_platform['platform_selection'].get('gpu_id')
+        next_cpu = replacement
+        next_gpu = db.get(Hardware, selected_gpu_id) if selected_gpu_id else gpu
         platform_fps_settings = {**adaptive_settings,
             "ram_type": chosen_platform.get("ram_type", ram_type),
             "ram_channels": 2,
@@ -427,6 +675,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             return
         next_cpu = candidate_row if candidate_row.type == 'CPU' else cpu
         next_gpu = candidate_row if candidate_row.type == 'GPU' else gpu
+        if item.get('platform_selection', {}).get('gpu_id'):
+            next_gpu = db.get(Hardware, item['platform_selection']['gpu_id'])
         candidate_settings = adaptive_settings
         if item.get('kind') == 'platform':
             candidate_settings = {**adaptive_settings,
@@ -451,6 +701,9 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         item['price_quote'] = public_price(prices.get(item['id']))
         item['fps_outlook'] = outlook(item['fps'], item['name'] if item['component'] == 'GPU' else gpu.name)
         attach_adaptive_result(item)
+        if current_adaptive.get('average_fps') is None:
+            item.update(fps=None, gain=None, fps_outlook=None, technical_only=True,
+                        compatibility_notes=['Игровой прирост не рассчитан. Проверьте совместимость перед покупкой.'])
         alternatives.append(item)
     for item in platforms:
         item['resale_value'] = result.current_component_price
@@ -462,17 +715,60 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         combined = [*platforms, *alternatives] if chosen_platform or legacy else [*alternatives, *platforms]
         if chosen_platform:
             combined.sort(key=lambda item: item['key'] != chosen_platform['key'])
-        alternatives = combined[:3]
-        if not chosen_platform and platforms and not any(item.get('kind') == 'platform' for item in alternatives):
-            alternatives = alternatives[:2] + [platforms[0]]
-        if not chosen_platform and platforms and not any(item.get('kind') == 'platform' for item in alternatives):
-            alternatives = alternatives[:2] + [platforms[0]]
+        alternatives = combined
+    alternatives = list({item['key']:dict(item) for item in alternatives}.values())
+    manual_platform_fallback = None
+    if payload.budget is not None:
+        viable = [item for item in alternatives if item.get('selection_allowed')]
+        stretches = sorted((item for item in alternatives if item.get('price')
+                           and item.get('budget_shortfall') and nearby_budget_shortfall(
+                               item['price'] - item['budget_shortfall'], item['budget_shortfall'])),
+                           key=lambda item: item['budget_shortfall'])
+        references = [item for item in alternatives if item.get('price_is_reference')
+                      and item.get('price') and item['price'] <= result.total_budget]
+        alternatives = [*viable, *(stretches[:1] or references[:1])]
+        # A manual platform-sale estimate is specifically used to compare a
+        # full CPU/board/RAM migration. Keep the closest priced migration
+        # visible even when sale proceeds plus cash still fall short; the UI
+        # marks it non-selectable and shows the exact top-up required.
+        manual_platform_fallback = None
+        if payload.expected_platform_sale_price is not None and not payload.selected_platform:
+            has_affordable_platform = any(
+                item.get('kind') == 'platform' and item.get('selection_allowed')
+                for item in platforms
+            )
+            manual_platform_fallback = min(
+                (item for item in platforms
+                 if item.get('kind') == 'platform' and not item.get('selection_allowed')
+                 and (item.get('budget_shortfall') or 0) > 0),
+                key=lambda item: (item['budget_shortfall'], -((item.get('fps') or 0)), item['price']),
+                default=None,
+            ) if not has_affordable_platform else None
+            if manual_platform_fallback and all(item.get('key') != manual_platform_fallback.get('key') for item in alternatives):
+                alternatives.insert(0, manual_platform_fallback)
+        if chosen_platform and not any(item['key'] == chosen_platform['key'] for item in alternatives):
+            alternatives.insert(0, chosen_platform)
+    platform_update = next((item for item in alternatives if item.get('platform_only')), None)
+    alternatives = alternatives[:3]
+    if (manual_platform_fallback is not None
+            and not any(item.get('key') == manual_platform_fallback.get('key') for item in alternatives)):
+        alternatives[-1] = manual_platform_fallback
+    if (platform_update is not None and platform_update not in alternatives
+            and manual_platform_fallback is None):
+        alternatives[-1] = platform_update
     for item in alternatives:
+        if item.get('kind') == 'platform' and payload.expected_platform_sale_price is not None:
+            item['resale_status'] = 'manual'
+            item['resale_value'] = payload.expected_platform_sale_price
+            item['net_cost'] = max(0, item['price'] - payload.expected_platform_sale_price)
+            if (item.get('budget_shortfall') or 0) > 0:
+                item['cash_shortfall'] = item['budget_shortfall']
+            continue
         item['resale_status'] = resale_status
         if resale_status == 'unavailable':
             item['resale_value'] = None
             item['net_cost'] = None
-            if item.get('budget_shortfall', 0) > 0:
+            if (item.get('budget_shortfall') or 0) > 0:
                 item['cash_shortfall'] = item['budget_shortfall']
                 item['budget_shortfall'] = None
                 item['selection_block_reason'] = 'resale_price_unavailable'
@@ -486,15 +782,30 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
     else:
         resale_price = public_price(market_resale_quotes.get(resale_hardware.id))
         if resale_price.get('avg_price') is None:
-            resale_price = None
+            snapshot = db.get(HardwarePrice, (resale_hardware.id, 'avito_snapshot'))
+            resale_price = (public_price(snapshot) if snapshot and snapshot.market == 'used_ru'
+                            and snapshot.price_rub > 0 and (snapshot.sample_count or 0) >= 3
+                            and is_fresh(snapshot.observed_at, timedelta(days=30), inclusive=True)
+                            else None)
+            if resale_price:
+                resale_price.update(price_origin='resale_snapshot', is_purchase_quote=False)
     
+    current_average = current_adaptive.get('average_fps')
+    upgraded_average = (after_adaptive or {}).get('average_fps')
+    current_display = round(current_average) if current_average is not None else None
+    upgraded_display = round(upgraded_average) if upgraded_average is not None else None
+    explanation = result.limiting_explanation
+    if current_display != result.current_fps or upgraded_display != result.upgraded_fps:
+        if adaptive_comparison.get('gain_fps') is not None and current_display and upgraded_display is not None:
+            gain = upgraded_display - current_display
+            explanation = (f'{result.upgrade_name}: {current_display} → {upgraded_display} FPS, '
+                           f'изменение {gain:+} FPS ({gain / current_display * 100:+.1f}%) по модели.')
+        else:
+            explanation = 'Сопоставимый прирост FPS для выбранной замены не определён.'
     return CalculateResponse(
         bottleneck=result.bottleneck,
-        current_fps=(round(current_adaptive['average_fps'])
-                     if current_adaptive.get('average_fps') is not None else None),
-        upgraded_fps=(round(after_adaptive['average_fps'])
-                      if after_adaptive and after_adaptive.get('average_fps') is not None
-                      else None),
+        current_fps=current_display,
+        upgraded_fps=upgraded_display,
         recommendation=result.recommendation,
         avg_price=result.avg_price,
         within_budget=result.within_budget,
@@ -509,8 +820,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         upgrade_name=result.upgrade_name,
         upgrade_id=result.upgrade_id,
         target_fps=payload.target_fps,
-        current_fps_outlook=outlook(result.current_fps, gpu.name),
-        upgraded_fps_outlook=outlook(result.upgraded_fps, result.upgrade_name if result.upgrade_id and result.bottleneck.value == 'GPU' else gpu.name),
+        current_fps_outlook=outlook(current_display, gpu.name) if current_display is not None else None,
+        upgraded_fps_outlook=outlook(upgraded_display, result.upgrade_name if result.upgrade_id and result.bottleneck.value == 'GPU' else gpu.name) if upgraded_display is not None else None,
         fps_v2_evidence=fps_v2_evidence,
         fps_v3_evidence=fps_v3_evidence,
         fps_v4_evidence=fps_v4_evidence,
@@ -524,7 +835,7 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             if result.upgrade_id else []
         ),
         alternatives=alternatives,
-        limiting_explanation=result.limiting_explanation,
+        limiting_explanation=explanation,
         price_search_status=statuses,
         price_search_summary=upgrade_search_summary(statuses, prices, resale_quotes,
             payload.price_sources, search_started, {h.id: h.name for h in all_hw}) if payload.refresh_avito_prices else [],

@@ -64,6 +64,14 @@ def run_job(job_id):
         last_progress[:] = [now, message]
     token = progress_callback.set(progress)
     try:
+        if payload.get('workload', 'gaming') == 'gaming' and payload.get('game'):
+            from app.services.steam_storage import wait_for_search_requirements
+            from sqlalchemy.exc import SQLAlchemyError
+            try:
+                wait_for_search_requirements(SessionLocal, payload['game'], report_progress)
+            except SQLAlchemyError:
+                logger.warning('Steam requirements unavailable for search job %s; using existing evidence', job_id)
+        report_progress('Проверяем конфигурацию и доступные цены')
         with SessionLocal() as db:
             if kind == 'assemble':
                 from app.services.builds import BuildRequest, assemble

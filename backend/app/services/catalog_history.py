@@ -23,17 +23,21 @@ def check_dates(db,plan):
         if previous and min(dates)<as_utc(previous):raise CatalogError('older_than_last_success')
     return min(dates).isoformat()
 
-def record_prices(db,plan,import_key,offset,stamp):
+def record_prices(db,plan,import_key,offset,stamp, *, skip_existing=False):
     cutoff=(price_time.utc_now().astimezone(timezone(timedelta(minutes=offset))).date()-timedelta(days=13)).isoformat()
     from sqlalchemy.dialects.sqlite import insert
     existing={(key,day):(price,receipt) for key,day,price,receipt in db.execute(select(CatalogDailyPrice.product_key,CatalogDailyPrice.source_day,CatalogDailyPrice.price_kopecks,CatalogDailyPrice.import_key).where(CatalogDailyPrice.source==plan['source']))}
     prices=[];corrections=[]
     for row in plan['rows']:
+        if not row.get('source_updated_at'):
+            continue
         day=source_day(row['source_updated_at'],offset)
         if day<cutoff:continue
         price=Decimal(row['price'])*100
         if price!=price.to_integral_value():raise CatalogError('fractional_kopeck')
         previous=existing.get((row['key'],day))
+        if previous and skip_existing:
+            continue
         if previous and previous[0]!=int(price):corrections.append(dict(product_key=row['key'],source_day=day,previous_price_kopecks=previous[0],previous_import_key=previous[1],import_key=import_key))
         prices.append(dict(product_key=row['key'],source_day=day,source=plan['source'],price_kopecks=int(price),import_key=import_key))
     db.flush()

@@ -7,7 +7,7 @@ from datetime import timedelta
 from functools import wraps,lru_cache
 from pathlib import Path
 from uuid import uuid4
-from sqlalchemy import select,update,func,or_,and_,inspect
+from sqlalchemy import delete,select,update,func,or_,and_,inspect
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import SQLAlchemyError
@@ -20,6 +20,41 @@ from app.services.cpu_requirements import parse_cpu_requirement
 
 _state=ContextVar('steam_requirement_context',default=None)
 TABLES=(SteamRequirements.__table__,Task.__table__,Source.__table__)
+
+def reset_requirements_cache_once(engine, revision):
+    """Invalidate only Steam requirements and their jobs when the revision changes."""
+    if not revision:
+        return False
+    marker = 'requirements-cache:' + revision
+    with engine.begin() as conn:
+        conn.exec_driver_sql('BEGIN IMMEDIATE')
+        if conn.scalar(select(Source.source).where(Source.source == marker)) is not None:
+            return False
+        conn.execute(delete(Task).where(Task.task_type == 'requirements'))
+        conn.execute(delete(SteamRequirements))
+        conn.execute(insert(Source).values(source=marker))
+    _ready_indexed.cache_clear()
+    return True
+
+
+def wait_for_search_requirements(session_factory, game, on_wait):
+    """Wait outside the calculation and outside any write transaction."""
+    import time
+
+    if not settings.steam_requirements_enabled or not settings.steam_worker_enabled or local_game(game) is None:
+        return None
+    with session_factory() as db:
+        state = request_requirements(db, game)
+    deadline = time.monotonic() + settings.steam_search_wait_seconds
+    if state['refresh_pending'] and not state.get('requirements'):
+        on_wait('Проверяем требования игры в Steam')
+        while state['refresh_pending'] and time.monotonic() < deadline:
+            time.sleep(min(1.0, max(0, deadline - time.monotonic())))
+            with session_factory() as db:
+                state = read_status(db, game)
+            if state.get('requirements'):
+                break
+    return state
 
 @lru_cache(maxsize=16)
 def _queue_engine(engine):
@@ -127,8 +162,10 @@ def request_requirements(db,game,now=None):
     if not settings.steam_requirements_enabled:return {**read_status(db,game['id']),'status':'disabled'}
     row=db.get(SteamRequirements,str(game['id']))
     if row and row.expires_at>now:return read_status(db,game['id'])
-    if not row and _local_ready(game,db):return read_status(db,game['id'])
     active=db.scalar(select(Task).where(Task.game_id==str(game['id']),Task.task_type=='requirements'))
+    if active and active.status == 'queued' and active.priority < 0:
+        with _queue_engine(db.get_bind().engine).begin() as conn:
+            conn.execute(update(Task).where(Task.id == active.id, Task.priority < 0, Task.status == 'queued').values(priority=0))
     if active and (active.status in ('queued','running') or active.next_attempt_at>now):
         return read_status(db,game['id'])
 
@@ -143,16 +180,52 @@ def request_requirements(db,game,now=None):
             pending=conn.scalar(select(func.count()).select_from(Task).where(Task.status.in_(('queued','running'))))
             if pending>=settings.steam_max_pending:
                 conn.commit();return {**read_status(db,gid),'status':'queue_full'}
-            values={'status':'queued','attempts':0,'next_attempt_at':now,'updated_at':now,'lease_owner':None,'lease_expires_at':None,'last_error':None}
+            values={'priority':0,'status':'queued','attempts':0,'next_attempt_at':now,'updated_at':now,'lease_owner':None,'lease_expires_at':None,'last_error':None}
             if old:conn.execute(update(Task).where(Task.id==old['id']).values(**values))
-            else:conn.execute(insert(Task).values(game_id=gid,task_type='requirements',priority=0,created_at=now,**values))
+            else:conn.execute(insert(Task).values(game_id=gid,task_type='requirements',created_at=now,**values))
             conn.commit()
     db.expire_all()
     return read_status(db,gid)
 
+def queue_catalog_batch(engine, game_ids=None, now=None):
+    """Fill a small low-priority batch. Keep capacity for interactive requests."""
+    now = now or db_now()
+    ids = _local_index()[0] if game_ids is None else game_ids
+    with engine.begin() as conn:
+        conn.exec_driver_sql('BEGIN IMMEDIATE')
+        pending = conn.scalar(select(func.count()).select_from(Task).where(Task.status.in_(('queued', 'running'))))
+        slots = min(32, settings.steam_max_pending - max(1, settings.steam_max_pending // 4) - pending)
+        if slots <= 0:
+            return 0
+        existing = dict(conn.execute(select(Task.game_id, Task.status).where(Task.task_type == 'requirements')).all())
+        fresh = set(conn.scalars(select(SteamRequirements.game_id).where(SteamRequirements.expires_at > now)))
+        selected = [gid for gid in ids if gid not in existing and gid not in fresh][:slots]
+        # Give previously unseen titles the first pass, then refresh oldest due tasks.
+        if len(selected) < slots:
+            due = conn.scalars(select(Task.game_id).where(
+                Task.task_type == 'requirements', Task.status.in_(('completed', 'failed')),
+                Task.next_attempt_at <= now,
+                ~Task.game_id.in_(select(SteamRequirements.game_id).where(SteamRequirements.expires_at > now))
+            ).order_by(Task.updated_at, Task.id))
+            for gid in due:
+                if gid in ids:
+                    selected.append(gid)
+                    if len(selected) == slots:
+                        break
+        for gid in selected:
+            values = dict(priority=-1, status='queued', attempts=0, next_attempt_at=now,
+                          updated_at=now, last_error=None, lease_owner=None, lease_expires_at=None)
+            conn.execute(insert(Task).values(game_id=gid, task_type='requirements', created_at=now, **values)
+                         .on_conflict_do_update(index_elements=['game_id', 'task_type'], set_=values))
+        return len(selected)
+
+
 def claim(engine,owner,now=None):
     now=now or db_now()
     ready=or_(and_(Task.status=='queued',Task.next_attempt_at<=now),and_(Task.status=='running',Task.lease_expires_at<=now))
+    with engine.connect() as conn:
+        if conn.scalar(select(Task.id).where(ready).limit(1)) is None:
+            return None
     with engine.connect() as conn:
         conn.exec_driver_sql('BEGIN IMMEDIATE')
         conn.execute(update(Task).where(Task.status=='running',Task.lease_expires_at<=now,Task.attempts>=settings.steam_max_attempts).values(status='failed',lease_owner=None,lease_expires_at=None,last_error='lease_attempts_exhausted',next_attempt_at=now+timedelta(days=1)))
@@ -214,8 +287,8 @@ def finish_task(engine,task,owner,data,appid,now=None):
         db.add(row);current.status='completed';current.lease_owner=None;current.lease_expires_at=None;current.updated_at=now;current.last_error=None
         db.commit();return parsed
 
-def enriched_profile(base):
-    current=_state.get()
+def enriched_profile(base, game=None):
+    current=current_status(game)
     if not current or not current.get('requirements'):return base
     parsed=current['requirements'];result=dict(base or {})
     for level in ('minimum','recommended'):
@@ -223,19 +296,36 @@ def enriched_profile(base):
         if fields.get('fully_resolved'):
             result[level+'_requirements']={'cpu':fields['cpu'],'gpu':' or '.join(m['name'] for m in fields['gpu_match']['resolved_models'])}
     result['developer_target']=parsed.get('official_target')
-    result['source_url']=current['source_url']
-    result['requirements_provenance']={'license':None,'snapshot_date':current['last_checked_at'],'source':'Steam developer-published requirements'}
+    minimum = parsed.get('minimum') or {}
+    if minimum.get('target_fps') is not None:
+        result['minimum_developer_target'] = {
+            'fps': minimum['target_fps'], 'resolution': minimum.get('target_resolution'),
+            'preset': minimum.get('target_preset'), 'rt': minimum.get('rt'),
+            'upscaling': minimum.get('upscaling'), 'frame_generation': minimum.get('frame_generation'),
+            'source_type': 'developer_stated_target_not_measurement',
+        }
+    result['requirements_sources'] = {
+        level: {'source_url': current['source_url'], 'license': None,
+                'snapshot_date': current['last_checked_at']}
+        for level in ('minimum', 'recommended') if parsed.get(level, {}).get('fully_resolved')
+    }
     result['steam_requirements']=current
     return result
 
-def current_status():return _state.get()
+def current_status(game=None):
+    state = _state.get()
+    if state is None or game is None:
+        return state
+    match = local_game(game)
+    return state if match and str(match['id']) == state.get('game_id') else None
 
 def with_requirements(function):
     @wraps(function)
     def wrapped(*args,**kwargs):
         payload=args[0] if args else kwargs.get('payload');db=args[1] if len(args)>1 else kwargs.get('db')
         token=None
-        if _state.get() is None and isinstance(db,Session) and payload is not None and settings.steam_requirements_enabled:
+        uses_game = payload is not None and getattr(payload, 'workload', 'gaming') == 'gaming'
+        if _state.get() is None and isinstance(db, Session) and uses_game and settings.steam_requirements_enabled:
             try:
                 game=local_game(payload.game)
                 if game:token=_state.set(request_requirements(db,game['id']))

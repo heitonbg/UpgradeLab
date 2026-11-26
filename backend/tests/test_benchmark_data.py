@@ -93,7 +93,7 @@ class BenchmarkDataTests(unittest.TestCase):
         self.assertEqual(a['models']['legacy']['n'],2)
         self.assertAlmostEqual(a['models']['legacy']['all_configuration_prediction_coverage'],2/78)
         self.assertAlmostEqual(a['models']['legacy']['all_observation_prediction_coverage'],3/87)
-        self.assertAlmostEqual(a['models']['legacy']['mae'],36.885)
+        self.assertAlmostEqual(a['models']['legacy']['mae'],32.385)
         self.assertEqual(a['models']['relative_transfer']['n'],0)
         self.assertIsNone(a['models']['regression']['mae']);self.assertEqual(a['x3d_comparisons'],[])
     def test_no_cross_cpu_x3d_transfer(self):

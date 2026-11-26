@@ -25,9 +25,12 @@ export async function request(path, options = {}) {
   finally { pendingRequests -= 1; publishRequests() }
 }
 
-async function performRequest(path, { method = 'GET', body, timeoutMs, headers = {} } = {}) {
+async function performRequest(path, { method = 'GET', body, rawBody, timeoutMs, signal, headers = {} } = {}) {
   const url = apiUrl(path)
   const controller = timeoutMs ? new AbortController() : null
+  const cancel = () => controller?.abort(signal.reason)
+  if (controller && signal?.aborted) cancel()
+  else if (controller) signal?.addEventListener('abort', cancel, { once: true })
   const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null
   let res
   try { res = await fetch(url, {
@@ -35,11 +38,15 @@ async function performRequest(path, { method = 'GET', body, timeoutMs, headers =
     credentials: 'include',
     cache: 'no-store',
     headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: controller?.signal,
-  }) } catch {
+    body: rawBody ?? (body ? JSON.stringify(body) : undefined),
+    signal: controller?.signal ?? signal,
+  }) } catch (error) {
+    if (signal?.aborted) throw error
     throw new Error('Нет ответа от backend. Проверьте, запущено ли приложение Amvera, и повторите запрос.')
-  } finally { if (timer) clearTimeout(timer) }
+  } finally {
+    if (timer) clearTimeout(timer)
+    if (controller) signal?.removeEventListener('abort', cancel)
+  }
 
   if (!res.ok) {
     if (res.status === 401 && !['/api/auth/me', '/api/auth/login', '/api/auth/register'].includes(path)) {
