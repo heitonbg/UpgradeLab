@@ -89,13 +89,23 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
                 and any(memory_matches(memory, profile) for memory in memories)]
     if not profiles:
         raise last_error
+    from app.services.assembly_policy import prefer_office_build
+    office_first = prefer_office_build(payload)
+
+    def office_rank(result):
+        cpu = next(part for part in result['parts'] if part['type'] == 'CPU')
+        return (hardware[cpu['id']].raw_score if payload.objective != 'economy' else 0,
+                -result['total_price'])
+
     all_candidates=[]
     def rank(result):
+        if office_first and result.get('integrated_graphics'):
+            return (1, office_rank(result))
         if payload.workload=='gaming' and payload.selection_policy=='target_fps':
             from app.services.target_selection import target_result_rank
-            return target_result_rank(result,payload.target_fps)
-        return (result.get('preferred_parts_count',0) if preferred_source else 0,
-                (-result['total_price'] if payload.objective=='economy' else result.get('selection_score',result['fps'])),-result['total_price'],result['actual_config']['socket']==payload.socket)
+            return (0, target_result_rank(result,payload.target_fps))
+        return (0, (result.get('preferred_parts_count',0) if preferred_source else 0,
+                (-result['total_price'] if payload.objective=='economy' else result.get('selection_score',result['fps'])),-result['total_price'],result['actual_config']['socket']==payload.socket))
     if payload.workload == "gaming" and payload.selection_policy == "target_fps":
         platform_variants = []
         for profile in profiles:
@@ -130,6 +140,12 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
                 item["_profile_socket"] = profile.socket
                 platform_variants.append(item)
         if platform_variants:
+            offices = [item for item in platform_variants if item.get('integrated_graphics')] if office_first else []
+            if offices:
+                choice = max(offices, key=office_rank)
+                choice.pop('_profile_identity', None)
+                choice.pop('_profile_socket', None)
+                return {**choice, 'alternatives': []}
             from app.services.target_selection import balanced_build_choice, target_result_rank
             # Preserve AM5 and economy candidates until the role selection.
             platform_variants.sort(

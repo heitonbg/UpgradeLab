@@ -14,6 +14,7 @@ export function missingPartNotice(gap) {
   if (gap.blocking_reason === 'insufficient_characteristics') return 'Недостаточно характеристик для подтверждения совместимости. Это не доказанная несовместимость.'
   if (gap.blocking_reason === 'incompatible') return 'Найденные детали имеют подтверждённую несовместимость.'
   if (gap.blocking_reason === 'delivery_unknown') return 'Доставка в выбранный город не подтверждена.'
+  if (gap.blocking_reason === 'no_local_offers') return 'В вашем городе подходящих предложений не найдено.'
   if (gap.blocking_reason === 'availability_unknown') return 'Наличие в выбранном городе не подтверждено.'
   if (gap.blocking_reason === 'compatibility') return 'Не подтверждена совместимость с найденными деталями. Проверьте характеристики и разъёмы.'
   if (gap.blocking_reason === 'quality_rejected') return 'Предложения найдены, но модель или характеристики не прошли проверку. Непроверенная деталь не подставляется.'

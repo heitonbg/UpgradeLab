@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.db.models import Hardware
 from app.schemas.offers import LABELS, SearchOffers
 from app.services.assembly_policy import search_queries, part_limit
-from app.services.automatic_builds import board_matches, memory_matches, memory_candidates, part
+from app.services.automatic_builds import board_matches, memory_matches, memory_candidates, part, office_apu, legacy_entry_gpu
 from app.services.adaptive_builds import platform_candidates, solve_profiles
 from app.services.component_quality import quality_check
 from app.services.gaming_selection import gaming_cases
@@ -63,7 +63,7 @@ def queries_for(payload):
     return {category: queries[category] for category in CATEGORIES}
 
 
-def inventory(payload, db, excluded, observed=False):
+def inventory(payload, db, excluded, observed=False, *, for_reference=False):
     from app.services.builds import desktop_gpu
     hardware = {item.id: item for item in db.scalars(select(Hardware))}
     pool = {category: [] for category in CATEGORIES}
@@ -78,7 +78,7 @@ def inventory(payload, db, excluded, observed=False):
             if row.category == 'GPU' and not desktop_gpu(hw.name):
                 continue
         else:
-            if row.price_rub > payload.budget:
+            if not for_reference and row.price_rub > payload.budget:
                 continue
             if row.category in ('storage', 'psu', 'cooler'):
                 quality = quality_check(row, payload.socket)[0]
@@ -90,14 +90,20 @@ def inventory(payload, db, excluded, observed=False):
             if row.category == 'memory' and not any(memory_matches(candidate, profile)
                                                     for profile in profiles for candidate in memory_candidates([row])):
                 continue
-            if row.category == 'case' and not gaming_cases([row], payload.budget, payload.case_style, flexible=True):
+            if row.category == 'case' and not gaming_cases(
+                    [row], max(payload.budget, row.price_rub) if for_reference else payload.budget,
+                    payload.case_style, flexible=True):
                 continue
         pool[row.category].append(row)
+    if for_reference:
+        return pool
     from app.services.partial_budget import planning_reserves
     reserves = planning_reserves(pool, payload.budget,
         {profile.ram_type for profile in profiles}, payload.ram_capacity_gb)
     for category in ('CPU', 'GPU'):
-        limit = payload.budget - sum(value for key, value in reserves.items() if key != category)
+        limit = payload.budget
+        if payload.geo_mode != 'local':
+            limit -= sum(value for key, value in reserves.items() if key != category)
         pool[category] = [row for row in pool[category] if row.price_rub <= limit]
     return pool
 
@@ -427,6 +433,8 @@ def assemble_resilient(payload, db, search):
                 if row.category == 'motherboard' else any(memory_matches(candidate,profile)
                     for candidate in memory_candidates([row]))
                 if row.category == 'memory' else True)}
+    city_only = payload.geo_mode == 'local' and payload.city_id is not None
+
     def partial_compatible(rows, candidate):
         common = set(range(len(profiles)))
         for row in [*rows, candidate]:
@@ -460,27 +468,67 @@ def assemble_resilient(payload, db, search):
         return (min(fps,payload.target_fps),)
     selected_rows, budget_plan = partial_budget_plan(budget_pool, payload.budget, preferred, partial_compatible,
         ranker=partial_rank if partial_profile and payload.workload=='gaming' and payload.selection_policy=='target_fps' else None,
-        ram_types={profile.ram_type for profile in profiles}, ram_capacity_gb=payload.ram_capacity_gb)
+        ram_types={profile.ram_type for profile in profiles}, ram_capacity_gb=payload.ram_capacity_gb,
+        require_missing_reserves=not city_only)
+    from app.services.offer_geography import delivery_reference_scope, offer_scope, filter_geography, geo_details
+    delivery_payload = request_payload().model_copy(update={'geo_mode': 'delivery'})
+    delivery_pool = {}
+    office_plan = None
+    office_references = {}
+    if city_only:
+        with delivery_reference_scope(request_payload()):
+            delivery_pool = inventory(request_payload(), db, set(), observed=True, for_reference=True)
+        selected_gpu = next((row for row in selected_rows if row.category == 'GPU'), None)
+        from app.services.assembly_policy import prefer_office_build
+        if payload.selected_gpu_id is None and (
+                prefer_office_build(payload) or selected_gpu is None or legacy_entry_gpu(selected_gpu.name)):
+            local_rows = [row for row in selected_rows if row.category != 'GPU']
+            local_categories = {row.category for row in local_rows}
+            mixed = [*local_rows, *(row for category, rows in delivery_pool.items()
+                                   if category not in local_categories for row in rows)]
+            has_apu = any(row.category == 'CPU' and row.hardware_id in hardware
+                          and office_apu(hardware[row.hardware_id]) for row in mixed)
+            if has_apu:
+                from app.services.planning_prices import inventory_scope
+                try:
+                    with delivery_reference_scope(request_payload()), inventory_scope(mixed):
+                        candidate = solve_profiles(delivery_payload, db, {row.id for row in mixed},
+                                                   observed=True, inventory_rows=mixed)
+                except HTTPException as error:
+                    if error.status_code != 400:
+                        raise
+                else:
+                    if candidate.get('integrated_graphics'):
+                        chosen_ids = {part.get('offer_id') for part in candidate['parts']}
+                        chosen = {row.category: row for row in mixed if row.id in chosen_ids}
+                        if set(chosen) == set(CATEGORIES) - {'GPU'}:
+                            office_plan = candidate
+                            selected_rows = [row for row in local_rows if row.id in chosen_ids]
+                            office_references = {category: row for category, row in chosen.items()
+                                                 if category not in local_categories}
+                            subtotal = sum(row.price_rub for row in selected_rows)
+                            budget_plan.update(known_parts_subtotal=subtotal,
+                                               budget_remaining=payload.budget - subtotal)
     found = []
     for row in selected_rows:
         quality = quality_check(row, payload.socket)[0] if row.category in ('storage', 'psu', 'cooler') else None
         found.append({**part(row, quality),**quote_evidence(row)})
-    gaps = [category for category in CATEGORIES if not any(item['type'] == category for item in found)]
+    planned_categories = [category for category in CATEGORIES if not office_plan or category != 'GPU']
+    gaps = [category for category in planned_categories if not any(item['type'] == category for item in found)]
     from app.services.partial_budget import planning_reserves
     from app.services.search_links import web_search_links
     reserves = planning_reserves(budget_pool, payload.budget,
         {profile.ram_type for profile in profiles}, payload.ram_capacity_gb)
-    allocations = {category: reserves[category] for category in gaps}
+    allocations = {category: office_references[category].price_rub if office_plan else reserves[category]
+                   for category in gaps}
     if allocations:
         total = sum(allocations.values())
         if total > budget_plan['budget_remaining']:
             allocations = {category: value * budget_plan['budget_remaining'] // total
                            for category, value in allocations.items()}
-    budget_plan['unallocated_budget'] = max(0, budget_plan['budget_remaining'] - sum(allocations.values()))
     budget_plan['category_budgets'] = allocations
     web_source = preferred or next(iter(active), 'avito')
     from app.services.assembly_diagnostics import missing_diagnostic
-    from app.services.offer_geography import offer_scope,filter_geography,geo_details
     raw_candidates={category:[] for category in CATEGORIES}
     with offer_scope(payload.model_copy(update={'geo_mode':'all','max_price':None})):
         raw_rows=observed_rows(db,active)
@@ -504,15 +552,67 @@ def assemble_resilient(payload, db, search):
                     board=next((r for r in selected_rows if r.category=='motherboard'),None)),
                 'web_links': web_search_links(web_source, queries[category][0]),
                 'links': [{'source': source, 'label': LABELS[source], 'url': search_url(source, queries[category][0])}
-                          for source in active]} for category in gaps or CATEGORIES]
+                          for source in active]} for category in (gaps if office_plan else gaps or CATEGORIES)]
+    if city_only:
+        from app.services.partial_budget import local_planning_reserve
+        reference_rows = list(selected_rows)
+        for gap in missing:
+            category = gap['type']
+            if office_plan:
+                row = office_references[category]
+                gap.update(query=row.name, blocking_reason='no_local_offers', observed_min_price=None,
+                           links=[], web_links=[], delivery_reference_price_rub=row.price_rub,
+                           delivery_cost_unknown=geo_details(row, delivery_payload)['delivery_cost_unknown'])
+                if category == 'CPU':
+                    gap['planning_advice'] = 'Встроенная графика подходит для учёбы и повседневной работы.'
+                continue
+            required_model = {'CPU': payload.selected_cpu_id, 'GPU': payload.selected_gpu_id}.get(category)
+            if any((required_model is None or row.hardware_id == required_model)
+                   and partial_compatible(selected_rows, row) for row in budget_pool[category]):
+                continue
+            gap.update(blocking_reason='no_local_offers', observed_min_price=None, links=[], web_links=[])
+            candidates = []
+            for row in delivery_pool[category]:
+                hw = hardware.get(row.hardware_id)
+                if category == 'CPU' and payload.selected_cpu_id is not None and row.hardware_id != payload.selected_cpu_id:
+                    continue
+                if category == 'GPU' and payload.selected_gpu_id is not None and row.hardware_id != payload.selected_gpu_id:
+                    continue
+                eligibility[row.id] = {index for index, profile in enumerate(profiles) if (
+                    hw is not None and hw.socket == profile.socket if category == 'CPU'
+                    else board_matches(row, profile) if category == 'motherboard'
+                    else any(memory_matches(kit, profile) for kit in memory_candidates([row])) if category == 'memory'
+                    else True)}
+                if partial_compatible(reference_rows, row):
+                    candidates.append(row)
+            if not candidates:
+                continue
+            allocation = allocations.get(category, 0)
+            affordable = [row for row in candidates if local_planning_reserve(row.price_rub, allocation) is not None]
+            if affordable and category in ('CPU', 'GPU'):
+                choice = max(affordable, key=lambda row: (hardware[row.hardware_id].raw_score, -row.price_rub))
+            else:
+                choice = min(affordable or candidates, key=lambda row: (row.price_rub, row.id))
+            reference_rows.append(choice)
+            gap.update(query=choice.name, delivery_reference_price_rub=choice.price_rub,
+                       delivery_cost_unknown='_costed_delivery' not in json.loads(choice.attributes)
+                       and geo_details(choice, payload.model_copy(update={'geo_mode': 'delivery'}))['delivery_cost_unknown'])
+            if affordable:
+                gap['planning_reserve_rub'] = allocations[category] = choice.price_rub
+
     for gap in missing:
-        raw=raw_candidates[gap['type']]
+        if gap.get('blocking_reason') == 'no_local_offers':
+            continue
+        raw = raw_candidates[gap['type']]
         if payload.geo_mode!='all' and raw and not filter_geography(raw,payload):
             gap['blocking_reason']='delivery_unknown' if payload.geo_mode=='delivery' else 'availability_unknown'
             gap['geography_filtered_count']=len(raw)
+    budget_plan['reserved_for_missing'] = sum(allocations.values())
+    budget_plan['unallocated_budget'] = max(0, budget_plan['budget_remaining'] - sum(allocations.values()))
     partial_report={**report(),'preferred_parts_count':sum(item['price_source']==LABELS.get(preferred) for item in found)}
     return {'scenario': 'build', 'status': 'partial', 'alternatives': [], 'parts': found,
-            'budget_plan': budget_plan,
+            'budget_plan': budget_plan, 'integrated_graphics': bool(office_plan),
+            'gaming_fallback': bool(office_plan and office_plan.get('gaming_fallback')),
             'found_parts_count': len(found), 'missing_parts': missing, 'search_report': partial_report,
             'message': 'Площадки не дали завершить проверку цен. Ниже сохранены найденные предложения; их текущие цены и наличие требуют проверки.',
             'reason': last_reason,

@@ -50,7 +50,7 @@ def desktop_gpu(name):
         r"переходник|видеоадаптер|видеокабел|адаптер.*(?:видео|монитор|hdmi|displayport))",
         name, re.I,
     )
-    return not accessory and not re.search(r"laptop|mobile|notebook|max-q|quadro|tesla|radeon\s+(?:ai\s+)?pro\b|rtx\s+(?:a\d|pro)|\b(?:GTX|RTX)\s*\d+M\b", name, re.I)
+    return not accessory and not re.search(r"laptop|mobile|notebook|max-q|quadro|tesla|firepro|instinct|radeon\s+(?:ai\s+)?pro\b|rtx\s+(?:a\d|pro)|\b(?:a100|a800|h100|h200|l40s?|t4)\b|\b(?:GTX|RTX)\s*\d+M\b", name, re.I)
 
 
 class Part(BaseModel):
@@ -296,7 +296,7 @@ def assemble(payload: BuildRequest, db):
         from app.services.workload_rules import detect_workloads
         detected = [rule.label for rule in detect_workloads(payload.task_description)]
         for variant in [result,*result.get('alternatives',[])]:
-            variant['workload'] = payload.workload
+            variant['workload'] = 'cpu_work' if variant.get('integrated_graphics') else payload.workload
             variant['task_requirements'] = {
                 'purpose': payload.purpose,
                 'description': payload.task_description,
@@ -383,7 +383,7 @@ def assemble(payload: BuildRequest, db):
                 variant.update(variant_key=f'alternative-{index}',
                                title=f'Альтернативная платформа {other_socket}'
                                if other_socket and other_socket != socket else 'Другой вариант сборки')
-        if payload.include_stretch and payload.auto_parts and payload.workload=='gaming' and payload.selection_policy=='target_fps' and (result.get('fps') or 0)<payload.target_fps:
+        if payload.include_stretch and not result.get('integrated_graphics') and payload.auto_parts and payload.workload=='gaming' and payload.selection_policy=='target_fps' and (result.get('fps') or 0)<payload.target_fps:
             from app.services.assembly_draft import draft_build
             cap=min(10000000,round(payload.budget*1.5))
             stretch=draft_build(payload.model_copy(update={'budget':cap}),db)

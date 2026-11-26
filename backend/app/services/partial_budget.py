@@ -2,6 +2,13 @@
 CATEGORIES = ('CPU', 'GPU', 'motherboard', 'memory', 'storage', 'psu', 'case', 'cooler')
 
 
+def local_planning_reserve(price, remaining_budget=None):
+    """A delivery price can guide planning without becoming a purchase quote."""
+    if price and price > 0 and (remaining_budget is None or price <= remaining_budget):
+        return price
+    return None
+
+
 def planning_reserves(pool, budget, ram_types=None, ram_capacity_gb=16):
     # These are budget allocations, not product quotes. RAM is the exception
     # to percentage-only estimates: its floor follows current kit pricing.
@@ -25,8 +32,10 @@ def planning_reserves(pool, budget, ram_types=None, ram_capacity_gb=16):
 
 
 def partial_budget_plan(pool, budget, preferred_source=None, compatible=None, ranker=None,
-                        ram_types=None, ram_capacity_gb=16):
+                        ram_types=None, ram_capacity_gb=16, require_missing_reserves=True):
     reserves = planning_reserves(pool, budget, ram_types, ram_capacity_gb)
+    if not require_missing_reserves:
+        reserves = dict.fromkeys(CATEGORIES, 0)
     # Beam search considers skipping an unaffordable category, instead of
     # displaying independent quotes whose combined price exceeds the budget.
     states = [([], 0, 0)]  # rows, quoted cost, reserve for skipped categories

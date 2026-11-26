@@ -280,12 +280,11 @@ class PlatformUpgradeTests(unittest.TestCase):
     def test_over_budget_platform_becomes_selectable_after_its_sale_is_entered(self):
         payload = {**self.payload, 'budget': 9000, 'sell_mode': 'budget_plus_sell'}
         before = post_calculate(CalculateRequest(**payload), self.db)
-        card = next(item for item in before.alternatives if item['kind'] == 'platform')
-        self.assertFalse(card['selection_allowed'])
+        self.assertFalse(any(item['kind'] == 'platform' for item in before.alternatives))
 
         payload['expected_platform_sale_price'] = 1000
         after = post_calculate(CalculateRequest(**payload), self.db)
-        card = next(item for item in after.alternatives if item['key'] == card['key'])
+        card = next(item for item in after.alternatives if item['kind'] == 'platform')
         self.assertTrue(card['selection_allowed'])
         self.assertEqual(card['resale_status'], 'manual')
         self.assertEqual(card['net_cost'], 9000)
@@ -357,13 +356,10 @@ class PlatformUpgradeTests(unittest.TestCase):
         self.assertNotEqual(result.upgrade_kind,'platform')
         self.assertFalse(any(card.get('kind')=='platform' for card in result.alternatives))
 
-    def test_no_affordable_platform_shows_full_cost_and_budget_shortfall(self):
+    def test_no_affordable_platform_is_excluded(self):
         result=post_calculate(CalculateRequest(**{**self.payload,'budget':8000}),self.db)
         self.assertIsNone(result.upgrade_id)
-        card=next(card for card in result.alternatives if card['kind']=='platform')
-        self.assertEqual(card['price'],10000)
-        self.assertEqual(card['budget_shortfall'],2000)
-        self.assertFalse(card['selection_allowed'])
+        self.assertFalse(any(card['kind'] == 'platform' for card in result.alternatives))
 
     def test_no_distant_budget_fallback(self):
         self.db.get(StoreOffer, 11).price_rub = 100000
@@ -445,13 +441,8 @@ class PlatformUpgradeTests(unittest.TestCase):
         result=post_calculate(CalculateRequest(**{**self.payload,'budget':8000,'sell_mode':'budget_plus_sell'}),self.db)
         self.assertEqual(result.resale_status,'unavailable')
         self.assertIn('пока неизвестна',result.resale_notice)
-        card=result.alternatives[0]
-        self.assertIsNone(card['resale_value'])
-        self.assertIsNone(card['net_cost'])
-        self.assertIsNone(card['budget_shortfall'])
-        self.assertEqual(card['cash_shortfall'],2000)
-        self.assertEqual(card['selection_block_reason'],'resale_price_unavailable')
-        self.assertFalse(card['selection_allowed'])
+        self.assertEqual(result.alternatives, [])
+        self.assertIsNone(result.upgrade_id)
 
     def test_fx_refresh_uses_short_exact_model_name(self):
         from unittest.mock import patch

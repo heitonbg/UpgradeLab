@@ -82,7 +82,38 @@ def post_calculate(payload: CalculateRequest, db: DBSession):
     if sync_internal(db):db.commit()
     with offer_scope(payload):
         result = _post_calculate(payload,db)
+        if payload.budget is None and not (payload.selected_upgrade_id or payload.selected_platform):
+            _apply_unlimited_ranking(result)
         from app.services.recommendation_details import explain
+        from app.services.partial_budget import local_planning_reserve
+        from app.services.offer_geography import delivery_reference_scope
+        from app.services.prices import price_map
+        local_gaps = [
+            variant for variant in result.alternatives
+            if variant.get('kind') != 'platform'
+            and not ((variant.get('upgrade_price') or variant.get('price_quote') or {}).get('is_purchase_quote'))
+            and (not (variant.get('avg_price') or variant.get('price')) or variant.get('price_is_reference')
+                 or (variant.get('upgrade_price') or {}).get('reference_only'))
+        ] if payload.geo_mode == 'local' and payload.city_id is not None else []
+        delivery_prices = {}
+        if local_gaps:
+            with delivery_reference_scope(payload):
+                delivery_prices = price_map(db, payload.price_sources, observed=True)
+        for variant in local_gaps:
+            variant['no_local_offers'] = True
+            quote = delivery_prices.get(variant.get('id'))
+            reference_price = quote.price_rub if quote and quote.offer_id else None
+            variant['delivery_reference_price_rub'] = reference_price
+            ceiling = None if payload.budget is None else payload.budget + (variant.get('resale_value') or 0)
+            variant['planning_reserve_rub'] = local_planning_reserve(
+                reference_price, ceiling)
+        if payload.budget is not None:
+            _enforce_upgrade_budget(payload, result)
+        result.local_search_empty = (
+            payload.geo_mode == 'local' and payload.city_id is not None
+            and result.target_reached is not True and not result.upgrade_name
+            and all(item.get('no_local_offers') for item in result.alternatives)
+        )
         for variant in result.alternatives:
             quote = variant.get('upgrade_price') or variant.get('price_quote') or {}
             parts = variant.get('parts') or [{'type':variant.get('component'), 'name':variant['name']}]
@@ -106,6 +137,103 @@ def post_calculate(payload: CalculateRequest, db: DBSession):
                         and (item.get('kind') != 'platform' or item.get('parts') == result.upgrade_parts)), None)
         result.recommendation_details = (matched or {}).get('recommendation_details')
         return result
+
+
+def _clear_upgrade_recommendation(result, current):
+    result.upgrade_name = result.upgrade_id = result.upgrade_kind = result.upgrade_component = None
+    result.upgrade_price = result.net_upgrade_cost = None
+    result.upgrade_parts = []
+    result.avg_price = 0
+    result.within_budget = False
+    result.upgraded_fps = None
+    result.upgraded_fps_outlook = None
+    result.target_reached = None
+    result.compatibility_notes = []
+    result.limiting_explanation = None
+    result.fps_result = {'current': current, 'after': None}
+    if result.fps_v4_evidence:
+        result.fps_v4_evidence.update(after=None, gain_fps=None, gpu_oriented_gain_fps=None, cpu_adequacy_change=None)
+    if result.fps_v3_evidence:
+        result.fps_v3_evidence['after'] = None
+
+
+def _enforce_upgrade_budget(payload, result):
+    def ceiling(kind, resale):
+        if kind == 'platform':
+            return payload.budget + (payload.expected_platform_sale_price or 0)
+        if payload.sell_mode == 'budget_plus_sell':
+            return payload.budget + (resale or 0)
+        return payload.budget
+
+    def fits(item):
+        quote = item.get('upgrade_price') or item.get('price_quote') or {}
+        kind = item.get('kind')
+        total = item.get('price') or quote.get('avg_price') or item.get('avg_price')
+        limit = ceiling(kind, item.get('resale_value'))
+        if item.get('no_local_offers'):
+            reference = item.get('delivery_reference_price_rub')
+            if reference and 0 < reference <= limit:
+                item['selection_allowed'] = False
+                return True
+            return False
+        if item.get('selection_allowed') is False and not item.get('price_is_reference'):
+            return False
+        return bool(total and 0 < total <= limit)
+
+    had_recommendation = result.upgrade_id is not None
+    result.alternatives = [item for item in result.alternatives if fits(item)]
+    if not any(item.get('kind') == 'platform' for item in result.alternatives):
+        result.platform_upgrade_note = None
+    if had_recommendation:
+        purchase_quote = (result.upgrade_price or {}).get('is_purchase_quote')
+        priced = result.upgrade_kind == 'platform' or purchase_quote
+        if priced and 0 < result.avg_price <= ceiling(result.upgrade_kind, result.current_component_price):
+            result.within_budget = True
+            return
+        if payload.selected_upgrade_id or payload.selected_platform:
+            raise HTTPException(400, 'Выбранный апгрейд не укладывается в бюджет по доступным ценам.')
+        _clear_upgrade_recommendation(result, (result.fps_result or {}).get('current') or {})
+    if result.target_reached is not True and not any(
+            item.get('selection_allowed') is not False for item in result.alternatives):
+        result.recommendation = 'Подходящий апгрейд с подтверждённой для расчёта ценой в пределах бюджета не найден.'
+
+
+def _apply_unlimited_ranking(result):
+    current = (result.fps_result or {}).get('current') or {}
+    if result.target_reached is True and not result.alternatives:
+        return
+    result.alternatives, choice = calculator.rank_unlimited_upgrades(
+        result.alternatives, current.get('average_fps'))
+    if choice is None:
+        _clear_upgrade_recommendation(result, current)
+        result.recommendation = ('Показаны ориентиры для сравнения; готовая рекомендация требует цены и заметного прироста FPS.'
+                                 if result.alternatives else 'Подходящая замена с заметным приростом FPS не найдена.')
+        return
+    comparison = choice['fps_result']
+    after = comparison['after']
+    platform = choice.get('kind') == 'platform'
+    result.upgrade_name = choice['name']
+    result.upgrade_id = choice['id']
+    result.is_maxed_out = False
+    result.upgrade_kind = 'platform' if platform else 'single'
+    result.upgrade_component = 'Смена платформы' if platform else choice.get('component')
+    result.upgrade_parts = choice.get('parts', [])
+    result.upgrade_price = choice.get('upgrade_price') or choice.get('price_quote')
+    result.avg_price = choice.get('price') or choice.get('avg_price') or (result.upgrade_price or {}).get('avg_price') or 0
+    result.net_upgrade_cost = choice.get('net_cost')
+    result.upgraded_fps = round(after['average_fps'])
+    result.upgraded_fps_outlook = choice.get('fps_outlook')
+    result.fps_result = comparison
+    result.target_reached = after['average_fps'] >= result.target_fps
+    result.compatibility_notes = choice.get('compatibility_notes') or [
+        'Перед покупкой проверьте совместимость с установленными комплектующими.']
+    result.recommendation = 'Рекомендован вариант с самым высоким прогнозом FPS среди найденных замен с ценой.'
+    result.limiting_explanation = None
+    if result.fps_v4_evidence:
+        result.fps_v4_evidence.update(after=after.get('technical_details'), gain_fps=comparison.get('gain_fps'),
+                                      gpu_oriented_gain_fps=comparison.get('gpu_oriented_gain_fps'), cpu_adequacy_change=None)
+    if result.fps_v3_evidence:
+        result.fps_v3_evidence['after'] = None
 
 
 @with_requirements
@@ -168,6 +296,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
 
     def single_replacement_error(candidate):
         nonlocal single_price_quotes
+        if candidate.type == 'GPU' and not desktop_gpu(candidate.name):
+            return 'Для игрового апгрейда требуется настольная видеокарта.'
         next_cpu = candidate if candidate.type == 'CPU' else cpu
         next_gpu = candidate if candidate.type == 'GPU' else gpu
         if installed_psu and psu_status(installed_psu, next_cpu, next_gpu)['status'] == 'incompatible':
@@ -280,7 +410,7 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             if reached:
                 primary = max(priced, key=lambda item: (item[1]['average_fps'], -item[2].price_rub, -item[0].id))
             else:
-                primary = max(priced or scored, key=lambda item: (
+                primary = max(priced or (scored if payload.budget is None else []), key=lambda item: (
                     item[1]['average_fps'], -(item[2].price_rub if item[2] else float('inf')),
                     -item[0].id), default=None)
             remaining = sorted(priced, key=lambda item: (
@@ -290,16 +420,19 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                              key=lambda item: (-item[1]['average_fps'], item[0].id))
             scored = list({item[0].id:item for item in
                            ([primary] if primary else []) + remaining + unknown}.values())
-            for h, predicted, quote in scored[:3]:
-                universal_options.append({"id": h.id, "name": h.name, "type": h.type,
+            if payload.budget is None:
+                scored.sort(key=lambda item: (-item[1]['average_fps'], item[0].id))
+            for h, predicted, quote in scored[:8 if payload.budget is None else 3]:
+                universal_options.append({"id": h.id, "name": h.name, "type": h.type, "kind": "single",
                     "fps": round(predicted["average_fps"]),
                     "gain_fps": round(predicted["average_fps"] - current_adaptive["average_fps"], 2),
                     "avg_price": quote.price_rub if quote else None,
                     "within_budget": bool(quote and (payload.budget is None or quote.price_rub <= payload.budget)),
                     "upgrade_price": public_price(quote), "component": h.type, "fps_result": {"current": current_adaptive, "after": predicted,
                         **compare_adaptive_results(current_adaptive, predicted)}})
-            if scored:
-                candidate, after_adaptive, selected_quote = scored[0]
+            chosen_single = (scored[0] if scored else None) if payload.budget is None else primary
+            if chosen_single:
+                candidate, after_adaptive, selected_quote = chosen_single
                 after_evidence = after_adaptive["technical_details"]
         if candidate is None and current_adaptive.get("average_fps") is None:
             technical_gpus = [
@@ -336,7 +469,7 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                 option["fps_result"] = {"current": current_adaptive, "after": option["prediction"],
                     **compare_adaptive_results(current_adaptive, option["prediction"])}
             universal_options.extend(platforms)
-            if platforms and len(universal_options) > 3:
+            if payload.budget is not None and platforms and len(universal_options) > 3:
                 universal_options = universal_options[:2] + [platforms[0]]
             if payload.selected_platform:
                 chosen_platform = next((item for item in platforms if item["selection_allowed"]), None)
@@ -749,7 +882,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         if chosen_platform and not any(item['key'] == chosen_platform['key'] for item in alternatives):
             alternatives.insert(0, chosen_platform)
     platform_update = next((item for item in alternatives if item.get('platform_only')), None)
-    alternatives = alternatives[:3]
+    if payload.budget is not None or payload.selected_upgrade_id or payload.selected_platform:
+        alternatives = alternatives[:3]
     if (manual_platform_fallback is not None
             and not any(item.get('key') == manual_platform_fallback.get('key') for item in alternatives)):
         alternatives[-1] = manual_platform_fallback

@@ -16,6 +16,13 @@ def offer_scope(payload):
 
 def query_scope():return _scope.get()
 
+
+@contextmanager
+def delivery_reference_scope(payload):
+    """Use the same destination and filters as the normal delivery search."""
+    with offer_scope(payload.model_copy(update={'geo_mode': 'delivery'})):
+        yield
+
 def evidence(row):
     try:return GeoEvidence.model_validate(json.loads(row.attributes).get('geography',{}))
     except (ValueError,TypeError):return GeoEvidence()

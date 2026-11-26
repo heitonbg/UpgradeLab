@@ -20,6 +20,7 @@ export function BuildChoices({ choices:rawChoices, targetFps, onSelect, stretchC
         </div>
         {choice.recommendation_details&&<RecommendationDetails evidence={choice.recommendation_details} hideBudget showExpert={false}/>}
         {choice.game_forecasts?.length>1&&<ul className="build-game-forecasts">{choice.game_forecasts.map(item=><li key={item.game}>{item.game} · {item.fps==null?'Нет оценки':`${item.kind==='measured_system_fps'?'':'≈'}${Math.round(item.fps)} FPS`}</li>)}</ul>}
+        {choice.integrated_graphics && <p className="field-hint">{choice.gaming_fallback && 'В этом бюджете предлагаем ПК для базовых задач. '}Этот ПК подойдёт для учёбы, браузера, документов и программирования.</p>}
         <div className="choice-main-parts">{choice.parts.filter(part => ['CPU','GPU','memory','storage'].includes(part.type)).map(part => <div key={part.type}><small>{part.type==='memory'?'RAM':part.type==='storage'?'SSD':labels[part.type]}</small><strong>{part.name}</strong></div>)}</div>
         <Button type="button" variant="secondary" onClick={() => onSelect(choice)}>Посмотреть состав</Button>
       </article>)}

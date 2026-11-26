@@ -20,9 +20,42 @@ from app.core.config import settings
 
 
 class UpgradeRecommendationsTests(unittest.TestCase):
+    def test_unlimited_upgrade_uses_displayed_fps_and_ignores_weak_or_unpriced_recommendations(self):
+        from app.schemas.calculate import CalculateResponse
+
+        def option(ident, name, fps, price=None, **fields):
+            return {'id': ident, 'name': name, 'kind': 'single', 'component': 'GPU',
+                    'price_quote': {'avg_price': price, 'is_purchase_quote': price is not None},
+                    'fps_result': {'current': {'average_fps': 60}, 'after': {'average_fps': fps}},
+                    **fields}
+
+        cheap = option(10, 'GeForce RTX 4060', 70, 20000)
+        fastest = option(11, 'GeForce RTX 5080', 120, 100000)
+        options = [
+            cheap,
+            option(12, 'GeForce GTX 750', 160, 9000),
+            option(13, 'Переход на AM5', 62, 40000, platform_only=True),
+            option(14, 'GeForce RTX 5090', 150),
+            option(15, 'GeForce RTX 4070', 61, 25000),
+            fastest,
+        ]
+        provisional = CalculateResponse(avg_price=20000, upgrade_id=10, upgrade_name=cheap['name'],
+            current_fps=60, upgraded_fps=70, recommendation='Прежний подбор',
+            fps_result={'current': {'average_fps': 60}, 'after': {'average_fps': 70}},
+            alternatives=options)
+        with patch('app.api.calculate._post_calculate', return_value=provisional):
+            result = post_calculate(self.payload.model_copy(update={'budget': None}), self.db)
+        self.assertEqual(result.upgrade_id, 11)
+        self.assertEqual(result.avg_price, 100000)
+        self.assertEqual(result.upgraded_fps, 120)
+        self.assertEqual([item['id'] for item in result.alternatives], [11, 14])
+
     def test_video_adapters_are_not_accepted_as_gpu_upgrades(self):
         self.assertFalse(desktop_gpu('Insignia USB3.0 to dual HDMI Adapter'))
         self.assertFalse(desktop_gpu('USB DisplayPort video adapter'))
+        self.assertFalse(desktop_gpu('Radeon AI PRO R9700S'))
+        self.assertFalse(desktop_gpu('NVIDIA H100 PCIe'))
+        self.assertFalse(desktop_gpu('AMD Instinct MI300X'))
         self.assertTrue(desktop_gpu('GeForce RTX 5090 D'))
         # A product title may mention HDMI ports and remain a real graphics card.
         self.assertTrue(desktop_gpu('GeForce RTX 5060 8GB 2x HDMI'))
@@ -142,14 +175,14 @@ class UpgradeRecommendationsTests(unittest.TestCase):
         with self.assertRaises(HTTPException):
             post_calculate(self.payload.model_copy(update={'selected_upgrade_id': 999}), self.db)
 
-    def test_missing_prices_show_options_without_claiming_they_fit_budget(self):
+    def test_missing_prices_do_not_produce_budgeted_recommendations(self):
         self.db.query(HardwarePrice).delete()
         self.db.commit()
         result = post_calculate(self.payload, self.db)
-        self.assertTrue(result.alternatives)
+        self.assertEqual(result.alternatives, [])
+        self.assertIsNone(result.upgrade_id)
         self.assertFalse(result.within_budget)
-        self.assertIn('соответствие бюджету не подтверждено', result.recommendation)
-        self.assertTrue(all(card['price'] is None for card in result.alternatives))
+        self.assertIn('в пределах бюджета не найден', result.recommendation)
 
     def test_target_already_met_needs_no_upgrade(self):
         result = post_calculate(self.payload.model_copy(update={'target_fps': 60}), self.db)
@@ -267,11 +300,36 @@ class UpgradeRecommendationsTests(unittest.TestCase):
         zero=post_calculate(enabled.model_copy(update={'expected_sale_price':0}),self.db)
         self.assertEqual(zero.total_budget,12000)
 
-    def test_price_above_combined_budget_is_visible_and_not_selectable(self):
+    def test_price_above_combined_budget_is_excluded(self):
         result=post_calculate(self.payload.model_copy(update={'budget':10000,'sell_mode':'budget_plus_sell','expected_sale_price':1000}),self.db)
-        extra=next(card for card in result.alternatives if card['budget_shortfall']>0)
-        self.assertFalse(extra['selection_allowed'])
-        self.assertEqual(extra['budget_shortfall'],extra['price']-11000)
+        self.assertTrue(result.alternatives)
+        self.assertTrue(all(0 < card['price'] <= 11000 for card in result.alternatives))
+
+    def test_30000_budget_never_recommends_5090_with_missing_or_expensive_quote(self):
+        from types import SimpleNamespace
+
+        self.db.add(Hardware(id=20, type='GPU', name='GeForce RTX 5090',
+                             raw_score=40000, normalized_score=95, vram=32))
+        self.db.commit()
+        payload = self.payload.model_copy(update={'game': 'Game outside legacy profiles',
+                                                 'budget': 30000, 'target_fps': 120})
+
+        def predict(cpu, gpu, game, settings, **kwargs):
+            return {'average_fps': 150 if gpu.id == 20 else 60, 'limiting_component': 'GPU',
+                    'technical_details': {}, 'result_type': 'estimated_system_fps'}
+
+        expensive = SimpleNamespace(price_rub=250000, source='regard', market='retail_ru',
+                                    source_url='https://www.regard.ru/product/1/fixture',
+                                    observed_at=self.now)
+        with patch('app.services.adaptive_fps.predict_adaptive_fps', side_effect=predict):
+            for prices in ({}, {20: expensive}):
+                with self.subTest(prices=bool(prices)), patch(
+                        'app.api.calculate.upgrade_price_map', return_value=prices):
+                    result = post_calculate(payload, self.db)
+                    self.assertIsNone(result.upgrade_id)
+                    self.assertIsNone(result.upgraded_fps)
+                    self.assertEqual(result.alternatives, [])
+                    self.assertIn('в пределах бюджета', result.recommendation)
 
     def test_upgrade_queries_cover_cpu_gpu_and_replacements_before_browser_fallback(self):
         from sqlalchemy import select
@@ -408,12 +466,12 @@ class UpgradeRecommendationsTests(unittest.TestCase):
                 search,['avito','regard','kns'],GameName.CS2,CalcMode.MODE_1080P_LOW)
         self.assertEqual(len([request for request in calls if request.method!='http']),1)
 
-    def test_unknown_x3d_price_is_visible_alongside_a_priced_non_x3d(self):
+    def test_unknown_x3d_price_is_excluded_from_budgeted_options(self):
         self.db.query(HardwarePrice).filter(HardwarePrice.hardware_id.in_([3,6])).delete()
         self.db.commit()
         result=post_calculate(self.payload,self.db)
         self.assertEqual(result.upgrade_id,4)
-        self.assertTrue(any('X3D' in item['name'] and item['price'] is None for item in result.alternatives))
+        self.assertFalse(any('X3D' in item['name'] and item['price'] is None for item in result.alternatives))
 
     def test_search_summary_does_not_claim_cached_avito_price_was_updated(self):
         from types import SimpleNamespace

@@ -7,6 +7,14 @@ INTEL_TURBO_POWER = {'13700': 253, '14700': 253, '14900': 253, '14600': 181}
 PSU_CAPACITIES = (450, 550, 650, 750, 850, 1000, 1200, 1500)
 
 
+OFFICE_FIRST_BUDGET_RUB = 50_000
+
+
+def prefer_office_build(payload):
+    return (payload.workload == 'gaming' and payload.budget is not None
+            and payload.budget <= OFFICE_FIRST_BUDGET_RUB and payload.selected_gpu_id is None)
+
+
 def _reference_gpu_power(gpu):
     name = gpu.name.upper()
     if re.search(r'\b(?:LAPTOP|MOBILE|MAX-Q)\b', name):

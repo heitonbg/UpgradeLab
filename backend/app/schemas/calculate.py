@@ -118,6 +118,7 @@ class CalculateResponse(BaseModel):
     fps_result: dict | None = None
     compatibility_notes: list[str] = Field(default_factory=list)
     alternatives: list[dict] = Field(default_factory=list)
+    local_search_empty: bool = False
     limiting_explanation: str | None = None
     price_search_status: list[dict] = Field(default_factory=list)
     price_search_summary: list[dict] = Field(default_factory=list)

@@ -17,6 +17,8 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
   const searchProgress = 'Проверяем доступные варианты под выбранные задачи.'
   const [error, setError] = useState(null)
   const [choicesOpen, setChoicesOpen] = useState(false)
+  const [resaleMode, setResaleMode] = useState('component')
+  const [revealUpgradeParts, setRevealUpgradeParts] = useState(false)
   useRequirementsRefresh(result?.game, result?.fps_result?.current?.requirements_enrichment?.version, loading, async()=>{
     if (!result?.config) return
     const config=result.config
@@ -26,18 +28,16 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
 
   const editResale = (platform = false) => {
     setChoicesOpen(false)
+    setResaleMode(platform ? 'platform' : 'component')
     setTimeout(() => {
       const input = document.getElementById(platform === true ? 'platform-sale-input' : 'resale-price-input')
-      const details = input?.closest('details')
-      if (details) details.open = true
-      const otherActions = input?.closest('.upgrade-more-actions')
-      if (otherActions) otherActions.open = true
       input?.focus()
     }, 50)
   }
 
   const handleCalculate = async ({ geo, cpuId, gpuId, currentPsuOfferId, currentCoolerOfferId, currentMemoryOfferId, currentMotherboardOfferId, currentCaseOfferId, ramId, ramManual, game, mode, budget, aiMode, sellMode, targetFps, priceSources, manualCpu, manualGpu, expectedSalePrice, installedModels, gaming = true, workPurpose, taskDescription }) => {
     setLoading(true)
+    setRevealUpgradeParts(false)
     setWorkResult(null)
     setError(null)
     try {
@@ -151,6 +151,7 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
       setResult(previous => ({ ...previous, ...data, config,
         price_search_status: previous.price_search_status,
         price_search_summary: previous.price_search_summary }))
+      setRevealUpgradeParts(true)
     } catch (e) { setError(e.message ?? 'Вариант больше недоступен. Повторите расчёт.') }
     finally { setLoading(false) }
   }
@@ -219,6 +220,10 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
             onCompare={result.alternatives?.length ? () => setChoicesOpen(true) : null}
             onResolveResale={editResale}
             onSetResalePrice={includeResalePrice}
+            saleMode={resaleMode}
+            onSaleModeChange={setResaleMode}
+            revealParts={revealUpgradeParts}
+            onPartsRevealed={() => setRevealUpgradeParts(false)}
           />
           <BottleneckLesson result={result}/>
           <UpgradeChoices open={choicesOpen} choices={result.alternatives || []} targetFps={result.target_fps} currentFps={result.current_fps} onSelect={selectChoice} onClose={() => setChoicesOpen(false)} resaleNotice={result.resale_notice} onResolveResale={editResale}/>

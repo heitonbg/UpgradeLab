@@ -49,6 +49,51 @@ class AdaptiveBuildTests(unittest.TestCase):
         with patch('app.services.builds.search_offers',return_value={}),patch.object(settings,'offers_browser_enabled',False):
             return assemble(BuildRequest(**{**self.payload,**changes}),self.db)
 
+    def test_office_apu_includes_8600g_and_pro_but_excludes_mobile_and_f(self):
+        from app.services.automatic_builds import office_apu
+
+        for name in ('AMD Ryzen 5 8600G', 'AMD Ryzen 5 PRO 8600GE', 'AMD Ryzen 5 PRO-8600G'):
+            with self.subTest(name=name):
+                self.assertTrue(office_apu(Obj(name=name, socket='AM5')))
+        self.assertFalse(office_apu(Obj(name='AMD Ryzen 5 8400F', socket='AM5')))
+        self.assertFalse(office_apu(Obj(name='AMD Ryzen 5 8600G', socket='FP7')))
+
+    def test_gaming_request_at_50000_prefers_office_even_with_an_affordable_gpu(self):
+        self.db.add(Hardware(id=4, type='CPU', name='AMD Ryzen 5 5600G',
+                             socket='AM4', raw_score=19000, normalized_score=48))
+        self.add('CPU', 'AMD Ryzen 5 5600G', 6500, 4)
+        self.db.commit()
+
+        budget_build = self.build(budget=50000)
+        self.assertTrue(budget_build['integrated_graphics'])
+        self.assertEqual(budget_build['workload'], 'cpu_work')
+        self.assertIsNone(budget_build['fps'])
+        self.assertFalse(any(part['type'] == 'GPU' for part in budget_build['parts']))
+
+        above_threshold = self.build(budget=50001)
+        self.assertFalse(above_threshold.get('integrated_graphics'))
+        self.assertTrue(any(part['type'] == 'GPU' for part in above_threshold['parts']))
+
+    def test_budget_build_uses_an_apu_without_buying_a_placeholder_gpu(self):
+        self.db.execute(delete(StoreOffer).where(StoreOffer.category == 'GPU'))
+        self.db.add(Hardware(id=4, type='CPU', name='AMD Ryzen 5 5600G', socket='AM4',
+                             raw_score=19000, normalized_score=48))
+        offer = self.add('CPU', 'AMD Ryzen 5 5600G', 6500, 4)
+        offer.url = 'https://www.avito.ru/moskva/tovary_dlya_kompyutera/apu_fixture'
+        self.db.commit()
+
+        result = self.build(budget=40000)
+
+        self.assertTrue(result['integrated_graphics'])
+        self.assertEqual(result['workload'], 'cpu_work')
+        self.assertTrue(result['gaming_fallback'])
+        self.assertEqual(len(result['parts']), 7)
+        self.assertFalse(any(part['type'] == 'GPU' for part in result['parts']))
+        self.assertIsNone(result['fps'])
+        self.assertLessEqual(result['total_price'], 40000)
+        graphics = self.build(budget=40000, workload='cpu_work', task_description='DaVinci Resolve')
+        self.assertFalse(graphics.get('integrated_graphics'))
+
     def test_unprofiled_game_build_keeps_gpu_reference_separate_from_system_fps(self):
         result = self.build(game='Catalog game without a workload profile')
         self.assertEqual(result['scenario'], 'build')

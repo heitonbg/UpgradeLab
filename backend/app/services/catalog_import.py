@@ -136,7 +136,7 @@ def normalize(raw,schema,hardware):
         identity='url:'+digest(url)
     stamp=values.get('source_updated_at') or None
     if stamp:
-        if schema.date_format:
+        if schema.date_format and schema.input_adapter not in NATIVE_PARTNER_ADAPTERS:
             try:stamp=datetime.strptime(stamp,schema.date_format)
             except ValueError:raise CatalogError('invalid_source_date') from None
         stamp=as_utc(stamp)

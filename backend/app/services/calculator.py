@@ -9,6 +9,51 @@ def meaningful_upgrade(current_fps, after_fps):
     return after_fps-current_fps >= max(5, current_fps*.05)
 
 
+def rank_unlimited_upgrades(options, current_fps):
+    """Use the FPS shown to the user. Keep one unpriced option at most."""
+    from app.services.automatic_builds import legacy_entry_gpu
+
+    options = [item for item in options if not item.get('platform_only')
+               and not (item.get('component') == 'GPU' and legacy_entry_gpu(item['name']))
+               and not any(part.get('type') == 'GPU' and legacy_entry_gpu(part.get('name', ''))
+                           for part in item.get('parts', []))]
+    if current_fps is None:
+        return [item for item in options if item.get('technical_only')][:3], None
+
+    def forecast(item):
+        return ((item.get('fps_result') or {}).get('after') or {}).get('average_fps')
+
+    def price(item):
+        quote = item.get('upgrade_price') or item.get('price_quote') or {}
+        if item.get('kind') == 'platform':
+            return item.get('price') if item.get('selection_allowed') else None
+        return quote.get('avg_price') if quote.get('is_purchase_quote') else None
+
+    candidates = [item for item in options if forecast(item) is not None
+                  and meaningful_upgrade(current_fps, forecast(item))]
+    priced = sorted((item for item in candidates if price(item)),
+                    key=lambda item: (-forecast(item), price(item), item['id']))
+    unknown = sorted((item for item in candidates if not price(item)),
+                     key=lambda item: (-forecast(item), item['id']))
+    if unknown:
+        unknown[0]['price_unconfirmed'] = True
+    if not priced:
+        return unknown[:1], None
+    best = priced[0]
+    shown = [best]
+    # Avoid padding the list with near duplicates or much slower replacements.
+    for item in priced[1:]:
+        fps = forecast(item)
+        if (fps - current_fps >= (forecast(best) - current_fps) / 2
+                and all(abs(fps - forecast(other)) >= max(5, fps * .05) for other in shown)):
+            shown.append(item)
+        if len(shown) == 3:
+            break
+    if unknown and meaningful_upgrade(forecast(best), forecast(unknown[0])):
+        shown = [*shown[:2], unknown[0]]
+    return shown, best
+
+
 @dataclass(frozen=True)
 class CalculateResult:
     bottleneck: Bottleneck
@@ -211,6 +256,9 @@ def calculate(
     eligible = [*affordable, *unknown]
 
     def choose(items):
+        if not has_budget_limit:
+            return max(items, key=lambda item: (fps_for(item), -(item.get('avg_price') or float('inf')),
+                                                item['raw_score']))
         reached = [item for item in items if fps_for(item) >= target_fps and has_purchase_price(item)]
         if reached:
             return min(reached, key=lambda item: (item['avg_price'], -fps_for(item), item['raw_score']))
@@ -302,7 +350,7 @@ def calculate(
             'budget_shortfall': shortfall,
             'selection_allowed': not reference_only and not bool(shortfall),
         })
-        if len(alternatives) == 3:
+        if len(alternatives) == (3 if has_budget_limit else 8):
             break
 
     upgraded_fps = fps_for(chosen) if chosen else current_fps

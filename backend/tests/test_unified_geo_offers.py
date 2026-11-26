@@ -203,12 +203,47 @@ class UnifiedGeoTests(unittest.TestCase):
   self.assertEqual(search_offers(self.db,SearchOffers(query='RTX 5060',category='GPU',sources=['regard']))['offers'],[])
   row=self.db.scalar(select(StoreOffer).where(StoreOffer.category=='GPU'))
   self.assertFalse(current_result(self.db,{'offer_id':row.id}))
- def import_fixture(self):
-  config=schema();config['geography']=geography();config['technical']=technical()
-  f=self.root/'fixture.csv';f.write_bytes(csv_bytes(rows(NOW.isoformat())))
+ def import_fixture(self, city=KEM, products=None):
+  config=schema();config['geography']=geography(city);config['technical']=technical()
+  f=self.root/'fixture.csv';f.write_bytes(csv_bytes(rows(NOW.isoformat()) if products is None else products))
   s=self.root/'schema.json';s.write_text(json.dumps(config),encoding='utf-8')
   permission=rights();permission['confirmed_at']=NOW.isoformat()
   apply_import(self.engine,f,s,prepare_import(self.engine,f,s),permission,fixture=True)
+ def test_50000_local_plan_reallocates_gtx_750_budget_to_apu_and_dual_channel_ram(self):
+  self.db.add(Hardware(id=6, type='GPU', name='GeForce GTX 750', raw_score=3200, normalized_score=10, vram=2))
+  self.db.add(Hardware(id=7, type='CPU', name='AMD Ryzen 3 3200G', socket='AM4', raw_score=7100, normalized_score=15))
+  self.db.commit()
+  products = rows(NOW.isoformat())
+  products[0][1:4] = ['AMD Ryzen 5 5600G', 'CPU', '11200']
+  products[1][1:4] = ['GeForce GTX 750 2GB', 'GPU', '8680']
+  products[3][1:4] = ['DDR4 2666MHz 2x8GB KIT', 'memory', '13000']
+  for sku, title, category, price in (
+      ('9', 'AMD Ryzen 3 3200G', 'CPU', '4940'),
+      ('10', 'DDR4 3200MHz 2x8GB KIT', 'memory', '14000'),
+  ):
+   products.append([sku, title, category, price, 'RUB', 'yes', NOW.isoformat(),
+                    f'https://www.regard.ru/product/9900000{sku}/fixture-not-a-real-offer'])
+  self.import_fixture(MOS, products)
+  request = BuildRequest(scenario='build', auto_parts=True, budget=50000, game='Red Dead Redemption 2',
+      mode='1080p_high', socket='AM4', ram_type='DDR4', ram_capacity_gb=16,
+      price_sources=['regard'], city_id=KEM, geo_mode='local',
+      allow_store_fallback=False, allow_platform_change=False, catalog_only=True)
+  with fixture_catalog():
+   result = assemble(request, self.db)
+   editing = assemble(request.model_copy(update={'task_description': 'DaVinci Resolve'}), self.db)
+  self.assertEqual(result['status'], 'partial')
+  self.assertTrue(result['integrated_graphics'])
+  self.assertTrue(result['gaming_fallback'])
+  self.assertEqual(result['parts'], [])
+  gaps = {part['type']: part for part in result['missing_parts']}
+  self.assertEqual(len(gaps), 7)
+  self.assertNotIn('GPU', gaps)
+  self.assertIn('5600G', gaps['CPU']['query'])
+  self.assertIn('3200MHz 2x8GB', gaps['memory']['query'])
+  self.assertLessEqual(result['budget_plan']['reserved_for_missing'], 50000)
+  self.assertFalse(editing.get('integrated_graphics'))
+  self.socket.assert_not_called()
+
  def test_mixed_eight_part_build_is_draft_and_within_80000(self):
   self.import_fixture();self.listing()
   request=BuildRequest(scenario='build',auto_parts=True,budget=80000,game='Red Dead Redemption 2',mode='1080p_high',socket='AM4',ram_type='DDR4',ram_capacity_gb=16,price_sources=['upgradelab','regard'],city_id=KEM,geo_mode='local',allow_store_fallback=False,allow_platform_change=False)
@@ -216,6 +251,35 @@ class UnifiedGeoTests(unittest.TestCase):
   self.assertEqual(len(r['parts']),8);self.assertLessEqual(r['total_price'],80000);self.assertEqual(r['status'],'draft');self.assertFalse(r['purchase_ready'])
   self.assertIn('seller_declared',[p['price_origin'] for p in r['parts']]);self.assertEqual(sum(p['price'] for p in r['parts']),r['total_price'])
   self.socket.assert_not_called()
+ def test_local_build_keeps_local_parts_and_uses_only_delivery_prices_as_references(self):
+  self.listing()
+  cpu = self.db.get(Hardware, 1)
+  self.listing(MOS, price='4000', title=cpu.name, hardware_id=cpu.id, category='CPU')
+  delivered = self.listing(MOS, price='6000', title=cpu.name, hardware_id=cpu.id, category='CPU')
+  self.db.add(ListingDelivery(listing_id=delivered.id, evidence=json.dumps({
+      'city_ids':[KEM], 'cost_rub':750, 'checked_at':NOW.isoformat(),
+      'kind':'seller_declared', 'basis':'Fixture seller delivery statement'})))
+  self.db.commit()
+  request = BuildRequest(scenario='build', auto_parts=True, budget=90000,
+      game='Red Dead Redemption 2', mode='1080p_high', socket='AM4', ram_type='DDR4',
+      ram_capacity_gb=16, price_sources=['upgradelab'], city_id=KEM, geo_mode='local',
+      allow_store_fallback=False, allow_platform_change=False, catalog_only=True)
+  result = assemble(request, self.db)
+  self.assertEqual(result['status'], 'partial')
+  self.assertEqual({part['type'] for part in result['parts']}, {'GPU'})
+  cpu_gap = next(gap for gap in result['missing_parts'] if gap['type'] == 'CPU')
+  self.assertEqual(cpu_gap['query'], cpu.name)
+  self.assertEqual(cpu_gap['blocking_reason'], 'no_local_offers')
+  self.assertEqual(cpu_gap['delivery_reference_price_rub'], 6750)
+  self.assertEqual(cpu_gap['planning_reserve_rub'], 6750)
+  self.assertEqual(cpu_gap['links'], [])
+  cheaper = assemble(request.model_copy(update={'budget': 20000}), self.db)
+  self.assertEqual({part['type'] for part in cheaper['parts']}, {'GPU'})
+  self.assertLessEqual(cheaper['budget_plan']['reserved_for_missing'], 2000)
+  self.assertEqual(next(gap for gap in cheaper['missing_parts'] if gap['type'] == 'CPU')
+                   ['delivery_reference_price_rub'], 6750)
+  self.socket.assert_not_called()
+
  def test_m2_unknown_incompatible_and_confirmed_are_distinct(self):
   board=SimpleNamespace(name='Maxsun B450M',attributes='{}');drive=SimpleNamespace(name='Netac NV3000-Q 512GB',category='storage',condition='new',source='regard',url='fixture://ssd',attributes='{}')
   self.assertEqual(storage_status(board,drive)['status'],'unknown')

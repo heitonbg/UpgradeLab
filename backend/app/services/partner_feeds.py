@@ -12,6 +12,7 @@ from urllib.parse import quote
 from zipfile import BadZipFile, ZipFile
 from xml.etree import ElementTree as ET
 
+from app.core.price_time import as_utc
 from app.services.catalog_files import CatalogError, checked, lname, xml
 
 MAX_UPLOAD_ROWS = 150_000
@@ -173,6 +174,31 @@ def _date_stamp(text, *, seconds):
     return local.isoformat()
 
 
+def _e2e4_stamp(metadata, archive):
+    fallback = _date_stamp(metadata, seconds=True)
+    try:
+        info = archive.getinfo('docProps/core.xml')
+    except KeyError:
+        return fallback
+    if info.file_size > 16 * 1024:
+        return fallback
+    core = xml(archive.read(info))
+    value = core.findtext('{http://purl.org/dc/terms/}created', '').strip()
+    # The exporter writes the same instant in local time in A1 and in UTC
+    # in the workbook metadata. Require an explicit UTC offset and agreement
+    # to the second at a plausible Russian timezone before using that metadata.
+    if not value.endswith(('Z', '+00:00')):
+        return fallback
+    created = as_utc(value)
+    if created is None:
+        return fallback
+    wall_time = datetime.fromisoformat(fallback).replace(tzinfo=None)
+    offset = wall_time - created.replace(tzinfo=None)
+    if timedelta(hours=2) <= offset <= timedelta(hours=12) and not offset % timedelta(hours=1):
+        return created.isoformat()
+    return fallback
+
+
 def read_e2e4_xlsx(data):
     try:
         archive, names, target, _ = _safe_xlsx(data)
@@ -210,7 +236,7 @@ def read_e2e4_xlsx(data):
                 raise
             if row_number == 1:
                 metadata = values.get('A', '')
-                stamp = _date_stamp(metadata, seconds=True)
+                stamp = _e2e4_stamp(metadata, archive)
                 hosts = re.findall(r'https?://([^/\s"<>]+)', metadata, re.I)
                 if hosts:
                     host = hosts[0].casefold().rstrip('.')

@@ -214,6 +214,26 @@ small{font-size:max(12px,.85em)}
 .upgrade-package > summary {cursor:pointer;color:var(--accent-text);font-weight:600}
 .upgrade-package .upgrade-package-parts {margin:8px 0}
 
+.upgrade-shopping-list {scroll-margin-top:24px;padding:16px;border:1px solid var(--border);border-radius:10px}
+.upgrade-shopping-list h3,.upgrade-resale-panel h3 {margin:0 0 8px}
+.upgrade-package-parts.result-package-parts {list-style:none;padding:0;display:grid;gap:8px}
+.upgrade-package-parts.result-package-parts li {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;min-width:0}
+.upgrade-package-parts.result-package-parts li>span {min-width:0;overflow-wrap:anywhere}
+.upgrade-package-parts.result-package-parts li small {display:block;color:var(--text-muted);margin-top:4px}
+.upgrade-package-parts.result-package-parts li button {min-width:120px;white-space:nowrap}
+.upgrade-resale-panel {display:grid;gap:10px;padding:16px;border:1px solid var(--border);border-radius:10px}
+.upgrade-resale-panel>p {margin:0}
+.upgrade-resale-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.upgrade-resale-modes button {min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-primary);cursor:pointer}
+.upgrade-resale-modes button.selected,.upgrade-resale-modes button[aria-pressed="true"] {border-color:var(--accent);background:var(--surface-hover);color:var(--text-primary)}
+.upgrade-resale-modes button:disabled {opacity:.55;cursor:not-allowed}
+.upgrade-resale-panel .resale-price-form {padding:12px 0 0;border:0;border-top:1px solid var(--border);border-radius:0}
+@media(max-width:600px) {
+ .upgrade-package-parts.result-package-parts li {grid-template-columns:minmax(0,1fr);align-items:stretch}
+ .upgrade-package-parts.result-package-parts li button {width:100%}
+ .upgrade-resale-modes {grid-template-columns:minmax(0,1fr)}
+}
+
 .account-grid {align-items:start;gap:14px;margin-block:12px}
 .account-list > :is(h2,summary) {margin:0;font-weight:650;font-size:16px}
 .account-list > summary,.account-shares > summary {cursor:pointer}

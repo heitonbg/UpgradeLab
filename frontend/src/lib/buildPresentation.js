@@ -23,6 +23,7 @@ export function compatibilityLabel(choice) {
  return 'Совместимость требует проверки'
 }
 export function buildMetric(choice) {
+ if(choice.integrated_graphics)return {kind:'office',label:'Назначение',value:'Учёба и работа',note:'Для браузера, документов, видеосвязи и программирования.'}
  if(choice.workload==='cpu_work')return {kind:'cpu',label:choice.selection_basis==='gpu_work_mark'?'G3D Mark':'CPU Mark',value:Number.isFinite(choice.selection_score)?choice.selection_score.toLocaleString('ru-RU'):'Нет данных',note:'Аппаратный ориентир, не скорость конкретных приложений.'}
  const result=choice.fps_result||choice.fps_v4_evidence
  const evidence=result?.current||result

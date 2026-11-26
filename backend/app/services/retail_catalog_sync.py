@@ -131,7 +131,9 @@ def _apply_partner_file(engine, path, schema_path, schema, rights):
         LOGGER.warning('retail_catalog source=%s status=no_public_candidates read=%s accepted=%s rejected=%s reasons=%s',
                        schema.source, plan['report']['read'], plan['report']['accepted'],
                        plan['report']['rejected'], dict(reasons))
-        if reasons.get('invalid_source_date') == plan['report']['read'] and plan['report']['read']:
+        date_errors = reasons.get('invalid_source_date', 0)
+        if date_errors and (date_errors == plan['report']['read']
+                            or (schema.input_adapter in NATIVE_PARTNER_ADAPTERS and not plan['report']['accepted'])):
             raise CatalogError('price_date_invalid_or_in_future')
         raise CatalogError('no_public_candidates')
     native_vendor_sheet = schema.input_adapter in ('e2e4-native-v1', 'kns-native-v1')

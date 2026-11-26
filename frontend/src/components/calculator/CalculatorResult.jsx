@@ -7,7 +7,27 @@ import { Button } from '../ui/Button'
 import { upgradePrice } from '../../lib/upgradeResult'
 import { PriceEvidence } from './UpgradeChoices'
 
-export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveResale, onSetResalePrice }) {
+export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveResale, onSetResalePrice, saleMode = 'component', onSaleModeChange, revealParts = false, onPartsRevealed }) {
+  const [packageOpen, setPackageOpen] = useState(false)
+  const [salePrice, setSalePrice] = useState('')
+  const [platformSale, setPlatformSale] = useState(() => String(result?.config?.expected_platform_sale_price ?? ''))
+  const [shareNotice,setShareNotice]=useState(''),[sharing,setSharing]=useState(false)
+  const hasBuyingParts = Boolean(result?.upgrade_parts?.length || result?.upgrade_name)
+  useEffect(()=>{
+    if (!result) return
+    const value=result.config?.expected_sale_price ?? result.resale_price?.avg_price
+    setSalePrice(value == null ? '' : String(value))
+  },[result?.bottleneck,result?.config?.expected_sale_price,result?.resale_price?.avg_price])
+  useEffect(()=>{
+    const value=result?.config?.expected_platform_sale_price
+    setPlatformSale(value == null ? '' : String(value))
+  },[result?.config?.expected_platform_sale_price])
+  useEffect(()=>{
+    if (!revealParts || !hasBuyingParts) return
+    setPackageOpen(true)
+    requestAnimationFrame(()=>document.getElementById('upgrade-shopping-list')?.scrollIntoView({behavior:'smooth',block:'start'}))
+    onPartsRevealed?.()
+  },[revealParts, hasBuyingParts, onPartsRevealed])
   if (!result) return null
   const price = upgradePrice(result)
   const needsUpgrade = !(result.target_reached === true && !result.upgrade_name)
@@ -21,15 +41,7 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
   const fpsValue = (value, evidence) => value == null ? '—' : (evidence?.result_type==='measured_system_fps'?'':'≈')+value
   const chart = <FpsComparison result={result}/>
   const fpsDetails = result.fps_result || result.fps_v4_evidence
-  const [packageOpen, setPackageOpen] = useState(false)
-  const [salePrice, setSalePrice] = useState('')
-  const [platformSale, setPlatformSale] = useState(() => String(result.config?.expected_platform_sale_price ?? ''))
-  const [shareNotice,setShareNotice]=useState(''),[sharing,setSharing]=useState(false)
   async function shareResult(){setSharing(true);try{const parts=[{category:'Процессор',name:result.cpuName||'CPU',price:null,url:'',image_url:''},{category:'Видеокарта',name:result.gpuName||'GPU',price:null,url:'',image_url:''},...(result.upgrade_name?[{category:'Выбранный апгрейд',name:result.upgrade_name,price:result.avg_price??null,url:result.upgrade_price?.price_url||'',image_url:''}]:[])];await saveAndShareBuild({v:1,parts,game:result.game||result.config?.game||null,fps:result.upgraded_fps??null,current_fps:result.current_fps??null});setShareNotice('Снимок расчёта сохранён. Ссылка скопирована.')}catch(error){setShareNotice(error.message)}finally{setSharing(false)}}
-  useEffect(()=>{
-    const value=result.config?.expected_sale_price ?? result.resale_price?.avg_price
-    setSalePrice(value == null ? '' : String(value))
-  },[result.bottleneck,result.config?.expected_sale_price,result.resale_price?.avg_price])
   function submitSalePrice(event) {
     event.preventDefault()
     if(salePrice===''||!Number.isSafeInteger(Number(salePrice))||Number(salePrice)<0)return
@@ -43,6 +55,7 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
       : <AdaptiveFpsDetails result={result.fps_result||result.fps_v4_evidence}/>}
   </section>
   return <section className="panel upgrade-result">
+    {result.local_search_empty && <p className="field-hint">В вашем городе подходящих предложений не найдено.</p>}
     <h2>{!result.upgrade_name && result.target_reached === true ? 'Цель достигнута по модели' : result.upgrade_kind === 'platform' ? 'Апгрейд со сменой платформы' : !result.upgrade_name && platformOption ? 'Есть вариант полной смены платформы' : !result.upgrade_name ? 'Подходящий апгрейд не найден' : 'Рекомендация по апгрейду'}</h2>
     {!result.upgrade_name && <p className="field-hint">{platformOption
       ? `Полный комплект платформы стоит ${Number(platformOption.price).toLocaleString('ru-RU')} ₽. После учёта продажи старых CPU, платы и памяти ${platformOption.selection_allowed ? 'он укладывается в бюджет.' : `не хватает ${Number(platformOption.cash_shortfall ?? platformOption.budget_shortfall ?? 0).toLocaleString('ru-RU')} ₽.`} Видеокарта остаётся прежней, поэтому этот вариант сам по себе не гарантирует целевой FPS.`
@@ -66,25 +79,32 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
       {onCompare&&<Button type="button" variant="secondary" onClick={onCompare}>Сравнить варианты</Button>}
       {onSave&&<Button type="button" variant="secondary" onClick={onSave}>Сохранить расчёт</Button>}
     </div>
-    {packageOpen&&<section id="upgrade-shopping-list" className="upgrade-shopping-list"><h3>Что купить</h3>
-      <ul className="upgrade-package-parts result-package-parts">{buyingParts.map(part=><li key={part.type}><span>{part.name}</span><strong>{part.price==null?'Цена неизвестна':`${part.price.toLocaleString('ru-RU')} ₽`}</strong></li>)}</ul>
+    {packageOpen&&<section id="upgrade-shopping-list" className="upgrade-shopping-list"><h3>Комплектующие для выбранного варианта</h3>
+      <p className="field-hint">Выберите деталь, чтобы открыть поиск объявлений по этой модели.</p>
+      <ul className="upgrade-package-parts result-package-parts">{buyingParts.map((part,index)=><li key={`${part.type}-${index}`}><span>{part.name}<small>{part.price==null?'Цена неизвестна':`${Number(part.price).toLocaleString('ru-RU')} ₽`}</small></span><Button type="button" variant="secondary" onClick={()=>onFind?.({search:part.name})}>Искать деталь</Button></li>)}</ul>
       {offerUrl&&<a href={offerUrl} target="_blank" rel="noopener noreferrer">Открыть предложение ↗</a>}
     </section>}
-    <details className="upgrade-more-actions"><summary>Другие действия</summary>
-    {needsUpgrade && <details className="upgrade-resale-details"><summary>Продать старую платформу и перейти на новую</summary><form className="result-note resale-price-form" onSubmit={event=>{event.preventDefault();if(platformSale!==''&&Number.isSafeInteger(Number(platformSale))&&Number(platformSale)>=0)onSetResalePrice?.(Number(platformSale),true)}}>
-      <p>Сравним совместимые комплекты CPU, платы, двух модулей памяти и кулера: учитываем детали, которые можно оставить.</p>
-      <div className="resale-price-controls"><label>Ожидаемая сумма за старые CPU + плату + RAM, ₽<input id="platform-sale-input" type="number" min="0" max="10000000" step="100" required value={platformSale} onChange={event=>setPlatformSale(event.target.value)} placeholder="Ваша оценка всего комплекта"/></label><Button type="submit">Сравнить смену платформы</Button></div>
-      <small>Выручка учитывается только для смены платформы. Неограниченный бюджет остаётся неограниченным. Деньги доступны после продажи.</small>
-      {result.platform_upgrade_note&&<p className="field-hint">{result.platform_upgrade_note}</p>}
-    </form></details>}
-    {needsUpgrade && result.bottleneck != null && (result.mode !== 'budget_plus_sell' || result.resale_status === 'unavailable') && <details className="upgrade-resale-details"><summary>Продажа старой детали</summary><form className="result-note upgrade-budget resale-price-form" onSubmit={submitSalePrice}>
+    {needsUpgrade && <section className="upgrade-resale-panel" aria-labelledby="upgrade-resale-title">
+      <h3 id="upgrade-resale-title">Учесть продажу старых деталей</h3>
+      <p className="field-hint">Укажите примерную сумму, которую планируете получить. Подбор покажет, какие варианты укладываются в бюджет.</p>
+      <div className="upgrade-resale-modes" role="group" aria-label="Что продаёте">
+        <button type="button" aria-pressed={saleMode==='component'} className={saleMode==='component'?'selected':''} disabled={result.bottleneck == null} onClick={()=>onSaleModeChange?.('component')}>Одну деталь</button>
+        <button type="button" aria-pressed={saleMode==='platform'} className={saleMode==='platform'?'selected':''} onClick={()=>onSaleModeChange?.('platform')}>Комплект / смену платформы</button>
+      </div>
+      {saleMode==='platform' ? <form className="result-note resale-price-form" onSubmit={event=>{event.preventDefault();if(platformSale!==''&&Number.isSafeInteger(Number(platformSale))&&Number(platformSale)>=0)onSetResalePrice?.(Number(platformSale),true)}}>
+        <p>Введите общую сумму за старые CPU, материнскую плату и память. При переходе можно сменить платформу с DDR3 или DDR4 на DDR5, если подходят комплектующие и бюджета хватает. Кулер и другие детали заменяются только при необходимости.</p>
+        <div className="resale-price-controls"><label>Ожидаемая выручка за комплект, ₽<input id="platform-sale-input" type="number" min="0" max="10000000" step="100" required value={platformSale} onChange={event=>setPlatformSale(event.target.value)} placeholder="Например, 15 000"/></label><Button type="submit">Показать варианты платформы</Button></div>
+        <small>Это ваша оценка, а не подтверждённая цена продажи. Расчёт учтёт её только как потенциальную выручку.</small>
+        {result.platform_upgrade_note&&<p className="field-hint">{result.platform_upgrade_note}</p>}
+      </form> : result.bottleneck != null && (result.mode !== 'budget_plus_sell' || result.resale_status === 'unavailable') && <form className="result-note upgrade-budget resale-price-form" onSubmit={submitSalePrice}>
       <div><strong>{oldName}</strong></div>
       {result.resale_price?.price_origin === 'market_median' && <p className="field-hint">Ориентир UpgradeLab: медиана {result.resale_price.avg_price.toLocaleString('ru-RU')} ₽ по {result.resale_price.sample_count} активным объявлениям за 30 дней{result.resale_price.min_price_rub!=null&&result.resale_price.max_price_rub!=null?` (диапазон ${result.resale_price.min_price_rub.toLocaleString('ru-RU')}–${result.resale_price.max_price_rub.toLocaleString('ru-RU')} ₽)`:''}. Это цены продавцов, не завершённые сделки.</p>}
       {result.resale_price?.price_origin === 'resale_snapshot' && <p className="field-hint">По сохранённым объявлениям: {result.resale_price.avg_price.toLocaleString('ru-RU')} ₽ · {new Date(result.resale_price.price_date).toLocaleDateString('ru-RU')}. Сумму можно изменить.</p>}
-      <div className="resale-price-controls"><label>Ожидаемая выручка от продажи {result.bottleneck === 'CPU' ? 'процессора' : 'видеокарты'}, ₽<input id="resale-price-input" type="number" min="0" max="10000000" step="1" value={salePrice} onChange={event=>setSalePrice(event.target.value)} placeholder="Укажите сумму после результата" required/></label>
-      <Button type="submit" disabled={salePrice===''||!onSetResalePrice}>Пересчитать варианты с этой суммой</Button></div>
+      <div className="resale-price-controls"><label>Цена продажи {result.bottleneck === 'CPU' ? 'процессора' : 'видеокарты'}, ₽<input id="resale-price-input" type="number" min="0" max="10000000" step="1" value={salePrice} onChange={event=>setSalePrice(event.target.value)} placeholder="Например, 12 000" required/></label>
+      <Button type="submit" disabled={salePrice===''||!onSetResalePrice}>Пересчитать апгрейд</Button></div>
       <small className="resale-price-note">Это ваш ориентир, а не подтверждённая цена продажи. Деньги появятся после сделки.</small>
-    </form></details>}
+    </form>}
+    </section>}
     {result.config?.expected_platform_sale_price != null && <p className="result-note upgrade-budget">Бюджет на смену платформы · {result.config.budget == null ? 'без ограничений' : (result.config.budget+result.config.expected_platform_sale_price).toLocaleString('ru-RU')+' ₽'}. Продажа старой платформы · {result.config.expected_platform_sale_price.toLocaleString('ru-RU')} ₽.</p>}
     {result.mode === 'budget_plus_sell' && result.resale_status === 'unavailable' && <div className="result-note upgrade-budget" role="status"><p>{result.resale_notice}</p>{onResolveResale&&<Button variant="secondary" onClick={onResolveResale}>Указать ожидаемую цену продажи</Button>}</div>}
     {result.mode === 'budget_plus_sell' && result.resale_status !== 'unavailable' && <p className="result-note upgrade-budget">Бюджет: {result.config?.budget == null ? 'без ограничений' : `${result.total_budget.toLocaleString('ru-RU')} ₽ с учётом продажи`}. Ожидаемая выручка: {(result.current_component_price || 0).toLocaleString('ru-RU')} ₽.</p>}
@@ -93,6 +113,6 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
       <Button type="button" variant="secondary" loading={sharing} onClick={shareResult}>Поделиться ссылкой</Button>
       {result.upgrade_name && <Button variant="secondary" onClick={() => onFind({search: result.upgrade_name})}>Найти на бирже</Button>}
       {result.upgrade_name && oldName && <Button variant="secondary" onClick={() => onFind({draft: {title: oldName, price: result.current_component_price ? String(result.current_component_price) : '', condition: 'Б/У'}})}>Выставить старый компонент</Button>}
-    </div></details>
+    </div>
   </section>
 }

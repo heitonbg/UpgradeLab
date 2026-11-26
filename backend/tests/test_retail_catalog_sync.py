@@ -2,7 +2,9 @@ import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 from unittest.mock import patch
 
 from fastapi import Response
@@ -42,6 +44,21 @@ class RetailCatalogTests(unittest.TestCase):
         self.addCleanup(clock.stop)
         self.network = patch('app.services.offers.collect_source', side_effect=AssertionError('catalog uses SQLite only')).start()
         self.addCleanup(patch.stopall)
+
+    def test_e2e4_header_timezone_agrees_with_xlsx_creation_time(self):
+        from app.services.partner_feeds import _e2e4_stamp
+
+        for created, expected in (
+            ('2026-11-26T11:51:50Z', '2026-11-26T11:51:50+00:00'),
+            ('2026-11-26T04:51:50Z', '2026-11-26T18:51:50+03:00'),
+            ('2026-11-26T11:51:49Z', '2026-11-26T18:51:50+03:00'),
+            ('2026-11-26T11:51:50', '2026-11-26T18:51:50+03:00'),
+        ):
+            with self.subTest(created=created), ZipFile(BytesIO(), 'w') as archive:
+                archive.writestr('docProps/core.xml',
+                    '<coreProperties xmlns:dcterms="http://purl.org/dc/terms/">'
+                    f'<dcterms:created>{created}</dcterms:created></coreProperties>')
+                self.assertEqual(_e2e4_stamp('Прайс-лист на 26.11.2026 18:51:50', archive), expected)
 
     def test_extensionless_e2e4_file_is_imported_and_restored_to_normal_name(self):
         self.write_pack('e2e4', 20000)

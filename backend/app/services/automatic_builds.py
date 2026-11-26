@@ -16,8 +16,20 @@ from app.services.component_quality import quality_check
 from app.services.storage_compatibility import nvme_board_evidence
 from app.services.gaming_selection import gaming_cases, distinct_cases
 from app.services.performance import estimate_profile_fps as estimate_fps, fps_outlook
-from app.services.assembly_policy import part_limit, psu_requirement, cooling_requirement
+from app.services.assembly_policy import part_limit, psu_requirement, cooling_requirement, prefer_office_build
 from app.services.physical_fit import CASE_HEIGHT, cooler_case_clearance, mounting_height, physical_fit
+
+
+def office_apu(cpu):
+    if getattr(cpu, 'socket', None) not in ('AM4', 'AM5'):
+        return False
+    return bool(re.search(
+        r'\bRyzen\s+[357]\s+(?:PRO[\s-]+)?(?:[456]\d{3}G(?:E|T)?|8[3567]00G(?:E)?)\b',
+        cpu.name, re.I))
+
+
+def legacy_entry_gpu(name):
+    return bool(re.search(r'\b(?:GT\s*(?:610|710|720|730)|GTX\s*750(?:\s*TI)?|Radeon\s+(?:HD\s*5450|R5\s*230))\b', name, re.I))
 
 
 @memoized_check
@@ -382,6 +394,85 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
     hardware = list(db.scalars(select(Hardware)))
     cpus = [item for item in hardware if item.type == 'CPU' and item.raw_score>0 and item.socket == payload.socket and item.id in prices]
     gpus = [item for item in hardware if item.type == 'GPU' and item.raw_score>0 and item.id in prices and desktop_gpu(item.name)]
+    apus = [cpu for cpu in cpus if office_apu(cpu)
+        and (payload.selected_cpu_id is None or cpu.id == payload.selected_cpu_id)
+        and prices[cpu.id].source != 'reference']
+
+    def integrated_option():
+        from app.services.workload_rules import detect_workloads
+        graphical_tasks = any(rule.gpu_priority or rule.label.startswith(('Обработка фото', 'САПР'))
+                              for rule in detect_workloads(payload.task_description))
+        if payload.selected_gpu_id is not None or graphical_tasks:
+            return None
+        choices = []
+        supplies = sorted((row for row in pool['psu'] if evidence[row.id]['watts'] >= 450),
+                          key=lambda row: row.price_rub)
+        if not supplies:
+            return None
+        ordered_bases = sorted(bases, key=lambda item: item[0])
+        ordered_cpus = sorted(apus, key=lambda item: (
+            -(item.raw_score if payload.objective != 'economy' else 0), prices[item.id].price_rub, item.id))
+        for cpu in ordered_cpus:
+            if (choices and payload.objective != 'economy'
+                    and cpu.raw_score < choices[0][0].raw_score):
+                break
+            quote = prices[cpu.id]
+            coolers = sorted((row for row in pool['cooler']
+                              if evidence[row.id]['cooling_class'] >= cooling_requirement(cpu)),
+                             key=lambda row: row.price_rub)
+            if not coolers:
+                continue
+            affordable_bases = []
+            for base_cost, base in ordered_bases:
+                if quote.price_rub + base_cost + supplies[0].price_rub + coolers[0].price_rub > payload.budget:
+                    break
+                board, ram, drive, case = base
+                if not cpu_board_matches(cpu, board, for_new_pair=True):
+                    continue
+                if attrs(board).get('video_outputs') == []:
+                    continue
+                for supply, cooler in product(supplies[:4], coolers[:8]):
+                    total = quote.price_rub + base_cost + supply.price_rub + cooler.price_rub
+                    if total <= payload.budget and physical_fit(board, None, case, supply, cooler)['status'] != 'incompatible':
+                        affordable_bases.append((cpu, [*base, supply, cooler], total))
+                        break
+                if len(affordable_bases) >= 48:
+                    break
+            if affordable_bases:
+                def memory_value(option):
+                    cfg = memory_configuration(option[1][1])
+                    speed_target = 3200 if payload.ram_type == 'DDR4' else 5200
+                    return (cfg['modules'] == 2, cfg['capacity_gb'] >= 16,
+                            min(cfg['speed_mt_s'] or 0, speed_target), -option[2])
+                choices.append(max(affordable_bases, key=memory_value))
+        if not choices:
+            return None
+        cpu, supporting, total = min(choices, key=lambda item: (
+            -item[0].raw_score if payload.objective != 'economy' else 0, item[2], item[0].id))
+        return {
+            'scenario': 'build', 'workload': 'cpu_work', 'objective': payload.objective,
+            'game': game_name, 'mode': payload.mode.value, 'variant_key': 'integrated_graphics',
+            'title': 'ПК для учёбы и повседневной работы', 'integrated_graphics': True,
+            'gaming_fallback': payload.workload == 'gaming',
+            'summary': 'Для браузера, документов, видеосвязи и программирования. Без отдельной видеокарты.',
+            'compatibility_notes': ['Проверьте видеовыходы материнской платы и поддержку процессора в BIOS.'],
+            'actual_config': {'socket': payload.socket, 'ram_type': payload.ram_type,
+                              'ram_capacity_gb': payload.ram_capacity_gb},
+            'parts': [{'type': 'CPU', 'id': cpu.id, 'name': cpu.name, 'price': prices[cpu.id].price_rub,
+                       **public_price(prices[cpu.id])},
+                      *[part(row, evidence.get(row.id), supporting[0]) for row in supporting]],
+            'total_price': total, 'remaining_budget': payload.budget - total,
+            'memory_configuration': memory_configuration(supporting[1]),
+            'fps': None, 'selection_score': 0, 'target_reached': None,
+            'selection_policy': payload.selection_policy, 'alternatives': [],
+        }
+
+    office_first = prefer_office_build(payload)
+    if office_first:
+        integrated = integrated_option()
+        if integrated:
+            return integrated
+
     if payload.workload == 'gaming' and payload.selected_cpu_id is None:
         from app.services.gaming_selection import has_integrated_graphics
         cpus = [item for item in cpus if not has_integrated_graphics(item)]
@@ -391,6 +482,9 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
     if gpu_floor is not None:
         gpus = [gpu for gpu in gpus if gpu.raw_score >= gpu_floor]
         if not gpus:
+            integrated = None if office_first else integrated_option()
+            if integrated:
+                return integrated
             raise HTTPException(400, 'Для Clair Obscur в выбранном разрешении нет видеокарты уровня минимальных требований среди доступных предложений.')
     from app.core.config import settings
     def bounded(items,limit):
@@ -661,6 +755,11 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                     and pair_result.get('technical_details', {}).get('status')
                     in {'measured_reference', 'estimated_interpolation', 'universal_fallback_estimate'}):
                 options[index] = (*option[:3], pair_result['average_fps'], *option[4:])
+    weak_discrete_only = options and all(legacy_entry_gpu(option[1].name) for option in options)
+    if not office_first and (not options or weak_discrete_only):
+        integrated = integrated_option()
+        if integrated:
+            return integrated
     if not options:
         raise HTTPException(400, 'Полная сбалансированная сборка с подходящим питанием и охлаждением не найдена в бюджете. Проверьте доступность предложений, измените платформу или расширьте площадки.')
     if preferred_source and payload.selected_cpu_id is None:
