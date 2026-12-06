@@ -422,27 +422,13 @@ def resolve_fps_v4(cpu, gpu, game: str | GameName, resolution: str = "1080p",
                          "математически на выбранную видеокарту и относится к 1080p High.",
                     source_name="PCGameBenchmarks")
 
-    # Last resort: a broad, source-derived population reference so the UI can
-    # still show a number when no game-specific curve exists. It is never
-    # represented as FPS for the selected game or full system.
-    generic = estimate_catalog_gpu_reference(
-        str(getattr(gpu, "name", "")), float(getattr(gpu, "raw_score", 0) or 0),
-        getattr(gpu, "vram", None),
-    )
-    if generic.get("available"):
-        base["external_model_available"] = True
-        title_scope = "" if game_row is not None else "Для игры нет сопоставленной кривой. "
-        settings_note = (" Источник использует 1080p High, тогда как выбраны другие настройки."
-                         if requested_settings != generic.get("source_settings") else "")
-        return _gpu_only_result(
-            base, generic, status="catalog_gpu_reference_only",
-            requested_settings=requested_settings,
-            note=(title_scope + (generic.get("note") or "Общий GPU-ориентир по каталогу.") + settings_note +
-                  " Число не описывает производительность CPU/GPU-связки."),
-            source_name="PCGameBenchmarks")
-
-    base["note"] = "Даже общий внешний GPU-ориентир для этой видеокарты отсутствует; FPS всей системы недоступен без сопоставимых данных."
-    base["missing_data"] = ["GPU reference curve", "CPU/GPU system measurements"]
+    if game_row is None and supported_profile(label) is None:
+        base["reason"] = "unknown_game"
+        base["note"] = "Игра не распознана. Для расчёта FPS нужна игровая опора."
+    else:
+        base["reason"] = "missing_game_evidence"
+        base["note"] = "Для этой игры и выбранных условий нет пригодной опоры FPS."
+    base["missing_data"] = ["game-specific GPU curve or CPU/GPU measurements"]
     return base
 
 

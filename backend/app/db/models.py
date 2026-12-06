@@ -146,6 +146,7 @@ class SearchJob(Base):
     __tablename__ = 'search_jobs'
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     request_key: Mapped[str] = mapped_column(String(64), unique=True)
+    owner_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     kind: Mapped[str] = mapped_column(String(20))
     payload: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), index=True)
@@ -154,6 +155,8 @@ class SearchJob(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class AuthChallenge(Base):
@@ -190,15 +193,6 @@ class CatalogImport(Base):
     report: Mapped[str] = mapped_column(Text)
 
 
-class CatalogObservation(Base):
-    __tablename__ = 'catalog_observations'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    product_key: Mapped[str] = mapped_column(String(64), index=True)
-    import_key: Mapped[str] = mapped_column(String(64), index=True)
-    payload: Mapped[str] = mapped_column(Text)
-    imported_at: Mapped[datetime] = mapped_column(DateTime)
-
-
 class ListingDelivery(Base):
     __tablename__='listing_delivery'
     listing_id:Mapped[int]=mapped_column(ForeignKey('listings.id'),primary_key=True)
@@ -211,23 +205,6 @@ class ListingDetails(Base):
     data:Mapped[str]=mapped_column(Text)
 
 
-class CatalogDailyPrice(Base):
-    __tablename__='catalog_daily_prices'
-    product_key:Mapped[str]=mapped_column(String(64),primary_key=True)
-    source_day:Mapped[str]=mapped_column(String(10),primary_key=True)
-    source:Mapped[str]=mapped_column(String(20),index=True)
-    price_kopecks:Mapped[int]=mapped_column(Integer)
-    import_key:Mapped[str]=mapped_column(String(64))
-
-class CatalogPriceCorrection(Base):
-    __tablename__='catalog_price_corrections'
-    id:Mapped[int]=mapped_column(primary_key=True)
-    product_key:Mapped[str]=mapped_column(String(64),index=True)
-    source_day:Mapped[str]=mapped_column(String(10))
-    previous_price_kopecks:Mapped[int]=mapped_column(Integer)
-    previous_import_key:Mapped[str]=mapped_column(String(64))
-    import_key:Mapped[str]=mapped_column(String(64))
-
 class CatalogSyncRun(Base):
     __tablename__='catalog_sync_runs'
     id:Mapped[str]=mapped_column(String(64),primary_key=True)
@@ -236,6 +213,17 @@ class CatalogSyncRun(Base):
     finished_at:Mapped[datetime|None]=mapped_column(DateTime,nullable=True)
     status:Mapped[str]=mapped_column(String(20))
     report:Mapped[str]=mapped_column(Text,default='{}')
+
+class CatalogUploadJob(Base):
+    __tablename__ = 'catalog_upload_jobs'
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer)
+    source: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    result: Mapped[str] = mapped_column(Text, default='{}')
+
 
 class ExternalSearchJob(Base):
     __tablename__='external_search_jobs'
@@ -257,19 +245,6 @@ class AiDailyBudget(Base):
     used_tokens:Mapped[int]=mapped_column(Integer,default=0)
     used_microusd:Mapped[int]=mapped_column(Integer,default=0)
 
-class BenchmarkSubmission(Base):
-    """Account-submitted game run awaiting human review; never part of public aggregates."""
-    __tablename__='benchmark_submissions'
-    id:Mapped[int]=mapped_column(primary_key=True)
-    user_id:Mapped[int]=mapped_column(ForeignKey('users.id'),index=True)
-    created_at:Mapped[datetime]=mapped_column(DateTime,index=True)
-    status:Mapped[str]=mapped_column(String(20),default='pending',index=True)
-    payload:Mapped[str]=mapped_column(Text)
-    reviewed_at:Mapped[datetime|None]=mapped_column(DateTime,nullable=True)
-    reviewed_by:Mapped[int|None]=mapped_column(ForeignKey('users.id'),nullable=True)
-    review_note:Mapped[str|None]=mapped_column(String(500),nullable=True)
-
-
 class SharedConfiguration(Base):
     __tablename__ = 'shared_configurations'
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -278,20 +253,6 @@ class SharedConfiguration(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime)
     payload: Mapped[str] = mapped_column(Text)
     __table_args__ = (Index('ix_shared_owner_fingerprint', 'user_id', 'fingerprint', unique=True),)
-
-
-class BenchmarkCapture(Base):
-    __tablename__ = 'benchmark_captures'
-    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
-    submission_id: Mapped[int] = mapped_column(ForeignKey('benchmark_submissions.id'), unique=True)
-    evidence: Mapped[str] = mapped_column(Text)
-
-
-class BenchmarkQuota(Base):
-    __tablename__ = 'benchmark_quotas'
-    key: Mapped[str] = mapped_column(String(64), primary_key=True)
-    started_at: Mapped[datetime] = mapped_column(DateTime)
-    attempts: Mapped[int] = mapped_column(Integer)
 
 
 class BenchmarkSource(Base):

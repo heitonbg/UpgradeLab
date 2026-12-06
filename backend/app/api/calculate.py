@@ -70,12 +70,28 @@ def calculate_work_upgrade(payload: WorkUpgradeRequest, db: DBSession):
             'detected_workloads': [rule.label for rule in detected]}
 
 
+def _direct_calculation(operation, payload, db):
+    from app.services.search_jobs import compute_slot
+
+    if not compute_slot.acquire(blocking=False):
+        raise HTTPException(429, 'Другой подбор уже рассчитывается. Повторите запрос позже.',
+                            headers={'Retry-After': '5'})
+    try:
+        return operation(payload, db)
+    finally:
+        compute_slot.release()
+
+
 @router.post("/assemble")
 def post_assemble(payload: BuildRequest, db: DBSession):
-    return assemble(payload, db)
+    return _direct_calculation(assemble, payload, db)
 
 
 @router.post("/calculate", response_model=CalculateResponse)
+def calculate_direct(payload: CalculateRequest, db: DBSession):
+    return _direct_calculation(post_calculate, payload, db)
+
+
 def post_calculate(payload: CalculateRequest, db: DBSession):
     from app.services.offer_geography import offer_scope
     from app.services.internal_offers import sync_internal
@@ -337,6 +353,7 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         current = initial.get('average_fps')
         if current is not None and current >= payload.target_fps:
             return CalculateResponse(current_fps=round(current), avg_price=0,
+                cash_budget=payload.budget, total_budget=payload.budget,
                 target_fps=payload.target_fps, target_reached=True,
                 bottleneck=initial.get('limiting_component'),
                 recommendation=f'По расчётной модели текущая система уже достигает цели {payload.target_fps} FPS. Для этой цели апгрейд не требуется.',
@@ -465,6 +482,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                 current_adaptive["average_fps"], platform_budget,
                 predictor=lambda new_cpu: predict_adaptive_fps(new_cpu, gpu, payload.game,
                     adaptive_settings, cpu_catalog=cpu_catalog, gpu_catalog=gpu_catalog))
+            if payload.expected_platform_sale_price is None and not payload.selected_platform:
+                platforms = [item for item in platforms if not item.get("platform_only")]
             for option in platforms:
                 option["fps_result"] = {"current": current_adaptive, "after": option["prediction"],
                     **compare_adaptive_results(current_adaptive, option["prediction"])}
@@ -527,8 +546,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
             upgrade_kind="platform" if chosen_platform else "single" if candidate else None,
             upgrade_parts=chosen_platform["parts"] if chosen_platform else [],
             platform_upgrade_note="Комплект CPU, платы, RAM и кулера; видеокарта сохраняется. Выручка от комплекта учитывается только для смены платформы.",
-            cash_budget=payload.budget or 0,
-            total_budget=platform_budget if chosen_platform else (payload.budget or 0),
+            cash_budget=payload.budget,
+            total_budget=platform_budget if chosen_platform else payload.budget,
             current_component_price=platform_sale if chosen_platform else 0,
             mode=payload.sell_mode,
             within_budget=bool(chosen_platform and chosen_platform['selection_allowed']) or bool(candidate and not chosen_platform and candidate.id in quotes
@@ -674,6 +693,8 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
                 predictor=lambda candidate: predict_adaptive_fps(candidate, replacement_gpu, payload.game.value,
                     platform_settings, cpu_catalog=cpu_catalog, gpu_catalog=gpu_catalog),
                 replacement_gpu=replacement_gpu))
+        if payload.expected_platform_sale_price is None and not payload.selected_platform:
+            platforms = [item for item in platforms if not item.get('platform_only')]
         from app.services.upgrade_platforms import rational_platform_options
         affordable = ([item for item in platforms if item['selection_allowed']]
                       if payload.selected_platform else rational_platform_options(platforms, payload.target_fps))
@@ -974,7 +995,7 @@ def _post_calculate(payload: CalculateRequest, db: DBSession):
         price_search_summary=upgrade_search_summary(statuses, prices, resale_quotes,
             payload.price_sources, search_started, {h.id: h.name for h in all_hw}) if payload.refresh_avito_prices else [],
         resale_price=resale_price,
-        cash_budget=payload.budget or 0,
+        cash_budget=payload.budget,
         net_upgrade_cost=max(0, result.avg_price-result.current_component_price) if result.avg_price and resale_status != 'unavailable' else None,
         upgrade_kind='platform' if chosen_platform else 'single' if result.upgrade_id else None,
         upgrade_parts=chosen_platform['parts'] if chosen_platform else [],

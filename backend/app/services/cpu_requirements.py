@@ -223,13 +223,19 @@ def _cached_resolver(fingerprint: tuple[tuple[int | None, str, float], ...]) -> 
 
 
 def resolver_for_catalog(cpu_catalog: Iterable[Any]) -> CpuRequirementResolver:
-    rows = _cpu_rows(cpu_catalog)
-    fingerprint = tuple(sorted(
-        ((int(row["id"]) if row.get("id") is not None else None,
-          row["name"], float(row["raw_score"])) for row in rows),
-        key=lambda item: (item[0] is None, item[0] or 0, item[1], item[2]),
-    ))
-    return _cached_resolver(fingerprint)
+    # The cache key uses the source data. Parsing model names to compute a
+    # key performed the costliest part of index construction on every hit.
+    rows = []
+    for item in cpu_catalog or ():
+        if isinstance(item, dict):
+            row_id, name, score = item.get("id"), item.get("name"), item.get("raw_score")
+        else:
+            row_id = getattr(item, "id", None)
+            name, score = getattr(item, "name", None), getattr(item, "raw_score", None)
+        if name and isinstance(score, (int, float)) and score > 0:
+            rows.append((int(row_id) if row_id is not None else None, str(name), float(score)))
+    rows.sort(key=lambda item: (item[0] is None, item[0] or 0, item[1], item[2]))
+    return _cached_resolver(tuple(rows))
 
 
 def resolve_cpu_requirement(text: str | None, cpu_catalog: Iterable[Any]) -> dict[str, Any]:

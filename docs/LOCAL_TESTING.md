@@ -1,31 +1,34 @@
-# Локальный запуск тестового архива
+# Локальные проверки UpgradeLab
 
-Архив содержит исходники, документацию и тестовые данные проекта. В нём нет `.env`, локальных баз, прайсов XLSX, кэшей и установленных зависимостей.
+Требуются Python, Node.js и npm. Для проверки API временно задайте `DATABASE_URL` на отдельный SQLite-файл и отключите сетевые интеграции. Конфигурация приведена в `backend/.env.testing.example`. Рабочая БД, файлы прав, ключи и реальные пользовательские данные для тестов не нужны.
 
 ## Backend
 
-Из корня распакованного проекта:
+В `backend` с установленными зависимостями:
 
-```powershell
-cd backend
-Copy-Item .env.testing.example .env
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+~~~powershell
+python -m unittest discover -s tests -q
+python tests/test_smoke.py
+python tests/test_recovery_offers.py
+~~~
 
-Тестовый SQLite создаётся отдельно в `backend/upgradeLab-testing.db`. Сетевой поиск, браузерные адаптеры, загрузка Регарда и платный OpenRouter выключены.
+Два сквозных модуля запускаются отдельно. Discovery пропускает их штатно. Для воспроизведения релиза используйте свежую установку `requirements.txt`; браузерные проверки требуют Playwright отдельно.
 
 ## Frontend
 
-В другом терминале:
+В `frontend`:
 
-```powershell
-cd frontend
+~~~powershell
 npm ci
-npm run dev
-```
+npm test
+npm run build
+~~~
 
-Откройте <http://localhost:5173>. Vite проксирует `/api` на `http://127.0.0.1:8000`; если backend запущен по другому адресу, задайте `API_PROXY_TARGET` при запуске Vite.
+Для браузерной проверки сборки нужен относительный API и доступный Chromium или Edge. Из корня:
 
-Для запуска проверок: `npm test`. Для production-сборки: `npm run build`.
+~~~powershell
+python tools/flow_ui_smoke.py frontend/dist --browser "<путь к Chromium или Edge>"
+git diff --check
+~~~
+
+Smoke проверяет маршруты на нескольких ширинах и отправку форм с изолированными тестовыми ответами. Для проверки цены, авторизации, очереди и сохранений используйте локальный backend с одноразовой SQLite и явно подготовленными данными. Полная эксплуатационная проверка выделена в [руководстве по Amvera](AMVERA_PRODUCTION_RELEASE.md).

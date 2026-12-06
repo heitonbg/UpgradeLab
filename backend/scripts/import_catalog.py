@@ -2,7 +2,7 @@
 import argparse,json,sys
 from pathlib import Path
 from sqlalchemy import create_engine,inspect
-from app.db.models import Base,CatalogAccess,CatalogProduct,CatalogImport,CatalogObservation,CatalogDailyPrice,CatalogPriceCorrection
+from app.db.models import Base,CatalogAccess,CatalogProduct,CatalogImport
 from app.services.catalog_import import prepare_import,apply_import,canonical
 from app.services.catalog_files import CatalogError
 from app.services.catalog_access import fixture_catalog
@@ -43,7 +43,7 @@ def main():
         engine=engine_for(args.database)
         if args.command=='init':
             if not inspect(engine).has_table('hardware'):raise CatalogError('hardware_catalogue_required')
-            for table in (CatalogAccess.__table__,CatalogProduct.__table__,CatalogImport.__table__,CatalogObservation.__table__,CatalogDailyPrice.__table__,CatalogPriceCorrection.__table__):
+            for table in (CatalogAccess.__table__,CatalogProduct.__table__,CatalogImport.__table__):
                 table.create(engine,checkfirst=True)
             result={'status':'import_tables_ready'}
         elif args.command=='preview':

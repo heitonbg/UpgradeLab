@@ -84,6 +84,10 @@ def present_adaptive_result(evidence: Mapping[str, Any],
                           else gpu_only if result_type == "gpu_reference_only" else None)
     return {
         "result_type": result_type,
+        "method": evidence.get("method"),
+        "availability_reason": evidence.get("reason"),
+        "can_rank": result_type in {"measured_system_fps", "estimated_system_fps"},
+        "can_evaluate_target": result_type in {"measured_system_fps", "estimated_system_fps"},
         "result_label": label,
         "average_fps": average if result_type in {"measured_system_fps", "estimated_system_fps"} else None,
         "gpu_oriented_fps": gpu_only if result_type == "gpu_reference_only" else None,
@@ -250,18 +254,18 @@ def compare_adaptive_results(before: Mapping[str, Any] | None,
     empty = {"gain_fps": None, "gain_type": None, "gpu_oriented_gain_fps": None,
              "gpu_reference_alternative_gain_fps": None,
              "requirements_anchored_scenario_gain_fps": None}
-    if (not before or not after or before.get("game") != after.get("game")
-            or before.get("settings") != after.get("settings")):
+    if not before or not after or before.get("game") != after.get("game"):
         return empty
-    left_model = before.get("technical_details") or {}
-    right_model = after.get("technical_details") or {}
-    if (left_model.get("status") == right_model.get("status") == "universal_fallback_estimate"
-            and left_model.get("method") == right_model.get("method")
-            and before.get("average_fps") is not None and after.get("average_fps") is not None):
-        return {**empty, "gain_fps": round(after["average_fps"] - before["average_fps"], 2),
-                "gain_type": "same_model_estimate"}
     left = before.get("technical_details") or {}
     right = after.get("technical_details") or {}
+    before_settings = before.get("settings") or {}
+    after_settings = after.get("settings") or {}
+    if left.get("status") == right.get("status") == "legacy_profile_estimate":
+        # RAM affects measurement matching, but this model has no RAM terms.
+        before_settings = {key: value for key, value in before_settings.items() if not key.startswith("ram_")}
+        after_settings = {key: value for key, value in after_settings.items() if not key.startswith("ram_")}
+    if before_settings != after_settings:
+        return empty
     scenario_left = before.get("requirements_anchored_estimate") or left.get("requirements_anchored_estimate") or {}
     scenario_right = after.get("requirements_anchored_estimate") or right.get("requirements_anchored_estimate") or {}
     scenario_gain = None
@@ -375,8 +379,8 @@ def adaptive_game_coverage(cpu_catalog=(), gpu_catalog=()) -> dict[str, Any]:
         "games_with_external_gpu_curve": len(gpu_curve_ids),
         "gpu_only_tier_games": len(gpu_only_ids),
         "games_without_title_specific_gpu_or_system_estimate": len(catalog_ids - full_system_ids - gpu_curve_ids),
-        "games_with_generic_gpu_catalog_reference_available": len(catalog_ids),
-        "games_using_generic_gpu_catalog_fallback": len(catalog_ids - full_system_ids - gpu_curve_ids),
+        "games_with_generic_gpu_catalog_reference_available": 0,
+        "games_using_generic_gpu_catalog_fallback": 0,
         "external_model_estimate_records": external_game_coverage()["external_estimate_records"],
         "scope_note": "Покрытие по играм означает наличие хотя бы одной опоры в каталоге. Доступность числа для ПК зависит от точного сопоставления GPU и поддерживаемых настроек; GPU-only опора не является FPS всей системы.",
     }
@@ -426,9 +430,6 @@ def _steam_standard_fps(cpu, gpu, state, settings):
 
 def predict_adaptive_fps(cpu, gpu, game, settings=None, *, cpu_catalog=(), gpu_catalog=()):
     """Public estimate chain; retain measured results and expose fallback provenance."""
-    from statistics import median
-    from app.services.performance import cpu_capacity
-    from app.schemas.calculate import CalcMode
     result = _predict_adaptive_evidence(cpu, gpu, game, settings,
         cpu_catalog=cpu_catalog, gpu_catalog=gpu_catalog)
     from app.services.steam_storage import current_status
@@ -436,63 +437,30 @@ def predict_adaptive_fps(cpu, gpu, game, settings=None, *, cpu_catalog=(), gpu_c
     if state:
         result['requirements_enrichment'] = {k:state.get(k) for k in ('game_id','status','version','refresh_pending','last_checked_at','source_url','source_type')}
 
+    if result.get("average_fps") is not None:
+        return result
+
+    # A configured 60 FPS reference is a scenario assumption. Keep it
+    # separate from measured or modelled performance for this configuration.
     standard = _steam_standard_fps(cpu, gpu, state, settings)
-    if standard and result.get('result_type') != 'measured_system_fps':
-        fps = round(standard['fps'], 2)
-        evidence = dict(result.get('technical_details') or {})
-        evidence.update(status='universal_fallback_estimate', average_fps=fps,
-                        method='steam_assumed_60fps_v1', steam_assumption=standard,
-                        confidence='very_low', one_percent_low=None, limiting_component=None)
-        result.update(result_type='estimated_system_fps', result_label='Расчётный FPS',
-                      average_fps=fps, best_available_fps=fps,
-                      best_available_fps_basis='estimated_system_fps', confidence='very_low',
-                      one_percent_low=None, limiting_component=None, technical_details=evidence,
-                      note='Оценка по требованиям Steam. 60 FPS на 1080p принято как расчётное допущение.',
-                      confidence_label='Эвристическая оценка по требованиям Steam. Опора 60 FPS и перенос по PassMark не проверены игровыми замерами.',
-                      source_settings={'resolution': '1080p', 'preset': standard['preset']},
-                      sources=[{'title': 'Системные требования Steam', 'url': state.get('source_url')}])
+    if standard:
+        result.update(
+            requirements_heuristic={
+                "scenario_fps": round(standard["fps"], 2),
+                "method": "steam_assumed_60fps_v1",
+                "confidence": "very_low",
+                "source_url": (state or {}).get("source_url"),
+                "source_settings": {"resolution": "1080p", "preset": standard["preset"]},
+                "note": "Сценарий по требованиям Steam с условной опорой 60 FPS. Цель по нему не проверяется.",
+            },
+            can_rank=False,
+            can_evaluate_target=False,
+        )
         return result
 
     scenario = result.get("requirements_anchored_estimate") or {}
-    scenario_fps = scenario.get("scenario_fps")
-    use_steam_pair = bool(state and scenario.get("available") and scenario_fps
-                          and (scenario.get("requirements") or {}).get("source_url") == state.get("source_url")
-                          and (result.get("technical_details") or {}).get("status") == "legacy_profile_estimate")
-    if result.get("average_fps") is not None and not use_steam_pair:
-        return result
-    requested = _requested_settings(settings)
-    gpu_fps = result.get("gpu_oriented_fps")
-    if scenario.get("available") and scenario_fps:
-        fps = float(scenario_fps)
-        basis = MODEL_VERSION
-        ceiling = None
-    else:
-        if not isinstance(gpu_fps, (int, float)) or not isfinite(gpu_fps) or gpu_fps <= 0:
-            return result
-        score = getattr(cpu, "raw_score", None)
-        if not isinstance(score, (int, float)) or not isfinite(score) or score <= 0:
-            return result
-        ceilings = []
-        # Existing game CPU curves supply a population prior, not new measurements.
-        mode = CalcMode.MODE_1080P_HIGH
-        for profile, modes in GAME_PROFILES.items():
-            if mode in modes:
-                ceilings.append(cpu_capacity(score, cpu.name, profile, mode, 1.0)
-                                * modes[mode]["overhead"])
-        if not ceilings:
-            return result
-        ceiling = median(ceilings)
-        fps = combined_frame_rate(ceiling, float(gpu_fps))
-        basis = "catalog_gpu_cpu_population_prior_v2"
-    evidence = dict(result.get("technical_details") or {})
-    evidence.update(status="universal_fallback_estimate", average_fps=round(fps, 2),
-        method=basis, cpu_limit_assessed=ceiling is not None,
-        limiting_component=("CPU" if ceiling < gpu_fps else "GPU") if ceiling else None,
-        confidence="very_low", one_percent_low=None)
-    result.update(result_type="estimated_system_fps", result_label="Расчётный FPS",
-        average_fps=round(fps, 2), best_available_fps=round(fps, 2),
-        best_available_fps_basis="estimated_system_fps", one_percent_low=None,
-        confidence="very_low", limiting_component=evidence["limiting_component"],
-        technical_details=evidence,
-        confidence_label='Расчётная оценка полной системы по аппаратным опорам. Достоверность ограничена исходными данными.')
+    if scenario.get("available") and scenario.get("scenario_fps"):
+        result["availability_reason"] = "experimental_requirements_scenario_only"
+    result.setdefault("can_rank", False)
+    result.setdefault("can_evaluate_target", False)
     return result

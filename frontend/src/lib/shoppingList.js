@@ -12,6 +12,12 @@ export function productUrl(value) {
   }
 }
 
+export function offerLink(value) {
+  if (typeof value !== 'string') return ''
+  if (/^\/\?tab=marketplace&listing=[1-9]\d*$/.test(value)) return value
+  return productUrl(value)
+}
+
 function purchaseSource(value) {
   const link = productUrl(value)
   if (!link) return 'Без ссылки'

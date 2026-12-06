@@ -1,13 +1,8 @@
 /* Mobile layout layer, loaded after the shared desktop styles. */
-.mobile-menu-toggle,.benchmark-filter-toggle{display:none}
-
-/* Benchmark submission is a page-level action rather than a second bottom panel. */
-.benchmark-page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
-.benchmark-page-heading>div{min-width:0;flex:1 1 420px}
-.benchmark-page-heading>.primary-btn{flex:0 0 auto;min-height:44px}
+.mobile-menu-toggle{display:none}
 @media (max-width: 760px){
  :root{--header-height:0px}
- .app-shell,.workspace,.content,.home-page,.benchmark-page,.benchmark-games-tab,.benchmark-submit-page,.marketplace-browser,.market-results-area,.configurator-stack,.build-result,.custom-configurator,.account-grid{min-width:0;max-width:100%}
+ .app-shell,.workspace,.content,.home-page,.marketplace-browser,.market-results-area,.configurator-stack,.build-result,.custom-configurator,.account-grid{min-width:0;max-width:100%}
  .workspace{width:100%}
  .site-header{position:relative!important;top:auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;min-height:64px;height:auto;padding:10px 12px!important;align-items:center;backdrop-filter:none;background:var(--background);z-index:10}
  .site-header .brand{grid-column:1;grid-row:1;min-width:0;font-size:17px;gap:6px}
@@ -27,14 +22,10 @@
  .page-heading>p:last-child{font-size:14px;line-height:1.5}
  p,li{overflow-wrap:break-word}
  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important;min-height:44px;max-width:100%}
- .form-grid,.builder-grid,.custom-config-form,.account-grid,.benchmark-filters,.capture-metadata{grid-template-columns:minmax(0,1fr)!important;gap:16px}
+ .form-grid,.builder-grid,.custom-config-form,.account-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px}
  fieldset,.form-grid>*,.panel>*,.flow-panel,.builder-step{min-width:0}
- .flow-heading{margin:16px 0!important}
  .flow-panel,.builder-step{padding:14px!important}
  .flow-panel:not([hidden]){min-height:0!important}
- .flow-navigation{gap:6px;padding:8px 0;margin-bottom:12px}
- .flow-navigation button{min-width:0;padding:8px 4px;font-size:12px}
- .flow-navigation button small{display:none}
  .flow-footer{padding:12px 14px;gap:10px;flex-wrap:wrap}
  .flow-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap}
  .flow-footer>button{flex:0 1 auto;min-width:0;min-height:44px;padding:9px!important;font-size:12px;white-space:nowrap}
@@ -43,7 +34,7 @@
  .configurator-modebar button{min-width:0;padding:10px 5px;font-size:12px;white-space:normal}
  .build-choice-grid,.upgrade-choice-grid,.market-grid{grid-template-columns:minmax(0,1fr)!important}
  .build-choice-card,.upgrade-choice-card{min-width:0;padding:16px!important}
- .result-actions,.capture-upload-actions{gap:10px;flex-wrap:wrap}
+ .result-actions{gap:10px;flex-wrap:wrap}
  .result-actions>button,.result-actions>a{flex:1 1 150px;min-width:0;white-space:normal;min-height:44px;text-align:center;padding:10px 12px}
  .modal-backdrop{padding:10px;align-items:center}
  .modal-dialog{width:100%!important;min-width:0!important;max-width:100%!important;max-height:calc(100dvh - 20px);overflow-y:auto;border-radius:12px}
@@ -51,27 +42,6 @@
  .modal-heading{padding:14px 16px!important;gap:12px}
  .modal-heading h3{font-size:18px;min-width:0}
  .modal-close{min-width:44px;min-height:44px}
- .benchmark-page{gap:14px}
- .benchmark-tabs{margin:0 0 8px}
- .benchmark-filter-toggle{display:block;width:100%;margin-bottom:12px;min-height:44px}
- #benchmark-filters:not(.mobile-filters-open){display:none}
- .benchmark-table-wrap{width:100%;max-width:100%;min-width:0;overflow:auto;max-height:none!important;border:0}
- .benchmark-measurements-table{display:block;min-width:0!important;width:100%;background:transparent}
- .benchmark-measurements-table thead{display:none}
- .benchmark-measurements-table tbody{display:grid;gap:12px}
- .benchmark-measurements-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
- .benchmark-measurements-table tbody th,.benchmark-measurements-table tbody td{display:grid;align-content:start;gap:4px;min-width:0;padding:0;border:0;overflow-wrap:anywhere;font-size:14px}
- .benchmark-measurements-table tbody th{grid-column:1/-1}
- .benchmark-measurements-table tbody td::before{font-size:12px;color:var(--text-muted);font-weight:400}
- .benchmark-measurements-table tbody td:nth-child(2)::before{content:'Процессор'}
- .benchmark-measurements-table tbody td:nth-child(3)::before{content:'Видеокарта'}
- .benchmark-measurements-table tbody td:nth-child(4)::before{content:'Средний FPS'}
- .benchmark-measurements-table tbody td:nth-child(5)::before{content:'1% Low'}
- .benchmark-measurements-table tbody td:nth-child(6)::before{content:'Выборка'}
- .benchmark-measurements-table tbody td:nth-child(7)::before{content:'Сравнить'}
- .benchmark-measurements-table input[type=checkbox]{width:24px;height:24px}
- .benchmark-measurements-table .benchmark-number{font-size:20px;white-space:normal}
- .benchmark-compare>div{grid-template-columns:minmax(0,1fr)!important}
  .home-hero{display:flex!important;flex-direction:column;min-height:0}
  .home-hero-copy{order:1;padding:22px 18px!important}
  .home-hero-copy h1{font-size:32px;line-height:1.15}
@@ -101,18 +71,11 @@
  .fps-chart-change strong{font-size:23px}
  .source-segments{display:flex;flex-wrap:wrap;gap:6px}
  .source-segments button{flex:1 1 95px;min-width:0;white-space:normal;min-height:44px;padding:10px 6px}
- .benchmark-measurements-table tbody th{width:100%!important;max-width:none!important;min-width:0!important}
- .benchmark-games-tab>.result-actions,.fpshq-reference>.result-actions{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
- .benchmark-games-tab>.result-actions>button,.fpshq-reference>.result-actions>button{min-width:0;padding:8px;font-size:13px;flex:none}
- .benchmark-extra>summary{min-height:44px;padding:12px 0;font-size:14px;cursor:pointer}
- .benchmark-extra>.panel{margin-top:12px}
  .category-grid button{display:flex;align-items:center;gap:8px;padding:12px;min-height:76px;text-align:left}
  .category-grid button .category-visual{width:40px!important;height:40px!important;flex:0 0 40px;margin:0;aspect-ratio:1}
  .category-grid button .category-visual img{width:100%;height:100%;object-fit:contain}
  .category-grid button>span{min-width:0;padding:0;font-size:12px;white-space:normal;overflow-wrap:normal}
  .category-grid button>span svg{display:none}
- .benchmark-page-heading{display:grid;gap:16px}
- .benchmark-page-heading>.primary-btn{width:100%;white-space:normal}
  .site-header{padding-top:max(10px,env(safe-area-inset-top))!important}
  .content{padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important;padding-bottom:max(36px,env(safe-area-inset-bottom))!important}
  .configuration-form.flow-form{padding:0!important;border:0!important;background:transparent;box-shadow:none;max-width:100%}
@@ -162,7 +125,7 @@ label.checkbox-label:has(small) > input,label.compact-setting:has(small) > input
  .configuration-form :is(.primary-btn,.secondary-btn) {align-items:center;justify-content:center}
 }
 
-.compact-offer :is(.offer-evidence,.price-history) > summary {min-height:36px;padding-block:7px;color:var(--accent-text);font-weight:600}
+.compact-offer .offer-evidence > summary {min-height:36px;padding-block:7px;color:var(--accent-text);font-weight:600}
 .quality-standard .quality-heading {align-items:center}
 .quality-standard .quality-heading::after {align-self:center}
 @media (max-width:760px) {

@@ -105,27 +105,19 @@ class AdaptiveFpsServiceTests(unittest.TestCase):
         self.assertIsNone(result["gpu_oriented_gain_fps"])
         self.assertEqual(result["requirements_anchored_scenario_gain_fps"], 13)
 
-    def test_unknown_game_still_has_a_numeric_catalog_gpu_reference(self):
-        result = predict_adaptive_fps(self.cpu, self.gpu, "Unmatched Test Game", {
-            "resolution": "1440p", "preset": "high"})
-        self.assertEqual(result["result_type"], "gpu_reference_only")
-        self.assertIsNone(result["average_fps"])
-        self.assertIsNotNone(result["gpu_oriented_fps"])
-        self.assertEqual(result["technical_details"]["status"], "catalog_gpu_reference_only")
-        self.assertGreater(result["gpu_oriented_fps"], 0)
-        self.assertEqual(result["best_available_fps"], result["gpu_oriented_fps"])
-        self.assertEqual(result["best_available_fps_basis"], "gpu_reference_only")
-
-    def test_unknown_game_returns_a_labeled_number_for_every_supported_resolution(self):
+    def test_unknown_game_abstains_at_every_supported_resolution(self):
         for resolution in ("1080p", "1440p", "4K"):
             with self.subTest(resolution=resolution):
-                result = predict_adaptive_fps(self.cpu, self.gpu, "No Catalog Match", {
+                result = predict_adaptive_fps(self.cpu, self.gpu, "Audit unknown fake game", {
                     "resolution": resolution, "preset": "high"})
-                self.assertGreater(result["best_available_fps"], 0)
-                self.assertEqual(result["best_available_fps_basis"], "gpu_reference_only")
+                self.assertEqual(result["result_type"], "unavailable")
+                self.assertEqual(result["availability_reason"], "unknown_game")
                 self.assertIsNone(result["average_fps"])
+                self.assertIsNone(result["gpu_oriented_fps"])
+                self.assertIsNone(result["best_available_fps"])
+                self.assertFalse(result["can_rank"])
+                self.assertFalse(result["can_evaluate_target"])
                 self.assertEqual(result["settings"]["resolution"], resolution)
-                self.assertIsNotNone(result["source_settings"]["resolution"])
 
     def test_legacy_system_estimate_also_exposes_fpshq_gpu_reference_for_5090(self):
         cpu = SimpleNamespace(name="AMD Ryzen 5 5600", raw_score=21819)
@@ -186,7 +178,7 @@ class AdaptiveFpsServiceTests(unittest.TestCase):
         self.assertEqual(coverage["games_with_external_gpu_curve"], 16441)
         self.assertEqual(coverage["gpu_only_tier_games"], 16427)
         self.assertEqual(coverage["games_without_title_specific_gpu_or_system_estimate"], 1)
-        self.assertEqual(coverage["games_with_generic_gpu_catalog_reference_available"], 16447)
+        self.assertEqual(coverage["games_with_generic_gpu_catalog_reference_available"], 0)
         self.assertEqual(coverage["external_model_estimate_records"], 197292)
 
 
@@ -195,7 +187,7 @@ if __name__ == "__main__":
 
 
 class FallbackMetadataTests(unittest.TestCase):
-    def test_steam_fallback_replaces_old_gpu_caption(self):
+    def test_steam_assumption_is_separate_from_game_fps(self):
         from unittest.mock import patch
         from types import SimpleNamespace
         from app.services.adaptive_fps import predict_adaptive_fps
@@ -206,10 +198,13 @@ class FallbackMetadataTests(unittest.TestCase):
              patch('app.services.steam_storage.current_status', return_value={'source_url': 'https://store.steampowered.com/app/1/'}), \
              patch('app.services.adaptive_fps._steam_standard_fps', return_value=assumption):
             result = predict_adaptive_fps(SimpleNamespace(), SimpleNamespace(), 'test')
-        self.assertNotEqual(result['confidence_label'], 'old GPU-only caption')
-        self.assertEqual(result['confidence'], 'very_low')
-        self.assertEqual(result['average_fps'], 60)
-        self.assertEqual(result['sources'][0]['url'], 'https://store.steampowered.com/app/1/')
+        self.assertEqual(result['result_type'], 'gpu_reference_only')
+        self.assertIsNone(result['average_fps'])
+        self.assertFalse(result['can_evaluate_target'])
+        scenario = result['requirements_heuristic']
+        self.assertEqual(scenario['confidence'], 'very_low')
+        self.assertEqual(scenario['scenario_fps'], 60)
+        self.assertEqual(scenario['source_url'], 'https://store.steampowered.com/app/1/')
 
     def test_steam_assumption_cannot_replace_measurement(self):
         from unittest.mock import patch

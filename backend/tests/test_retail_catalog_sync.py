@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.api.catalog_public import categories
 from app.core.stores import PARTNER_CATALOG_SOURCES
-from app.db.models import Base, CatalogAccess, CatalogObservation, CatalogDailyPrice, CatalogProduct, StoreOffer
+from app.db.models import Base, CatalogAccess, CatalogImport, CatalogProduct, StoreOffer
 from app.schemas.offers import OfferInput, SearchOffers
 from app.services.catalog_files import CatalogError
 from app.services.offers import search_offers, upsert
@@ -70,19 +70,24 @@ class RetailCatalogTests(unittest.TestCase):
         self.assertEqual(canonical.read_bytes(), legacy.read_bytes())
         self.assertTrue(import_price_pack(self.engine, self.root, 'e2e4')['idempotent'])
 
-    def test_e2e4_price_history_is_saved_and_idempotent(self):
-        from app.services.catalog_history import price_history
+    def test_e2e4_reuse_preserves_current_price_and_source_date(self):
         self.write_pack('e2e4', 20000)
-        import_price_pack(self.engine, self.root, 'e2e4')
+        first = import_price_pack(self.engine, self.root, 'e2e4')
         with Session(self.engine) as db:
-            product = db.scalar(select(CatalogProduct).where(CatalogProduct.source == 'e2e4'))
-            history = price_history(db, product.key, 14)
-            self.assertEqual([row['price_rub'] for row in history['observations']], [20000])
-            db.query(CatalogDailyPrice).delete()
+            receipt = db.get(CatalogImport, first['import_key'])
+            receipt.report = json.dumps({**json.loads(receipt.report), 'history_complete': True, 'history_rows': 1})
             db.commit()
-        self.assertTrue(import_price_pack(self.engine, self.root, 'e2e4')['idempotent'])
+        with patch('app.services.retail_catalog_sync.prepare_import', side_effect=AssertionError('unchanged file')):
+            repeat = import_price_pack(self.engine, self.root, 'e2e4')
+        self.assertEqual(repeat['import_key'], first['import_key'])
+        self.assertTrue(repeat['idempotent'])
+        self.assertNotIn('history_rows', repeat)
+        self.assertNotIn('history_complete', repeat)
         with Session(self.engine) as db:
-            self.assertEqual(db.scalar(select(func.count()).select_from(CatalogDailyPrice)), 1)
+            offer = db.scalar(select(StoreOffer).where(StoreOffer.source == 'e2e4'))
+            self.assertEqual(offer.price_rub, 20000)
+            self.assertEqual(offer.observed_at, datetime.fromisoformat(NOW).astimezone(timezone.utc).replace(tzinfo=None))
+            self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)), 1)
 
     def test_startup_creates_manual_feed_schemas_and_rights_once(self):
         from app.schemas.catalog import CatalogSchema, CatalogRights
@@ -153,7 +158,7 @@ class RetailCatalogTests(unittest.TestCase):
                 self.assertTrue(import_price_pack(self.engine, self.root, source)['idempotent'])
 
         with Session(self.engine) as db:
-            self.assertEqual(db.scalar(select(func.count()).select_from(CatalogObservation)), 4)
+            self.assertEqual(db.scalar(select(func.count()).select_from(CatalogProduct)), 4)
             base = {'query': 'RTX 5060', 'sources': list(PARTNER_CATALOG_SOURCES), 'catalog_only': True, 'limit': 2}
             first = search_offers(db, SearchOffers(**base))
             second = search_offers(db, SearchOffers(**base, offset=2))
@@ -257,3 +262,57 @@ class RetailCatalogTests(unittest.TestCase):
             offer = db.scalar(select(StoreOffer).where(StoreOffer.source == 'e2e4'))
             self.assertEqual(offer.price_rub, 24000)
         self.network.assert_not_called()
+
+
+    def test_interrupted_upload_is_recovered_without_reexecuting_it(self):
+        from app.api import catalog_uploads as uploads
+        from app.db.models import CatalogUploadJob
+        from fastapi import HTTPException
+
+        job_id = 'a' * 32
+        completed_id = 'b' * 32
+        folder = self.root / 'catalog-import' / 'e2e4'
+        folder.mkdir(parents=True)
+        staged = folder / f'.upload-{job_id}.xlsx'
+        incoming = folder / f'.incoming-{job_id}.zip'
+        canonical = folder / 'price.xlsx'
+        for file in (staged, incoming, canonical):
+            file.write_bytes(b'fixture')
+        with patch.object(uploads, 'engine', self.engine), patch.object(uploads, '_import_staged') as importer:
+            importer.return_value = {'status': 'imported', 'published': 1}
+            uploads._register_job(completed_id, 42, 'e2e4')
+            uploads._run_import_job(completed_id, ('e2e4',))
+            uploads._register_job(job_id, 42, 'e2e4')
+            with self.assertRaises(HTTPException) as conflict:
+                uploads._register_job('c' * 32, 99, 'e2e4')
+            self.assertEqual(conflict.exception.status_code, 409)
+            with Session(self.engine) as db:
+                db.get(CatalogUploadJob, job_id).status = 'running'
+                db.commit()
+
+            uploads.recover_catalog_uploads()
+            uploads._run_import_job(job_id, ('e2e4',))
+            uploads._run_import_job(completed_id, ('e2e4',))
+            importer.assert_called_once()
+            self.assertFalse(staged.exists())
+            self.assertFalse(incoming.exists())
+            self.assertEqual(canonical.read_bytes(), b'fixture')
+            with Session(self.engine) as db:
+                self.assertEqual(db.get(CatalogUploadJob, job_id).status, 'failed')
+                self.assertEqual(db.get(CatalogUploadJob, completed_id).status, 'imported')
+
+    def test_job_status_requires_admin_and_job_owner(self):
+        from types import SimpleNamespace
+        from app.api import catalog_uploads as uploads
+        from app.core.config import settings
+        from fastapi import HTTPException
+
+        job_id = 'd' * 32
+        with patch.object(uploads, 'engine', self.engine):
+            uploads._register_job(job_id, 42, 'e2e4')
+        with Session(self.engine) as db, patch.object(settings, 'catalog_admin_user_ids', '42,43'):
+            self.assertEqual(uploads.import_job_status(job_id, SimpleNamespace(id=42), db)['status'], 'processing')
+            for user_id, expected in ((43, 404), (44, 403)):
+                with self.assertRaises(HTTPException) as error:
+                    uploads.import_job_status(job_id, SimpleNamespace(id=user_id), db)
+                self.assertEqual(error.exception.status_code, expected)

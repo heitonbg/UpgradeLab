@@ -503,31 +503,27 @@ def _search_offers(db, payload):
         for offer in offers:
             offer['catalog_specs'] = specs_by_id[offer['id']]
     confirmed_prices = sum(offer['price_trust'] == 'verified' for offer in offers)
-    catalog_status = None
-    if 'regard' in payload.sources and not source_counts['regard']:
-        if projected is not None:
-            from app.services.search_projection import regard_search_status
-            catalog_status = regard_search_status(db)
-        else:
-            from fastapi import Response
-            from app.api.catalog_public import catalog_readiness
-            catalog_status = catalog_readiness(db, Response())['status']
+    from app.services.catalog_freshness import catalog_source_state
+    catalog_states = set()
     for status in statuses:
         source = status['source']
         count = source_counts[source]
         status['matched_count'] = count
-        if source == 'regard':
-            status['catalog_result'] = ('matches' if count else
-                'catalog_empty' if catalog_status in ('not_imported', 'empty_or_historical') else
-                'catalog_restricted' if catalog_status == 'not_authorized' else 'no_matches')
-        elif payload.catalog_only and source in PARTNER_CATALOG_SOURCES:
-            access = db.get(CatalogAccess, source)
-            rights = validated_rights(access) if access else None
-            status['catalog_result'] = ('matches' if count else 'catalog_empty' if not access else
-                'catalog_restricted' if not rights or not rights.public_display or not access.public_enabled else 'no_matches')
+        if source == 'regard' or payload.catalog_only and source in PARTNER_CATALOG_SOURCES:
+            if count:
+                status['catalog_result'] = 'matches'
+                continue
+            state = catalog_source_state(db, source)['status']
+            status['catalog_result'] = {
+                'not_imported': 'catalog_empty', 'empty': 'catalog_empty',
+                'not_authorized': 'catalog_restricted', 'historical': 'catalog_historical',
+            }.get(state, 'no_matches')
+            catalog_states.add(status['catalog_result'])
     reason = ('matches' if offers else 'filtered' if filtered_matches else
-              'catalog_empty' if catalog_status in ('not_imported', 'empty_or_historical') else
-              'catalog_restricted' if catalog_status == 'not_authorized' else
+              'no_matches' if 'no_matches' in catalog_states else
+              'catalog_historical' if 'catalog_historical' in catalog_states else
+              'catalog_restricted' if 'catalog_restricted' in catalog_states else
+              'catalog_empty' if 'catalog_empty' in catalog_states else
               'source_unavailable' if unavailable else 'no_matches')
     return {"offers": offers, "sources": statuses, "candidates": candidates, "facets": facets,
             "diagnostics": {"reason": reason, "matched": sum(source_counts.values()), "excluded_by_filters": filtered_matches,

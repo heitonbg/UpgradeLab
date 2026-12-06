@@ -2,10 +2,11 @@
 import unittest,json
 from unittest.mock import patch
 from sqlalchemy import select,func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 import test_regard_feed as fixtures
 from test_regard_feed import xlsx,BASE
-from app.db.models import CatalogDailyPrice,CatalogSyncRun,CatalogProduct
+from app.db.models import CatalogImport,CatalogSyncRun,CatalogProduct
 from app.services.regard_sync import synchronize,sync_lock,download
 from app.services.catalog_files import CatalogError
 
@@ -20,16 +21,17 @@ class DailySyncTests(unittest.TestCase):
   with patch('app.services.regard_feed.RegardFeedAdapter.read',side_effect=AssertionError('identical bytes must not be parsed')):second=self.sync()
   self.assertTrue(second['receipt']['idempotent'])
   with Session(self.fixture.engine) as db:
-   self.assertEqual(db.scalar(select(func.count()).select_from(CatalogDailyPrice)),1)
-   self.assertEqual(db.get(CatalogDailyPrice,('regard:123','2026-11-09')),None)
+   self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),1)
    self.assertEqual([r.status for r in db.scalars(select(CatalogSyncRun).order_by(CatalogSyncRun.started_at))],['succeeded','unchanged'])
- def test_failure_rolls_back_catalog_and_history(self):
+ def test_failure_rolls_back_current_catalog_and_receipt(self):
   self.sync()
   f=self.fixture;f.file.write_bytes(xlsx(BASE[:-1]+[(25,{'A':'123','F':'AMD Ryzen 5 5600 OEM','G':'5100'})]))
-  with patch('app.services.catalog_history.record_prices',side_effect=RuntimeError('simulate storage failure')):
-   with self.assertRaises(RuntimeError):self.sync()
+  with f.engine.begin() as conn:
+   conn.exec_driver_sql("CREATE TRIGGER reject_receipt BEFORE INSERT ON catalog_imports "
+                        "BEGIN SELECT RAISE(FAIL, 'simulate storage failure'); END")
+  with self.assertRaises(IntegrityError):self.sync()
   with Session(f.engine) as db:
-   row=db.scalar(select(CatalogDailyPrice));self.assertEqual(row.price_kopecks,500000)
+   self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),1)
    item=db.scalar(select(CatalogProduct));self.assertEqual(float(json.loads(item.payload)['price']),5000)
    self.assertIn('failed',[r.status for r in db.scalars(select(CatalogSyncRun))])
  def test_authorized_automatic_download_uses_same_import_and_cleans_spool(self):
@@ -47,7 +49,7 @@ class DailySyncTests(unittest.TestCase):
    result=synchronize(f.engine,f.mapping,rights,analysis=True,min_products=1,transport=FakeTransport())
   self.assertEqual(result['receipt']['accepted'],1);self.assertEqual(result['download']['status'],200)
   self.assertTrue(all(not path.exists() for path in directories))
-  with Session(f.engine) as db:self.assertEqual(db.scalar(select(func.count()).select_from(CatalogDailyPrice)),1)
+  with Session(f.engine) as db:self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),1)
 
  def test_zero_public_candidates_rejected_before_apply(self):
   self.sync()
@@ -66,7 +68,8 @@ class DailySyncTests(unittest.TestCase):
   f.file.write_bytes(xlsx(old))
   with self.assertRaisesRegex(CatalogError,'older_than_last_success'):self.sync()
   with Session(f.engine) as db:
-   self.assertEqual(db.scalar(select(CatalogDailyPrice)).source_day,'2026-11-09')
+   receipt=json.loads(db.scalar(select(CatalogImport)).report)
+   self.assertEqual(receipt['source_updated_at'],'2026-11-09T14:30:00+00:00')
    self.assertEqual(db.scalar(select(func.count()).select_from(CatalogProduct)),1)
 
  def test_process_lock_rejects_second_executor(self):

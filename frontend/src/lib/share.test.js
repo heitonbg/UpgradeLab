@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { offerLink } from './shoppingList.js'
 import { buildShareUrl, listingShareUrl, shareLink, sharedBuildUrl } from './share.js'
 
 test('shared configuration opens configurator with the exact manual parts',()=>{
@@ -26,4 +27,14 @@ test('sharing copies directly even when native share is available',async()=>{
 test('saved link routes to custom configurator and drops unrelated URL state',()=>{
  globalThis.window={location:{href:'https://example.test/?reset=private',origin:'https://example.test',pathname:'/'}}
  const url=new URL(sharedBuildUrl('abc'));assert.equal(url.searchParams.get('tab'),'calculator');assert.equal(url.searchParams.get('scenario'),'custom');assert.equal(url.searchParams.get('shared'),'abc');assert.equal(url.searchParams.has('reset'),false);delete globalThis.window
+})
+
+test('purchase links accept the exact listing route and safe HTTPS product links', () => {
+  assert.equal(offerLink('/?tab=marketplace&listing=42'), '/?tab=marketplace&listing=42')
+  assert.equal(offerLink('https://www.regard.ru/product/42/'), 'https://www.regard.ru/product/42/')
+  assert.equal(offerLink('https://moscow.e2e4online.ru/catalog/item/42/'), 'https://moscow.e2e4online.ru/catalog/item/42/')
+  for (const bad of ['//example.test/', 'http://example.test/', 'https://user@example.test/',
+    'javascript:void(0)', '/?tab=marketplace&listing=42&redirect=other']) {
+    assert.equal(offerLink(bad), '')
+  }
 })

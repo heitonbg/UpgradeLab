@@ -47,8 +47,6 @@ class Settings(BaseSettings):
     openrouter_max_output_tokens: int = Field(default=1200,ge=100,le=4000)
     openrouter_timeout_seconds: int = Field(default=20,ge=3,le=30)
     catalog_preliminary_hours: int = Field(default=72, ge=24, le=168)
-    benchmark_reviewer_emails: str = ''
-    benchmark_import_on_start: bool = False
     regard_download_enabled: bool = False
     regard_daily_sync_enabled: bool = Field(default_factory=lambda: os.getenv("AMVERA") == "1")
     regard_daily_sync_interval_seconds: int = Field(default=86400, ge=3600, le=604800)

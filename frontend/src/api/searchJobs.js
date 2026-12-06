@@ -48,9 +48,9 @@ export async function runSearch(kind, payload, { onProgress, send = request, sle
       clear()
       return job.result
     }
-    if (job.status === 'failed') {
+    if (job.status === 'failed' || job.status === 'cancelled') {
       clear()
-      throw new Error(job.error || 'Поиск не завершился. Повторите подбор.')
+      throw new Error(job.error || (job.status === 'cancelled' ? 'Поиск отменён.' : 'Поиск не завершился. Повторите подбор.'))
     }
     await sleep(job.status === 'queued' ? 5000 : 4000)
   }

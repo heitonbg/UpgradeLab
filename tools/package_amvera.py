@@ -26,10 +26,10 @@ CORS_ORIGINS=https://frontupgradelab-iwrawww.msk1.amvera.tech
 COOKIE_SECURE=true
 COOKIE_SAMESITE=none
 CATALOG_ADMIN_USER_IDS=<числовой ID аккаунта администратора>
-REGARD_BOOTSTRAP_ON_START=true
-REGARD_DOWNLOAD_ENABLED=true
+REGARD_BOOTSTRAP_ON_START=false
+REGARD_DOWNLOAD_ENABLED=false
 REGARD_PRICE_URL=https://www.regard.ru/api/site/pricelist
-REGARD_DAILY_SYNC_ENABLED=true
+REGARD_DAILY_SYNC_ENABLED=false
 REGARD_DAILY_SYNC_INTERVAL_SECONDS=86400
 STEAM_WORKER_ENABLED=true
 OPENROUTER_SEARCH_ENABLED=false
@@ -37,19 +37,19 @@ OPENROUTER_ALLOW_PAID_WEB=false
 
 `CATALOG_ADMIN_USER_IDS` — ID из `/api/auth/me`; несколько ID разделяются запятой. Без этой переменной панель загрузки прайсов недоступна. `CORS_ORIGINS` должен в точности совпадать с HTTPS-origin frontend. Steam worker запускается backend-процессом, отдельный проект для него не создавайте.
 
-Оставьте существующие `SOURCE_PERMISSIONS` и подтверждения доступа Регарда без изменений. Если Data пустая, для разрешённого ежедневного импорта Регарда отдельно положите в `/data` файлы `price.xlsx`, `regard-schema.json` и `regard-rights.json`; права должны разрешать необходимое скачивание и публичный показ. Для существующей Data эти файлы и SQLite сохраняйте. Повторный SHA-256 обрабатывается идемпотентно.
+Оставьте существующие `SOURCE_PERMISSIONS` и подтверждения доступа Регарда без изменений. Подготовьте `regard-schema.json` и `regard-rights.json` в `/data` для ручного импорта Регарда. Публичный показ требует подтверждённых прав. Загружайте актуальный XLSX через административную панель. Для существующей Data эти файлы и SQLite сохраняйте. Повторный SHA-256 обрабатывается идемпотентно.
 
 Для e2e4 и KNS backend создаёт отсутствующие схемы и права в `/data/catalog-import/e2e4/` и `/data/catalog-import/kns/`. Откройте в профиле «Загрузка прайсов» и выберите магазин. Для e2e4 укажите XLSX или ZIP с одним XLSX. Для KNS укажите XLS или ZIP с одним XLS. KNS импортирует цены в RUB/RUR. Лимит загрузки для этих двух магазинов составляет 32 МиБ. Прайсы публикуются после проверки без рестарта.
 
-Для CompDay и X-Com заранее разместите в Data backend-проекта `/data/catalog-import/<source>/schema.json` и `rights.json`. Затем загрузите прайс через ту же панель. Ежедневная загрузка действует для Регарда при наличии соответствующего разрешения. Проверьте каталог по `/api/catalog/categories` и через поиск.
+Для CompDay и X-Com заранее разместите в Data backend-проекта `/data/catalog-import/<source>/schema.json` и `rights.json`. Затем загрузите прайс через ту же панель. В этой конфигурации прайсы обновляются вручную. Проверьте каталог по `/api/catalog/categories` и через поиск.
 
 SQL-поиск включается после создания проекции v2. Сначала проверьте на копии SQLite с реальными импортами. Для заполнения существующей базы выделите окно обслуживания и остановите импорты. Из корня backend выполните `python -m scripts.rebuild_offer_projection /data/pc_upgrade.db --backup /data/backups/pc_upgrade.before-search-v2.db`. Каталог backups должен существовать, файл резервной копии должен быть новым. Для возврата к прежнему поиску установите `OFFERS_SQL_PROJECTION_ENABLED=false` и перезапустите backend. `OFFERS_SEARCH_SLOW_MS=500` включает сводные замеры без поискового текста, города и идентификаторов пользователей. Значение 0 отключает запись.
 
-BENCHMARK_REVIEWER_EMAILS: укажите email своих аккаунтов модераторов через запятую. Новые замеры pending до проверки. Очередь GET /api/benchmarks/submissions/review-queue; закрытый frametime GET /api/benchmarks/submissions/{id}/capture; решение PATCH /api/benchmarks/submissions/{id}. Распознавание файла не доказывает подлинность.
+Старую SQLite можно открыть новой версией без удаления таблиц. Чтобы удалить таблицы ценовых рядов и пользовательских измерений, остановите процессы записи и выполните `python -m scripts.retire_optional_features /data/pc_upgrade.db` для просмотра списка. После проверки восстановления Data и прогона на отдельной SQLite добавьте `--apply`. Скрипт сохраняет текущие предложения, снимки сборок, квитанции импорта и эталонные измерения FPS. Уплотнение SQLite выполняется отдельно, в окно обслуживания.
 
 Steam: worker запускается backend автоматически, отдельный проект не требуется. Очередь и кеш используют ту же SQLite в /data; supervisor восстанавливает worker после падения. Новые SQLite используют DELETE/FULL; существующий WAL не конвертируется автоматически. Linux/container smoke на реальном хранилище ещё не выполнен: при необходимости запустите python -m scripts.steam_linux_smoke на отдельной временной БД.
 
-После запуска проверьте /api/health, /api/catalog/readiness и /docs; затем авторизацию, общую ссылку, загрузку замера и подбор ПК с настоящего frontend origin. Целевой FPS основан на некалиброванной модели; вариант с доплатой показан отдельно. Docker и работа на Amvera из текущей среды не проверялись; deployment не выполнялся.
+После запуска проверьте /api/health, /api/catalog/readiness, /api/catalog/availability и /docs. Затем проверьте авторизацию, общую ссылку, ручную загрузку прайса и подбор ПК с настоящего frontend origin. Целевой FPS основан на некалиброванной модели. Вариант с доплатой показан отдельно.
 """
 FRONTEND_GUIDE="""# Frontend Amvera — текущий релиз
 
@@ -58,7 +58,7 @@ FRONTEND_GUIDE="""# Frontend Amvera — текущий релиз
 Backend: https://backupgradelab-iwrawww.msk1.amvera.tech
 Frontend: https://frontupgradelab-iwrawww.msk1.amvera.tech
 
-Сначала обновите backend из парного ZIP. Общие снимки сборок и импорт CSV/JSON используют его новые API. Создание снимка требует входа, чтение публичной ссылки — нет. Для объявления копируется прямая ссылка. Для обоих проектов содержимое ZIP размещается непосредственно в Code, без дополнительной внешней папки. Deployment не выполнялся.
+Сначала обновите backend из парного ZIP. Для создания снимка требуется вход. Чтение снимка доступно по публичной ссылке. Для объявления копируется прямая ссылка. Содержимое ZIP размещается непосредственно в Code.
 """
 
 def files(kind):
@@ -90,7 +90,7 @@ def package(output):
             required=BACKEND_FILES if kind=='backend' else FRONTEND_FILES
             assert required.issubset(names),(kind,'missing root files')
             if kind=='backend':
-                for n in ('app/api/shared_builds.py','app/services/benchmark_capture.py','app/services/target_selection.py','scripts/startup.py','app/services/steam_lifecycle.py','app/services/steam_http.py','app/services/steam_storage.py','app/services/steam_parser.py','app/api/steam_requirements.py','app/workers/steam_requirements_worker.py','app/data/steam_game_index.json','scripts/steam_linux_smoke.py'):assert n in names
+                for n in ('app/api/shared_builds.py','app/services/target_selection.py','scripts/startup.py','app/services/steam_lifecycle.py','app/services/steam_http.py','app/services/steam_storage.py','app/services/steam_parser.py','app/api/steam_requirements.py','app/workers/steam_requirements_worker.py','app/data/steam_game_index.json','app/data/benchmarks/measurements.json','scripts/steam_linux_smoke.py','scripts/retire_optional_features.py'):assert n in names
             for n in names:
                 p=Path(n)
                 assert not p.is_absolute() and '..' not in p.parts
@@ -105,4 +105,4 @@ def package(output):
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(manifest,indent=2))
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default=str(ROOT/'.artifacts/amvera-release'));args=parser.parse_args();package(args.output)
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default=str(ROOT/'.artifacts/deployment/current'));args=parser.parse_args();package(args.output)

@@ -5,7 +5,6 @@ import './tokens.css'
 import './index.css'
 import './redesign.css'
 import './controls.css'
-import './benchmarks.css'
 import './fixes.css'
 import './mobile.css'
 

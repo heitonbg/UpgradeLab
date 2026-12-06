@@ -23,7 +23,7 @@ from app.services.offers import search_offers
 from app.services.search_projection import rebuild
 
 
-def run(size, repeats, clients, compare=False, mixed=False, memory=False, linked=0, only=None):
+def run(size, repeats, clients, compare=False, mixed=False, memory=False, linked=0, only=None, projection=False):
     with TemporaryDirectory() as directory, ExitStack() as cleanup:
         engine = create_engine('sqlite:///' + (Path(directory) / 'profile.db').as_posix())
         cleanup.callback(engine.dispose)
@@ -68,7 +68,7 @@ def run(size, repeats, clients, compare=False, mixed=False, memory=False, linked
                     id=1, title=names[0], price='17000', category='GPU', condition='Б/У', contact='fixture',
                     description='', listing_type='sale', publication_status='active', created_at=observed, updated_at=observed))
                 connection.execute(insert(ListingOwner), dict(listing_id=1, user_id=1))
-            if compare:
+            if compare or projection:
                 rebuild(connection)
 
         @event.listens_for(engine, 'before_cursor_execute')
@@ -124,10 +124,10 @@ def run(size, repeats, clients, compare=False, mixed=False, memory=False, linked
         ]:
             if only is not None and query != only:
                 continue
-            for variant in (('legacy', 'projection') if compare else ('current',)):
+            for variant in (('legacy', 'projection') if compare else ('projection',) if projection else ('current',)):
                 use = patch('app.services.offers.search_page', return_value=None) if variant == 'legacy' else nullcontext()
                 with use, ThreadPoolExecutor(max_workers=clients) as pool:
-                    if compare:
+                    if compare or projection:
                         pool.submit(measure, (query, filters)).result()
                     results = list(pool.map(measure, [(query, filters)] * repeats))
                     peak = None
@@ -163,6 +163,7 @@ if __name__ == '__main__':
     parser.add_argument('--repeats', type=int, default=10)
     parser.add_argument('--clients', type=int, default=1)
     parser.add_argument('--compare', action='store_true')
+    parser.add_argument('--projection', action='store_true', help='Build the projection and measure only the indexed path')
     parser.add_argument('--mixed', action='store_true')
     parser.add_argument('--memory', action='store_true', help='Separate allocation sample, outside latency timings')
     parser.add_argument('--linked', nargs='+', type=int, choices=range(101), default=[0], metavar='PERCENT')
@@ -170,4 +171,4 @@ if __name__ == '__main__':
     args = parser.parse_args()
     for ratio in args.linked:
         for size in args.sizes:
-            run(size, args.repeats, args.clients, args.compare, args.mixed, args.memory, ratio, args.query)
+            run(size, args.repeats, args.clients, args.compare, args.mixed, args.memory, ratio, args.query, projection=args.projection)

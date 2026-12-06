@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.db.models import Hardware
 from app.schemas.offers import LABELS, SearchOffers
-from app.services.assembly_policy import search_queries, part_limit
+from app.services.assembly_policy import search_queries, part_limit, prefer_office_build
 from app.services.automatic_builds import board_matches, memory_matches, memory_candidates, part, office_apu, legacy_entry_gpu
 from app.services.adaptive_builds import platform_candidates, solve_profiles
 from app.services.component_quality import quality_check
@@ -407,13 +407,16 @@ def assemble_resilient(payload, db, search):
             if time.monotonic() >= deadline:
                 break
 
-    result = settle(batches=0)
-    if result:
-        return finish(result)
+    # A local-only draft already searched the unchanged inventory above.
+    # No store lookup or verification can add evidence between those attempts.
+    if not (public_local and without_confirmation):
+        result = settle(batches=0)
+        if result:
+            return finish(result)
 
-    draft=draft_build(request_payload(),db,preferred_source=preferred)
-    if draft:
-        return finish(draft,mode='draft')
+        draft = draft_build(request_payload(), db, preferred_source=preferred)
+        if draft:
+            return finish(draft, mode='draft')
 
     # An outage still has a useful response. These are individual offers, never
     # a claim that an incomplete or incompatible PC is ready to purchase.
@@ -422,6 +425,9 @@ def assemble_resilient(payload, db, search):
     from app.services.partial_budget import partial_budget_plan
     from app.services.physical_fit import cooler_case_clearance
     budget_pool = {category: [row for row in pool[category] if row.id in observed_ids] for category in CATEGORIES}
+    low_budget = prefer_office_build(payload)
+    if low_budget:
+        budget_pool['GPU'] = [row for row in budget_pool['GPU'] if not legacy_entry_gpu(row.name)]
     profiles = platform_candidates(payload)
     hardware = {item.id: item for item in db.scalars(select(Hardware))}
     eligibility = {}
@@ -479,9 +485,8 @@ def assemble_resilient(payload, db, search):
         with delivery_reference_scope(request_payload()):
             delivery_pool = inventory(request_payload(), db, set(), observed=True, for_reference=True)
         selected_gpu = next((row for row in selected_rows if row.category == 'GPU'), None)
-        from app.services.assembly_policy import prefer_office_build
         if payload.selected_gpu_id is None and (
-                prefer_office_build(payload) or selected_gpu is None or legacy_entry_gpu(selected_gpu.name)):
+                low_budget or selected_gpu is None or legacy_entry_gpu(selected_gpu.name)):
             local_rows = [row for row in selected_rows if row.category != 'GPU']
             local_categories = {row.category for row in local_rows}
             mixed = [*local_rows, *(row for category, rows in delivery_pool.items()
@@ -515,6 +520,22 @@ def assemble_resilient(payload, db, search):
         found.append({**part(row, quality),**quote_evidence(row)})
     planned_categories = [category for category in CATEGORIES if not office_plan or category != 'GPU']
     gaps = [category for category in planned_categories if not any(item['type'] == category for item in found)]
+    platform_rows = [row for row in selected_rows if row.category in ('CPU', 'motherboard', 'memory')]
+    compatible_profiles = [profile for index, profile in enumerate(profiles)
+                           if all(index in eligibility[row.id] for row in platform_rows)]
+    sockets = {profile.socket for profile in compatible_profiles}
+    ram_types = {profile.ram_type for profile in compatible_profiles}
+    socket = next(iter(sockets)) if len(sockets) == 1 else ''
+    ram_type = next(iter(ram_types)) if len(ram_types) == 1 else ''
+    missing_queries = {category: queries[category][0] for category in gaps}
+    if socket or ram_type:
+        platform_label = ' '.join(filter(None, (socket, ram_type)))
+        if 'CPU' in gaps and payload.selected_cpu_id is None:
+            missing_queries['CPU'] = f'Процессор {socket}' if socket else f'Процессор для платформы с {ram_type}'
+        if 'motherboard' in gaps:
+            missing_queries['motherboard'] = f'Материнская плата {platform_label}'
+        if 'memory' in gaps and ram_type:
+            missing_queries['memory'] = f'{ram_type} комплект {payload.ram_capacity_gb} ГБ'
     from app.services.partial_budget import planning_reserves
     from app.services.search_links import web_search_links
     reserves = planning_reserves(budget_pool, payload.budget,
@@ -543,15 +564,15 @@ def assemble_resilient(payload, db, search):
         'psu': 'Проверьте точную модель, мощность и разъёмы питания видеокарты.',
         'case': 'Проверьте длину видеокарты, высоту кулера и форм-фактор платы.',
         'cooler': 'Проверьте крепление под сокет и допустимую высоту кулера в корпусе.'}
-    missing = [{'type': category, 'label': PART_LABELS[category], 'query': queries[category][0],
+    missing = [{'type': category, 'label': PART_LABELS[category], 'query': missing_queries.get(category, queries[category][0]),
                 'planning_reserve_rub': allocations.get(category, 0),
                 'planning_advice': planning_advice[category],
                 'budget_limit': allocations.get(category),
                 **missing_diagnostic(category, raw_candidates[category], budget_pool[category],
                     allocations.get(category,0),lambda row:partial_compatible(selected_rows,row),
                     board=next((r for r in selected_rows if r.category=='motherboard'),None)),
-                'web_links': web_search_links(web_source, queries[category][0]),
-                'links': [{'source': source, 'label': LABELS[source], 'url': search_url(source, queries[category][0])}
+                'web_links': web_search_links(web_source, missing_queries.get(category, queries[category][0])),
+                'links': [{'source': source, 'label': LABELS[source], 'url': search_url(source, missing_queries.get(category, queries[category][0]))}
                           for source in active]} for category in (gaps if office_plan else gaps or CATEGORIES)]
     if city_only:
         from app.services.partial_budget import local_planning_reserve
@@ -576,7 +597,9 @@ def assemble_resilient(payload, db, search):
                 hw = hardware.get(row.hardware_id)
                 if category == 'CPU' and payload.selected_cpu_id is not None and row.hardware_id != payload.selected_cpu_id:
                     continue
-                if category == 'GPU' and payload.selected_gpu_id is not None and row.hardware_id != payload.selected_gpu_id:
+                if category == 'GPU' and (
+                        (payload.selected_gpu_id is not None and row.hardware_id != payload.selected_gpu_id)
+                        or (low_budget and legacy_entry_gpu(row.name))):
                     continue
                 eligibility[row.id] = {index for index, profile in enumerate(profiles) if (
                     hw is not None and hw.socket == profile.socket if category == 'CPU'

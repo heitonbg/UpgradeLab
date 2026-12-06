@@ -53,6 +53,22 @@ class AssemblyFallbackTests(unittest.TestCase):
         self.assertEqual(result['search_report']['additional_sources'],[])
         search.assert_not_called()
 
+    def test_local_partial_build_does_not_repeat_failed_draft(self):
+        from unittest.mock import Mock
+        from app.services.assembly_search import assemble_resilient
+
+        payload = BuildRequest(**{**self.payload, 'catalog_only': True,
+                                  'budget': 40000, 'price_sources': ['regard', 'upgradelab']})
+        search = Mock(side_effect=AssertionError('local catalog must not query a store'))
+        for row in self.db.scalars(select(StoreOffer)):
+            row.origin = 'catalog_import'
+        self.db.commit()
+        with patch('app.services.assembly_search.draft_build', return_value=None) as draft:
+            result = assemble_resilient(payload, self.db, search)
+        self.assertEqual(result['status'], 'partial')
+        self.assertEqual(draft.call_count, 1)
+        search.assert_not_called()
+
     def test_failed_product_is_replaced_from_another_store(self):
         for row in self.db.scalars(select(StoreOffer)):
             row.source='yandex'

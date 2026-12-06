@@ -9,7 +9,7 @@ from app.core import price_time
 from app.core.config import settings
 from app.db.models import CatalogSyncRun,CatalogAccess
 from app.services.catalog_files import CatalogError
-from app.services.catalog_import import prepare_import,apply_import,load_schema
+from app.services.catalog_import import prepare_import,apply_import,import_receipt,load_schema
 from app.services.catalog_access import validated_rights
 from app.services.safe_http import SafeSession
 from app.services.network_policy import Policy
@@ -139,7 +139,7 @@ def synchronize(engine,schema_path,rights,*,file=None,audience='development',ana
                     previous=db.scalar(select(CatalogSyncRun).where(CatalogSyncRun.source=='regard',CatalogSyncRun.status.in_(['succeeded','unchanged'])).order_by(CatalogSyncRun.finished_at.desc()))
                     cached=json.loads(previous.report) if previous else {}
                 if cached.get('input_signature')==signature and cached.get('catalog_state')==state:
-                    receipt={**cached['receipt'],'idempotent':True}
+                    receipt={**import_receipt(cached['receipt']),'idempotent':True}
                     result={**cached,'receipt':receipt,'metrics':{'xlsx_parse_skipped':True}}
                 else:
                     native=RegardFeedAdapter(schema.source_utc_offset_minutes).read(source.read_bytes())

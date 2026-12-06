@@ -126,9 +126,20 @@ def products(
             'image_url': payload.get('image_url') or None,
             'product_url': url,
             'url_provenance': payload.get('product_url_origin'),
-            'history_available': True,
         })
     return {'source': source, 'total': total, 'page': page, 'page_size': page_size, 'items': items}
+
+
+@router.get('/availability')
+def catalog_availability(db: DBSession, response: Response):
+    from app.core.stores import PUBLIC_CATALOG_SOURCES
+    from app.services.catalog_freshness import catalog_source_state
+
+    response.headers['Cache-Control'] = 'no-store'
+    sources = [catalog_source_state(db, source, details=True)
+               for source in PUBLIC_CATALOG_SOURCES if source != 'upgradelab']
+    categories = {key for source in sources for key in source.get('usable_categories', ())}
+    return {'sources': sources, 'all_required_categories_covered': set(VALID_CATEGORIES) <= categories}
 
 
 @router.get('/readiness')

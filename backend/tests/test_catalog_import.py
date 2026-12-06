@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import create_engine,select,func
 from sqlalchemy.orm import Session
-from app.db.models import Base,StoreOffer,CatalogProduct,CatalogObservation,CatalogAccess,OfferSearch,SavedBuild
+from app.db.models import Base,StoreOffer,CatalogProduct,CatalogImport,CatalogAccess,OfferSearch,SavedBuild
 from app.services.catalog_import import prepare_import,apply_import,parse_money,normalize
 from app.schemas.catalog import CatalogSchema
 from app.services.catalog_files import CatalogError
@@ -124,12 +124,12 @@ class CatalogImportTests(unittest.TestCase):
     self.assertTrue(self.apply(plan)['idempotent'])
     self.assertEqual(self.prepare()['report']['unchanged'],8)
     with Session(self.engine) as db:self.assertEqual(db.scalar(select(func.count()).select_from(StoreOffer)),8)
- def test_change_price_has_history_and_warning(self):
+ def test_change_price_updates_offer_with_warning(self):
     self.apply();values=rows();values[1][3]='40000';self.write(values)
     plan=self.prepare();self.assertTrue(plan['report']['warnings']);self.apply(plan)
     with Session(self.engine) as db:
       self.assertEqual(db.scalar(select(StoreOffer).where(StoreOffer.category=='GPU')).price_rub,40000)
-      self.assertEqual(db.scalar(select(func.count()).select_from(CatalogObservation)),9)
+      self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),2)
  def test_ti_vram_and_unknown_model(self):
     for name,match in [('GeForce RTX 5060 Ti','ambiguous'),('GeForce RTX 5060 Ti 16GB','matched'),
                        ('GeForce RTX 5060 Ti 8GB','matched'),('GeForce RTX 5070 Ti 16GB','unmatched'),
@@ -277,12 +277,12 @@ class CatalogImportTests(unittest.TestCase):
     plan=self.prepare();config=schema();config['version']='changed';self.schema.write_text(json.dumps(config),encoding='utf-8')
     with self.assertRaises(CatalogError):self.apply(plan)
     self.assertEqual(self.offers(True),[])
- def test_out_of_stock_hides_offer_without_deleting_history(self):
+ def test_out_of_stock_hides_offer_without_deleting_product(self):
     self.apply();values=rows();values[1][5]='no';self.write(values);self.apply()
     self.assertEqual(len(self.offers(True)),7)
     with Session(self.engine) as db:
       self.assertEqual(db.scalar(select(func.count()).select_from(StoreOffer)),8)
-      self.assertEqual(db.scalar(select(func.count()).select_from(CatalogObservation)),9)
+      self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),2)
  def test_real_private_import_does_not_publish(self):
     config=schema();config['fixture']=False;self.write(config=config)
     result=apply_import(self.engine,self.file,self.schema,self.prepare(),rights())
@@ -342,7 +342,7 @@ class CatalogImportTests(unittest.TestCase):
     finally:event.remove(StoreOffer,'before_update',fail)
     with Session(self.engine) as db:
       self.assertEqual(db.scalar(select(StoreOffer.price_rub).where(StoreOffer.category=='GPU')),20000)
-      self.assertEqual(db.scalar(select(func.count()).select_from(CatalogObservation)),8)
+      self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),1)
 
  def test_public_permission_and_revocation(self):
     config=schema();config['fixture']=False;self.write(config=config)

@@ -111,7 +111,7 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
         for profile in profiles:
             try:
                 result = assemble_auto(profile, db, allowed_offer_ids=allowed_offer_ids,
-                                       preferred_source=None, flexible=True, observed=observed)
+                                       preferred_source=None, flexible=True, observed=observed, inventory_rows=eligible)
             except HTTPException as error:
                 if error.status_code != 400:
                     raise
@@ -222,12 +222,17 @@ def solve_profiles(payload, db, allowed_offer_ids, preferred_source=None, observ
                 item.pop("_profile_socket", None)
             return primary
 
-    for flexible in ((True,) if payload.workload=='gaming' and payload.selection_policy=='target_fps' else (False,True)):
+    target_search = payload.workload == 'gaming' and payload.selection_policy == 'target_fps'
+    # The forecast pass already ran the same flexible solver for every profile.
+    if target_search and preferred_source is None:
+        raise last_error
+    for flexible in ((True,) if target_search else (False, True)):
         candidates = []
         for profile in profiles:
             try:
                 result = assemble_auto(profile,db,allowed_offer_ids=allowed_offer_ids,
-                                       preferred_source=preferred_source,flexible=flexible,observed=observed)
+                                       preferred_source=preferred_source,flexible=flexible,observed=observed,
+                                       inventory_rows=eligible)
             except HTTPException as error:
                 if error.status_code != 400:raise
                 last_error=error

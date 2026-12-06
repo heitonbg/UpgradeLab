@@ -5,9 +5,8 @@ from unittest.mock import patch
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from app.db.models import Base, AiDailyBudget, CatalogDailyPrice, CatalogPriceCorrection
+from app.db.models import Base, AiDailyBudget
 from app.services import product_discovery as discovery
-from app.services.catalog_history import source_day, record_prices
 from app.schemas.product_discovery import DiscoveryQuery
 from app.core.config import settings
 
@@ -83,22 +82,5 @@ class DiscoveryTests(DatabaseCase):
   params=transport.body['tools'][0]['parameters'];self.assertEqual(params['max_uses'],1);self.assertEqual(params['engine'],'exa')
   self.assertNotIn('response_format',transport.body)
   with Session(self.engine) as db:self.assertEqual(db.get(AiDailyBudget,'2026-11-10').used_microusd,7000)
-
-class HistoryTests(DatabaseCase):
- def plan(self,date,price):return {'source':'regard','rows':[{'key':'product','source_updated_at':date,'price':price}]}
- def write(self,date,price,receipt):
-  with Session(self.engine) as db:record_prices(db,self.plan(date,price),receipt,180,None);db.commit()
- def test_source_calendar_uses_explicit_offset(self):self.assertEqual(source_day('2026-11-09T22:30:00Z',180),'2026-11-10')
- def test_same_day_correction_one_final_value(self):
-  self.write('2026-11-10T08:00:00Z','100','one');self.write('2026-11-10T09:00:00Z','110','two')
-  with Session(self.engine) as db:
-   rows=list(db.scalars(select(CatalogDailyPrice)));self.assertEqual(len(rows),1);self.assertEqual(rows[0].price_kopecks,11000)
-   self.assertEqual(len(list(db.scalars(select(CatalogPriceCorrection)))),1)
- def test_unchanged_price_still_observed_next_day(self):
-  self.write('2026-11-09T08:00:00Z','100','one');self.write('2026-11-10T08:00:00Z','100','two')
-  with Session(self.engine) as db:self.assertEqual(len(list(db.scalars(select(CatalogDailyPrice)))),2)
- def test_fourteen_calendar_days_only(self):
-  self.write('2026-10-27T08:00:00Z','100','old');self.write('2026-10-28T08:00:00Z','100','boundary')
-  with Session(self.engine) as db:self.assertEqual([r.source_day for r in db.scalars(select(CatalogDailyPrice))],['2026-10-28'])
 
 if __name__=='__main__':unittest.main()

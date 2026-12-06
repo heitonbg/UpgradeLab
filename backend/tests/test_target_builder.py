@@ -54,13 +54,13 @@ class TargetRankingTests(unittest.TestCase):
         self.assertEqual(target_variants([weak, stronger], 120, balanced=True)[0][3], stronger)
         self.assertEqual(target_variants([weak, slower], 120, balanced=True)[0][3], weak)
 
-    def test_balanced_spends_unused_budget_on_stronger_cpu_with_small_modeled_fps_delta(self):
+    def test_balanced_prefers_cheapest_at_goal_among_comparable_options(self):
         gpu = Obj(id=30)
         ryzen_4500 = (Obj(id=31, name='AMD Ryzen 5 4500', raw_score=16000), gpu, 76000, 74)
         ryzen_5600 = (Obj(id=32, name='AMD Ryzen 5 5600', raw_score=21488), gpu, 82000, 72)
         ryzen_5600x = (Obj(id=33, name='AMD Ryzen 5 5600X', raw_score=21819), gpu, 86000, 71)
         self.assertEqual(target_variants([ryzen_4500, ryzen_5600, ryzen_5600x], 60,
-                                         balanced=True)[0][3], ryzen_5600)
+                                         balanced=True)[0][3], ryzen_4500)
 
     def test_balanced_prefers_lower_cost_when_target_is_met_or_difference_is_small(self):
         cpu = Obj(id=1, raw_score=19500)
@@ -207,6 +207,17 @@ class TargetIntegrationTests(unittest.TestCase):
         # estimate. Missing intermediate FPS must not crash or become fake zero.
         self.assertEqual(result['fps'],round(result['fps_result']['average_fps']))
         self.assertEqual(len(result['parts']),8)
+    def test_balanced_keeps_a_modest_cpu_upgrade_but_skips_costly_fps_tie(self):
+        from app.services.target_selection import balanced_build_choice
+
+        economy = ('gpu', 108000, 56, 24000)
+        modest = ('gpu', 113000, 57, 31000)
+        expensive = ('gpu', 141000, 58, 51000)
+        result = balanced_build_choice([economy, modest, expensive], 60,
+            gpu_id=lambda item: item[0], cost=lambda item: item[1],
+            fps=lambda item: item[2], cpu_mark=lambda item: item[3])
+        self.assertEqual(result, modest)
+
     def test_reranking_can_promote_alternative_without_cyclic_response(self):
         import app.services.target_selection as selection
         original = selection.choose_build_roles
@@ -313,6 +324,37 @@ class TargetIntegrationTests(unittest.TestCase):
         self.assertEqual(result['status'], 'partial')
         self.assertFalse(any(part['type'] == 'storage' for part in result['parts']))
         self.assertTrue(any(part['type'] == 'storage' for part in result['missing_parts']))
+
+    def test_incomplete_low_budget_game_build_does_not_suggest_entry_display_gpu(self):
+        self.db.execute(delete(StoreOffer).where(StoreOffer.category=='motherboard'))
+        offer = self.db.scalar(select(StoreOffer).where(StoreOffer.category=='GPU'))
+        gpu = self.db.get(Hardware, offer.hardware_id)
+        gpu.raw_score = 1020
+        offer.price_rub = 2500
+        for model in ('GeForce GT 420', 'GeForce GT 740', 'GeForce GTX 750'):
+            with self.subTest(model=model):
+                gpu.name = offer.name = model
+                self.db.commit()
+
+                result = self.build(selection_policy='target_fps', budget=40000, target_fps=60)
+                self.assertEqual(result['status'], 'partial')
+                self.assertFalse(any(part['type'] == 'GPU' for part in result['parts']))
+                self.assertTrue(any(part['type'] == 'GPU' for part in result['missing_parts']))
+
+    def test_partial_plan_uses_socket_and_ram_type_of_found_board(self):
+        self.db.execute(delete(StoreOffer).where(StoreOffer.category.in_(('CPU', 'memory'))))
+        board = self.db.scalar(select(StoreOffer).where(StoreOffer.category == 'motherboard'))
+        board.name = 'MSI PRO B760M-A DDR5'
+        board.attributes = json.dumps({'socket': 'LGA1700', 'ram_type': 'DDR5'})
+        self.db.commit()
+
+        result = self.build(selection_policy='target_fps', budget=90000, socket='LGA1700', ram_type='DDR5')
+        self.assertEqual(result['status'], 'partial')
+        self.assertTrue(any(part['type'] == 'motherboard' for part in result['parts']))
+        missing = {part['type']: part['query'] for part in result['missing_parts']}
+        self.assertIn('LGA1700', missing['CPU'])
+        self.assertIn('DDR5', missing['memory'])
+        self.assertNotIn('DDR4', missing['memory'])
 
     def test_missing_board_does_not_receive_entire_unused_budget(self):
         self.db.execute(delete(StoreOffer).where(StoreOffer.category=='motherboard'));self.db.commit()

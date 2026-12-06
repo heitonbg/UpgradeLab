@@ -30,12 +30,16 @@ class RealProduct(old.PremiumUI):
   self.go('tab=calculator&scenario=build');field=self.page.get_by_role('combobox',name='Игра',exact=True)
   field.fill('Cyber');option=self.page.get_by_role('option').filter(has_text='Cyberpunk 2077').first;expect(option).to_be_visible();option.click();expect(field).to_have_value('Cyberpunk 2077')
   field.fill('Unknown E2E game');expect(self.page.get_by_role('option')).to_have_count(0);self.shot('game-no-data-real')
- def test_11_public_catalog_and_history(self):
-  self.go('tab=search');panel=self.page.locator('.regard-public-catalog');expect(panel).to_be_visible()
-  expect(panel.locator('article')).to_have_count(24);self.shot('catalog-real')
-  card=panel.locator('article').first;card.locator('summary').click();card.get_by_role('button',name='7 дней',exact=True).click();expect(card.locator('svg[aria-label="Дневные наблюдения цены без интерполяции"]')).to_be_visible();self.shot('history-real')
-  panel.get_by_label('Поиск по модели',exact=True).fill('Ryzen 5 5600');expect(panel.locator('article').first).to_contain_text('5600')
-  self.page.set_viewport_size({'width':390,'height':844});self.shot('catalog-mobile-real');self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'),391)
+ def test_11_public_catalog_current_offer(self):
+  self.page.goto(BASE+'/?tab=search',wait_until='domcontentloaded')
+  panel=self.page.locator('.store-offers');expect(panel).to_be_visible()
+  panel.locator('.catalog-category-card').first.click()
+  offer=panel.locator('.compact-offer').first
+  expect(offer.locator('.offer-price')).to_be_visible()
+  offer.get_by_text('Подробности',exact=True).click()
+  expect(offer.locator('.offer-evidence')).to_be_visible()
+  self.page.set_viewport_size({'width':390,'height':844})
+  self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'),391)
  def test_12_actual_build_and_saved(self):
   self.login();self.go('tab=calculator&scenario=build');self.page.locator('input[name=build_budget]').fill('80000')
   for _ in range(3):self.page.get_by_role('button',name='Продолжить',exact=False).first.click()

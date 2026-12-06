@@ -25,6 +25,19 @@ class SearchJobsTests(unittest.TestCase):
         self.worker=patch('app.services.search_jobs.executor.submit').start()
         self.factory=patch('app.services.search_jobs.SessionLocal',self.sessions).start()
 
+    def test_owner_quota_preserves_idempotent_retry_and_room_for_other_client(self):
+        first = create_job(self.db, 'assemble', {}, 'request1', owner_key='owner-a')
+        create_job(self.db, 'assemble', {}, 'request2', owner_key='owner-a')
+        self.assertEqual(create_job(self.db, 'assemble', {}, 'request1', owner_key='owner-a')['id'], first['id'])
+        with self.assertRaises(HTTPException) as error:
+            create_job(self.db, 'assemble', {}, 'request3', owner_key='owner-a')
+        self.assertEqual(error.exception.status_code, 429)
+        self.assertEqual(error.exception.headers['Retry-After'], '10')
+        self.assertNotEqual(create_job(self.db, 'assemble', {}, 'request1', owner_key='owner-b')['id'], first['id'])
+        self.db.get(SearchJob, first['id']).status = 'completed'
+        self.db.commit()
+        self.assertEqual(create_job(self.db, 'assemble', {}, 'request3', owner_key='owner-a')['status'], 'queued')
+
     def tearDown(self):
         patch.stopall();self.db.close();self.engine.dispose();self.directory.cleanup()
 
@@ -47,6 +60,8 @@ class SearchJobsTests(unittest.TestCase):
         self.assertEqual(saved['status'],'completed')
         self.assertEqual(saved['result']['budget'],50000)
         self.assertEqual(saved['result']['parts'],[])
+        self.assertGreaterEqual(saved['timings']['queue_wait_ms'], 0)
+        self.assertGreaterEqual(saved['timings']['compute_ms'], 0)
 
     def test_polling_many_offers_uses_bounded_queries(self):
         from app.db.models import Hardware, Listing, ListingOwner, User, StoreOffer
@@ -135,3 +150,46 @@ class SearchJobsTests(unittest.TestCase):
                     self.assertEqual(data['status'],'completed',data)
                     self.assertEqual(data['result']['budget'],50000)
             finally:release.set()
+
+
+    def test_only_owner_cancels_queued_jobs_and_worker_skips_them(self):
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+        from app.api.search_jobs import router
+        from app.db.base import get_db
+
+        def database():
+            with self.sessions() as db:
+                yield db
+
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[get_db] = database
+        def client_from(address):
+            async def asgi(scope, receive, send):
+                if scope['type'] == 'http':
+                    scope = {**scope, 'client': (address, 5000)}
+                await app(scope, receive, send)
+            return TestClient(asgi)
+
+        with client_from('127.0.0.2') as owner, client_from('127.0.0.3') as other:
+            payload = {'kind': 'calculate', 'client_request_id': 'cancel' * 4,
+                       'payload': {'cpu_id': 1, 'gpu_id': 2, 'game': 'CS2', 'mode': '1080p_low'}}
+            job_id = owner.post('/api/search-jobs', json=payload).json()['id']
+            path = '/api/search-jobs/' + job_id
+            self.assertEqual(other.delete(path).status_code, 404)
+            self.assertEqual(owner.delete(path).json()['status'], 'cancelled')
+            with patch('app.api.calculate.post_calculate') as operation:
+                run_job(job_id)
+            operation.assert_not_called()
+            self.assertEqual(owner.get(path).json()['status'], 'cancelled')
+
+    def test_direct_calculation_respects_the_shared_compute_slot(self):
+        from app.api.calculate import _direct_calculation
+        from app.services.search_jobs import compute_slot
+
+        with compute_slot, self.assertRaises(HTTPException) as error:
+            _direct_calculation(lambda *_: self.fail('unexpected computation'), None, self.db)
+        self.assertEqual(error.exception.status_code, 429)
+        self.assertEqual(error.exception.headers['Retry-After'], '5')
+        self.assertEqual(_direct_calculation(lambda *_: 'ok', None, self.db), 'ok')

@@ -9,7 +9,7 @@ class MigrationTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as directory:
    source=Path(directory)/'legacy.db';backup=Path(directory)/'backup.db'
    with closing(sqlite3.connect(source)) as db,db:db.execute('CREATE TABLE preserved (id INTEGER PRIMARY KEY, value TEXT)');db.execute("INSERT INTO preserved VALUES (1,'original')")
-   result=migrate(source,backup);self.assertIn('catalog_daily_prices',result['added_tables'])
+   result=migrate(source,backup);self.assertIn('catalog_products',result['added_tables']);self.assertNotIn('catalog_daily_prices',result['added_tables'])
    for path in (source,backup):
     with closing(sqlite3.connect(path)) as db:self.assertEqual(db.execute('SELECT value FROM preserved').fetchone()[0],'original')
    with self.assertRaises(ValueError):migrate(source,backup)

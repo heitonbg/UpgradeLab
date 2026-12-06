@@ -34,3 +34,16 @@ def migrate_steam_requirements(engine):
     """Verified online SQLite backup, then only the three new Steam tables."""
     from app.services.steam_storage import ensure_schema
     return ensure_schema(engine)
+
+
+
+def migrate_search_jobs(engine):
+    with engine.begin() as connection:
+        columns = {column['name'] for column in inspect(connection).get_columns('search_jobs')}
+        if 'owner_key' not in columns:
+            connection.execute(text('ALTER TABLE search_jobs ADD COLUMN owner_key VARCHAR(64)'))
+        if 'started_at' not in columns:
+            connection.execute(text('ALTER TABLE search_jobs ADD COLUMN started_at DATETIME'))
+        if 'finished_at' not in columns:
+            connection.execute(text('ALTER TABLE search_jobs ADD COLUMN finished_at DATETIME'))
+        connection.execute(text('CREATE INDEX IF NOT EXISTS ix_search_jobs_owner_status ON search_jobs (owner_key, status)'))

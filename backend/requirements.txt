@@ -1,13 +1,14 @@
-fastapi==0.115.6
+fastapi==0.165.0
 uvicorn[standard]==0.34.0
 sqlalchemy==2.0.36
 pydantic==2.10.4
 pydantic-settings==2.7.1
-python-dotenv==1.0.1
+python-dotenv==1.2.2
 
 # Marketplace pages/feeds and scripts/parser.py
-requests==2.32.3
+requests==2.33.0
 beautifulsoup4==4.12.3
+soupsieve==4.0
 
 # Steam enrichment: async pooled HTTP, with a pinned network backend.
 httpx==0.28.1

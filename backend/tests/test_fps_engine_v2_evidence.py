@@ -11,7 +11,6 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.api.benchmarks import router as benchmark_router
 from app.api.games import router as games_router
 from app.api.deps import get_db
 from app.db.migrations import migrate_benchmarks
@@ -73,7 +72,7 @@ class EvidenceModelTests(unittest.TestCase):
         engine = create_engine('sqlite:///:memory:')
         try:
             migrate_benchmarks(engine)
-            # Production SessionLocal disables autoflush; startup import must
+            # Production SessionLocal disables autoflush; offline import must
             # remain idempotent when newly added sources are still pending.
             with Session(engine, autoflush=False) as db:
                 first = import_curated_benchmarks(db)
@@ -112,32 +111,6 @@ class EvidenceModelTests(unittest.TestCase):
                     self.assertEqual(db.scalar(select(func.count()).select_from(BenchmarkMeasurement)), 87)
             finally:
                 engine.dispose()
-
-    def test_api_reads_imported_measurements_and_reports_storage_counts(self):
-        engine = create_engine('sqlite://', connect_args={'check_same_thread': False}, poolclass=StaticPool)
-        migrate_benchmarks(engine)
-        with Session(engine) as db:
-            import_curated_benchmarks(db)
-        app = FastAPI()
-
-        def database():
-            with Session(engine) as db:
-                yield db
-
-        app.dependency_overrides[get_db] = database
-        app.include_router(benchmark_router)
-        try:
-            with TestClient(app) as client:
-                page = client.get('/api/benchmarks/measurements', params={'game': 'Cyberpunk', 'limit': 1})
-                self.assertEqual(page.status_code, 200)
-                self.assertEqual(page.json()['total'], 78)
-                self.assertEqual(page.json()['items'][0]['data_type'], 'measured')
-                info = client.get('/api/benchmarks/dataset-info').json()
-                self.assertEqual(info['curated_measurements'], 87)
-                self.assertEqual(info['stored_measurements'], 87)
-                self.assertTrue(info['imported'])
-        finally:
-            engine.dispose()
 
     def test_fps_api_returns_baseline_and_measured_candidate_separately(self):
         engine = create_engine('sqlite://', connect_args={'check_same_thread': False}, poolclass=StaticPool)

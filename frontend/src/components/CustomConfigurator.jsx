@@ -6,11 +6,26 @@ import { StoreOffers } from './StoreOffers'
 import { CategoryImage } from './CategoryImage'
 import { request } from '../api/client'
 import { Modal } from './ui/Modal'
+import { GamePicker } from './calculator/GamePicker'
 
 const categories = ['Процессор','Видеокарта','Материнская плата','Оперативная память','Накопитель','Блок питания','Корпус','Кулер','Другое']
 const categoryIds = ['CPU','GPU','motherboard','memory','storage','psu','case','cooler']
 const draftKey = 'upgradelab-custom-parts'
 const maxParts = 32
+const inspectionLabels = {
+  cpu_board_socket:'Сокет и поддержка процессора', board_bios:'Версия BIOS', memory_type:'Тип памяти',
+  ram_slots:'Количество слотов памяти', max_ram_gb:'Максимальный объём памяти', cooler_mount:'Крепление кулера',
+  case_cooler_height:'Высота кулера и зазор корпуса', case_board_format:'Форм-фактор платы',
+  case_psu_format:'Форм-фактор БП', case_gpu_length:'Длина видеокарты',
+  psu_insufficient_power:'Мощность блока питания', psu_connectors_insufficient:'Разъёмы питания',
+  psu_model_unknown:'Модель БП', psu_revision_unknown:'Ревизия БП',
+  psu_connectors_unknown:'Разъёмы БП', gpu_connector_requirements_unknown:'Разъёмы видеокарты',
+  storage_model_unknown:'Модель накопителя', storage_slot_evidence_missing:'Разъём накопителя',
+  storage_interface_or_size_mismatch:'Интерфейс или размер накопителя', no_free_storage_slot:'Свободный разъём накопителя',
+  nvme_explicitly_unsupported:'Поддержка NVMe', storage_platform_restriction:'Поддержка накопителя платформой',
+}
+const inspectionLabel = code => inspectionLabels[code] || (code.startsWith('duplicate_')
+  ? 'Повтор категории: ' + categories[categoryIds.indexOf(code.slice(10))] : 'Технические характеристики')
 
 function readDraft() {
   try {
@@ -35,26 +50,38 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
     catch { setMessage('Ссылка на конфигурацию повреждена или имеет неподдерживаемый формат.') }
   },[])
   const {groups,total,unknown} = shoppingSummary(parts)
-  const readSpecs = (category, key) => {
-    const chosen = parts.filter(part => part.category === category)
-    return chosen.length === 1 ? chosen[0].catalog_specs?.[key] || [] : []
-  }
-  const cpuSockets = readSpecs('Процессор', 'socket')
-  const boardSockets = readSpecs('Материнская плата', 'socket')
-  const boardMemory = readSpecs('Материнская плата', 'ram_type')
-  const installedMemory = readSpecs('Оперативная память', 'ram_type')
-  const conflicts = []
-  if (cpuSockets.length && boardSockets.length && !cpuSockets.some(socket=>boardSockets.includes(socket))) {
-    conflicts.push('Сокеты процессора и платы различаются. Подберите плату под процессор и проверьте тип памяти.')
-  }
-  if (boardMemory.length && installedMemory.length && !boardMemory.some(type=>installedMemory.includes(type))) {
-    conflicts.push('Тип памяти не подходит к плате. Подберите комплект памяти под её тип DDR.')
-  }
+  const [game,setGame] = useState('')
+  const [mode,setMode] = useState('1080p_high')
+  const [target,setTarget] = useState('')
+  const [check,setCheck] = useState(null)
+  const checkKey = !shared && parts.length ? JSON.stringify({
+    parts:parts.map(part=>({
+      category:categoryIds[categories.indexOf(part.category)] || 'other',
+      name:part.name.slice(0,300),
+      offer_id:Number.isInteger(part.offer_id)&&part.offer_id>0 ? part.offer_id : null,
+      price:partPriceKnown(part.price) && part.price<=10000000 ? part.price : null,
+      quantity:partQuantity(part),
+    })),
+    game, mode,
+    target_fps:Number(target)>=1&&Number(target)<=1000&&Number.isInteger(Number(target)) ? Number(target) : null,
+  }) : ''
+  useEffect(()=>{
+    if (!checkKey) return
+    const controller = new AbortController()
+    const timer = setTimeout(()=>{
+      request('/api/assemble/inspect', {method:'POST', body:JSON.parse(checkKey), signal:controller.signal, timeoutMs:15000})
+        .then(data=>{if (!controller.signal.aborted) setCheck({key:checkKey,data})})
+        .catch(()=>{if (!controller.signal.aborted) setCheck({key:checkKey,error:true})})
+    }, 250)
+    return ()=>{clearTimeout(timer);controller.abort()}
+  },[checkKey])
+  const inspection = check?.key === checkKey ? check.data : null
   const filledSlots = categories.slice(0,8).filter(category=>parts.some(part=>part.category===category)).length
 
   useEffect(() => {
     if (!seed) return
     if (seed.build) {
+      setGame(seed.build.game || seed.build.fps_prediction?.game || '')
       updateParts(seed.build.parts.map(part => ({
         category: categories[categoryIds.indexOf(part.type)] || 'Другое',
         name: part.name,
@@ -62,6 +89,7 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
         url: productUrl(part.price_url),
         catalog_specs: part.catalog_specs,
         offer_id: part.offer_id ?? null,
+        quantity: part.quantity || 1,
       })))
       setMessage('Состав скопирован в свой конфигуратор. После замены деталей проверьте совместимость заново.')
     } else if (seed.offer) {
@@ -116,9 +144,9 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
       setMessage('Деталь удалена из сборки.')
       return
     }
-    if (category === 'Процессор') {
+    if (!['Оперативная память','Накопитель','Другое'].includes(category)) {
       updateParts([...parts.filter(part=>part.category!==category), next])
-      setMessage('Процессор выбран; предыдущий заменён.')
+      setMessage('Деталь выбрана; предыдущая заменена.')
       return
     }
     if (replaceIndex === null && parts.length>=maxParts) return
@@ -131,18 +159,22 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
   }
   function add(event){
     event.preventDefault();setMessage('')
-    if(parts.length>=maxParts)return
+    const replaceIndex = picker?.replaceIndex ?? null
+    if(replaceIndex===null && parts.length>=maxParts)return
     const price=form.price === '' ? null : Number(form.price)
     if(form.name.trim().length<2||(price!==null&&(!partPriceKnown(price)||price>10000000))){setMessage('Укажите название детали. Цену можно оставить пустой или ввести целым числом до 10 млн ₽.');return}
     const url=productUrl(form.url);const image_url=productUrl(form.image_url)
     if((form.url&&!url)||(form.image_url&&!image_url)){setMessage('Ссылки должны начинаться с HTTPS.');return}
-    updateParts([...(form.category==='Процессор' ? parts.filter(part=>part.category!==form.category) : parts),{category:form.category,name:form.name.trim(),price,url,image_url}])
+    const next = {category:form.category,name:form.name.trim(),price,url,image_url}
+    const multiple = ['Оперативная память','Накопитель','Другое'].includes(form.category)
+    updateParts(replaceIndex!==null ? parts.map((part,index)=>index===replaceIndex ? next : part)
+      : [...(multiple ? parts : parts.filter(part=>part.category!==form.category)),next])
     setPicker(null)
     setMessage('Деталь добавлена в список покупок.')
   }
   async function share(){
-    const snapshot = parts.map(({category,name,price,url,image_url,quantity})=>({category,name,price,url,image_url,quantity:quantity || 1}))
-    try { await saveAndShareBuild({v:1,parts:snapshot});setMessage('Сборка сохранена. Ссылка скопирована.') }
+    const snapshot = parts.map(({category,name,price,url,image_url,quantity}, index)=>({category,name,price:inspection ? inspection.prices[index]?.unit_price : price,url,image_url,quantity:quantity || 1}))
+    try { await saveAndShareBuild({v:1,parts:snapshot, ...(inspection ? {game:game.slice(0,100) || null, fps:inspection.prediction?.average_fps ?? null} : {})});setMessage('Сборка сохранена. Ссылка скопирована.') }
     catch(error) { setMessage(error.message||'Не удалось сохранить и скопировать ссылку.') }
 
   }
@@ -163,20 +195,22 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
                 <button type="button" className="secondary-btn" aria-expanded={opened&&picker.mode==='manual'} disabled={parts.length>=maxParts} onClick={()=>openPicker(category,'manual')}>Вставить ссылку</button>
               </div>
             </div>
-            {chosen.map(({part,index})=><div key={index} className="custom-slot-part">
+            {chosen.map(({part,index})=>{const price=inspection ? inspection.prices[index]?.total : partPriceKnown(part.price) ? part.price*partQuantity(part) : null; return <div key={index} className="custom-slot-part">
               {productUrl(part.image_url)&&<img src={productUrl(part.image_url)} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
               <div>{part.category!==category&&<small>{part.category}</small>}<strong>{part.name}</strong></div>
               {part.category==='Оперативная память'&&<label className="ram-quantity">Количество <input type="number" min="1" max="16" step="1" value={partQuantity(part)} onChange={e=>{const quantity=Number(e.target.value);if(Number.isInteger(quantity)&&quantity>=1&&quantity<=16)updateParts(parts.map((item,i)=>i===index?{...item,quantity}:item))}}/> шт.</label>}
-              <b>{partPriceKnown(part.price)?money(part.price*partQuantity(part)):'Цена не указана'}</b>
+              <b>{price!=null?money(price):'Цена не указана'}</b>
               {productUrl(part.url)&&<a className="secondary-btn custom-product-link" href={productUrl(part.url)} target="_blank" rel="noopener noreferrer">Открыть товар ↗</a>}
               {id&&<button type="button" className="text-btn" onClick={()=>openPicker(category,'catalog',index)}>Заменить</button>}
               <button type="button" className="text-btn" aria-label={`Удалить ${part.name}`} onClick={()=>updateParts(parts.filter((_,i)=>i!==index))}>Удалить</button>
-            </div>)}
+            </div>})}
           </article>
         })}
       </div>
       <Modal open={Boolean(picker)} onClose={()=>setPicker(null)} title={picker?`${picker.mode==='catalog'?'Подобрать':'Добавить вручную'} · ${picker.category}`:'Выбор детали'} size="lg">
         {picker?.mode==='catalog'&&<div className="catalog-picker-modal">
+          {picker.replaceIndex!==null&&<button type="button" className="secondary-btn"
+            onClick={()=>openPicker(picker.category,'manual',picker.replaceIndex)}>Указать замену вручную</button>}
           <StoreOffers key={`${picker.category}-${JSON.stringify(relatedSpecs(categoryIds[categories.indexOf(picker.category)]))}`} category={categoryIds[categories.indexOf(picker.category)]}
             inlinePicker selectedOfferIds={parts.filter(part=>part.category===picker.category).map(part=>part.offer_id)} compatibilityFilters={relatedSpecs(categoryIds[categories.indexOf(picker.category)])}
             onSelect={offer=>addOffer(offer,picker.category,picker.replaceIndex)} selectLabel="Выбрать"/>
@@ -186,18 +220,46 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
           <label>Название детали<input required minLength="2" maxLength="200" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Например, Ryzen 5 5600"/></label>
           <label>Цена, ₽<input type="number" min="0" max="10000000" step="1" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} placeholder="Можно оставить пустой"/></label>
           <details className="custom-config-wide"><summary>Добавить фото</summary><label>Ссылка на фотографию (HTTPS)<input type="url" value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} placeholder="https://.../photo.webp"/></label></details>
-          <div className="result-actions custom-config-wide"><button type="submit" className="primary-btn" disabled={parts.length>=maxParts || Boolean(form.url.trim() && !productUrl(form.url))}>Добавить вручную</button></div>
+          <div className="result-actions custom-config-wide"><button type="submit" className="primary-btn" disabled={(picker.replaceIndex===null && parts.length>=maxParts) || Boolean(form.url.trim() && !productUrl(form.url))}>
+            {picker.replaceIndex===null ? 'Добавить вручную' : 'Заменить деталь'}</button></div>
         </form>}
       </Modal>
       <aside className="panel custom-config-list custom-side">
         <h2>Сумма сборки</h2>
-        <strong className="custom-total">{money(total)}</strong>
+        <strong className="custom-total">{money(inspection?.known_total ?? total)}</strong>
         {previousParts&&<button type="button" className="text-btn" onClick={()=>{updateParts(previousParts,false);setPreviousParts(null);setMessage('Последнее изменение отменено.')}}>Отменить изменение</button>}
-        {conflicts.length>0&&<ul role="status">{conflicts.map(message=><li key={message}>{message}</li>)}</ul>}
-        {unknown>0&&<p className="field-hint">Без цены: {unknown}</p>}
+        {checkKey&&check?.key!==checkKey&&<p className="field-hint" role="status">Пересчитываем сборку…</p>}
+        {checkKey&&check?.key===checkKey&&check.error&&<p role="status">Серверная проверка недоступна.</p>}
+        {inspection&&<div aria-live="polite">
+          <p>{inspection.compatibility==='incompatible' ? 'Обнаружена несовместимость' :
+            inspection.compatibility==='compatible' ? 'Известные проверки пройдены' : 'Совместимость требует уточнения'}</p>
+          {!!inspection.issues.length&&<details open={inspection.compatibility==='incompatible'}>
+            <summary>Проверки комплектующих</summary>
+            <ul>{inspection.issues.map(({code,status})=><li key={code}>{inspectionLabel(code)} · {status==='incompatible'?'несовместимо':'уточнить'}</li>)}</ul>
+          </details>}
+          {inspection.missing.length===0&&<p className="field-hint">
+            {inspection.purchase_ready ? 'Сборка готова к покупке' : 'Перед покупкой уточните цены, наличие и совместимость.'}
+          </p>}
+          {inspection.power?.required_watts!=null&&<p>Минимальный ориентир для БП · {inspection.power.required_watts} Вт</p>}
+          {game&&<p>{inspection.prediction?.average_fps!=null
+            ? inspection.prediction.result_label+' · '+inspection.prediction.average_fps+' FPS'
+            : 'Для этой конфигурации игровой прогноз недоступен.'}</p>}
+          {inspection.prediction?.confidence_label&&<p className="field-hint">{inspection.prediction.confidence_label}</p>}
+          {inspection.target_reached!=null&&<p>Цель по оценке {inspection.target_reached?'достигнута':'не достигнута'}</p>}
+        </div>}
+        {(inspection?.unknown_prices ?? unknown)>0&&<p className="field-hint">Без цены: {inspection?.unknown_prices ?? unknown}</p>}
+        {!shared&&!!parts.length&&<details>
+          <summary>Проверить FPS</summary>
+          <GamePicker value={game} onChange={setGame}/>
+          <label>Графика<select value={mode} onChange={event=>setMode(event.target.value)}>
+            <option value="1080p_low">1080p Low</option><option value="1080p_high">1080p High</option>
+            <option value="1440p_high">1440p High</option><option value="4k_high">4K High</option>
+          </select></label>
+          <label>Цель, FPS<input type="number" min="1" max="1000" value={target} onChange={event=>setTarget(event.target.value)}/></label>
+        </details>}
         <label className="custom-progress">Заполнено {filledSlots} из 8 категорий<progress max="8" value={filledSlots}/></label>
     {message&&<p role="status" className="field-hint">{message}</p>}
-      {shared&&<p className="field-hint">Снимок от {new Date(shared.created_at).toLocaleString('ru-RU')}{shared.snapshot.game?` · ${shared.snapshot.game}`:''}{shared.snapshot.fps!=null?` · прогноз ${shared.snapshot.current_fps!=null?shared.snapshot.current_fps+' → ':''}${shared.snapshot.fps} FPS`:''}. Данные пользователя, не подтверждённые предложения.</p>}<div className="result-actions"><button type="button" className="secondary-btn" disabled={!parts.length} onClick={share}>Поделиться сборкой</button><button type="button" className="text-btn" disabled={!parts.length} onClick={()=>{updateParts([]);setMessage('Сборка очищена.')}}>Очистить</button></div>
+      {shared&&<p className="field-hint">Снимок от {new Date(shared.created_at).toLocaleString('ru-RU')}{shared.snapshot.game?` · ${shared.snapshot.game}`:''}{shared.snapshot.fps!=null?` · прогноз ${shared.snapshot.current_fps!=null?shared.snapshot.current_fps+' → ':''}${shared.snapshot.fps} FPS`:''}. Данные пользователя, не подтверждённые предложения.</p>}<div className="result-actions"><button type="button" className="secondary-btn" disabled={!parts.length || Boolean(checkKey && !inspection)} onClick={share}>Поделиться сборкой</button><button type="button" className="text-btn" disabled={!parts.length} onClick={()=>{updateParts([]);setMessage('Сборка очищена.')}}>Очистить</button></div>
       {!!parts.length&&<details className="shopping-checklist">
         <summary>Список покупок по магазинам</summary>
         {groups.map(({ source,items })=><div key={source}><h3>{source}</h3><ul>{items.map((part,index)=><li key={index}>{part.name}{partQuantity(part)>1&&` × ${partQuantity(part)}`} · {partPriceKnown(part.price)?money(part.price*partQuantity(part)):'цена не указана'}</li>)}</ul></div>)}

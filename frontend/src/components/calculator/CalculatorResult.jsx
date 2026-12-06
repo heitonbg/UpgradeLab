@@ -1,3 +1,4 @@
+import { offerLink } from '../../lib/shoppingList'
 import { RecommendationDetails } from './RecommendationDetails'
 import { saveAndShareBuild } from '../../lib/share'
 import { useEffect, useState } from 'react'
@@ -31,9 +32,26 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
   if (!result) return null
   const price = upgradePrice(result)
   const needsUpgrade = !(result.target_reached === true && !result.upgrade_name)
-  const offerUrl = result.upgrade_price?.is_purchase_quote && /^https?:\/\//i.test(result.upgrade_price?.price_url || '') ? result.upgrade_price.price_url : null
+  const resaleEstimate = (result.upgrade_kind === 'platform' ? result.config?.expected_platform_sale_price
+    : result.config?.expected_sale_price ?? result.resale_price?.avg_price) ?? null
+  const formatMoney = amount => amount.toLocaleString('ru-RU') + ' ₽'
+  const quote = result.upgrade_price
+  const offerUrl = quote?.is_purchase_quote ? offerLink(quote.price_url) : ''
   const buyingParts = result.upgrade_parts?.length ? result.upgrade_parts
-    : result.upgrade_name ? [{type:result.bottleneck || 'replacement',name:result.upgrade_name,price:price.amount}] : []
+    : result.upgrade_name ? [{
+        type: result.bottleneck || 'replacement',
+        name: result.upgrade_name,
+        price: price.amount,
+        price_source: quote?.price_source,
+        price_url: offerUrl,
+      }] : []
+  const partSourceLabel = part => {
+    const source = String(part?.price_source || '').toLowerCase()
+    if (source.includes('регард') || source.includes('regard')) return 'В Регард'
+    if (source.includes('e2e4')) return 'В E2E4'
+    if (source.includes('бирж') || source.includes('upgradelab') || source.includes('avito')) return 'К объявлению'
+    return 'К источнику'
+  }
   const oldName = result.bottleneck === 'CPU' ? result.cpuName : result.gpuName
   const platformOption = (result.alternatives || [])
     .filter(item => item.kind === 'platform')
@@ -58,8 +76,13 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
     {result.local_search_empty && <p className="field-hint">В вашем городе подходящих предложений не найдено.</p>}
     <h2>{!result.upgrade_name && result.target_reached === true ? 'Цель достигнута по модели' : result.upgrade_kind === 'platform' ? 'Апгрейд со сменой платформы' : !result.upgrade_name && platformOption ? 'Есть вариант полной смены платформы' : !result.upgrade_name ? 'Подходящий апгрейд не найден' : 'Рекомендация по апгрейду'}</h2>
     {!result.upgrade_name && <p className="field-hint">{platformOption
-      ? `Полный комплект платформы стоит ${Number(platformOption.price).toLocaleString('ru-RU')} ₽. После учёта продажи старых CPU, платы и памяти ${platformOption.selection_allowed ? 'он укладывается в бюджет.' : `не хватает ${Number(platformOption.cash_shortfall ?? platformOption.budget_shortfall ?? 0).toLocaleString('ru-RU')} ₽.`} Видеокарта остаётся прежней, поэтому этот вариант сам по себе не гарантирует целевой FPS.`
+      ? `Полный комплект платформы стоит ${Number(platformOption.price).toLocaleString('ru-RU')} ₽. ${(result.config?.expected_platform_sale_price ?? 0) > 0 ? 'С учётом предполагаемой выручки ' : ''}${platformOption.selection_allowed ? 'Комплект укладывается в бюджет.' : `не хватает ${Number(platformOption.cash_shortfall ?? platformOption.budget_shortfall ?? 0).toLocaleString('ru-RU')} ₽.`} Видеокарта остаётся прежней, поэтому этот вариант сам по себе не гарантирует целевой FPS.`
       : result.recommendation || 'По доступным данным подходящий вариант пока не найден. Проверьте бюджет и доступность предложений.'}</p>}
+    {result.upgrade_name && <dl className="build-hardware-facts">
+      <div><dt>Собственный бюджет</dt><dd>{result.config?.budget == null ? 'Без ограничения' : formatMoney(result.config.budget)}</dd></div>
+      <div><dt>Ожидаемая выручка</dt><dd>{resaleEstimate == null ? 'Не указана' : formatMoney(resaleEstimate)}</dd></div>
+      {price.amount != null && resaleEstimate != null && <div><dt>Расходы после предполагаемой продажи</dt><dd>{formatMoney(Math.max(0, price.amount - resaleEstimate))}</dd></div>}
+    </dl>}
     {price.visible && <div className="upgrade-purchase-summary">
       <div><span className="field-hint">{result.upgrade_kind==='platform'?'Выбранная платформа':'Выбранный компонент'}</span><strong>{result.upgrade_name}</strong></div>
       <div className="upgrade-purchase-price"><strong>{price.amount!==null?price.amount.toLocaleString('ru-RU')+' ₽':'Цена пока не найдена'}</strong>{price.amount!==null&&<PriceEvidence quote={price.quote} hideLink compact/>}</div>
@@ -80,9 +103,7 @@ export function CalculatorResult({ result, onFind, onSave, onCompare, onResolveR
       {onSave&&<Button type="button" variant="secondary" onClick={onSave}>Сохранить расчёт</Button>}
     </div>
     {packageOpen&&<section id="upgrade-shopping-list" className="upgrade-shopping-list"><h3>Комплектующие для выбранного варианта</h3>
-      <p className="field-hint">Выберите деталь, чтобы открыть поиск объявлений по этой модели.</p>
-      <ul className="upgrade-package-parts result-package-parts">{buyingParts.map((part,index)=><li key={`${part.type}-${index}`}><span>{part.name}<small>{part.price==null?'Цена неизвестна':`${Number(part.price).toLocaleString('ru-RU')} ₽`}</small></span><Button type="button" variant="secondary" onClick={()=>onFind?.({search:part.name})}>Искать деталь</Button></li>)}</ul>
-      {offerUrl&&<a href={offerUrl} target="_blank" rel="noopener noreferrer">Открыть предложение ↗</a>}
+      <ul className="upgrade-package-parts result-package-parts">{buyingParts.map((part,index)=><li key={`${part.type}-${index}`}><span>{part.name}<small>{part.price==null?'Цена неизвестна':`${Number(part.price).toLocaleString('ru-RU')} ₽`}</small></span>{offerLink(part.price_url) ? <a className="secondary-btn" href={offerLink(part.price_url)} target="_blank" rel="noopener noreferrer">{partSourceLabel(part)} ↗</a> : <Button type="button" variant="secondary" onClick={()=>onFind?.({search:part.name})}>Искать деталь</Button>}</li>)}</ul>
     </section>}
     {needsUpgrade && <section className="upgrade-resale-panel" aria-labelledby="upgrade-resale-title">
       <h3 id="upgrade-resale-title">Учесть продажу старых деталей</h3>

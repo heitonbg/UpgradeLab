@@ -50,7 +50,7 @@ def run(directory, executable):
                 page.route('**/*', mock)
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
-                tabs = ('home', 'search', 'marketplace', 'benchmarks', 'account',
+                tabs = ('home', 'search', 'marketplace', 'account',
                         'calculator&scenario=upgrade', 'calculator&scenario=custom',
                         'calculator&scenario=build')
                 for width in (360, 390, 768, 1024, 1440):
@@ -86,18 +86,23 @@ def run(directory, executable):
                 print('Manual motherboard payload OK', flush=True)
                 upgrade_url = f'http://127.0.0.1:{server.server_port}/?tab=calculator&scenario=upgrade'
                 page.goto(upgrade_url)
-                page.get_by_text('Модели нет в справочнике', exact=True).click()
-                page.get_by_label('Название процессора').fill('Неизвестный CPU')
-                page.get_by_label('Название видеокарты').fill('Неизвестный GPU')
+                page.get_by_text('Заполнить из отчёта компьютера', exact=False).first.click()
+                page.get_by_role('button', name='Вставить текст').click()
+                dialog = page.get_by_role('dialog', name='Импорт конфигурации')
+                dialog.locator('textarea').fill('{"cpus":[{"name":"Неизвестный CPU"}],"gpus":[{"name":"Неизвестный GPU"}]}')
+                dialog.get_by_role('button', name='Заполнить конфигурацию').click()
+                expect(dialog).to_be_hidden()
                 page.reload()
-                expect(page.get_by_label('Название процессора')).to_have_value('Неизвестный CPU')
-                expect(page.get_by_label('Название видеокарты')).to_have_value('Неизвестный GPU')
+                assert page.evaluate("JSON.parse(localStorage.getItem('upgradelab-installed-models'))") == {
+                    'cpu': 'Неизвестный CPU', 'gpu': 'Неизвестный GPU',
+                }
                 page.get_by_role('button', name='Продолжить', exact=True).click()
                 page.get_by_label('Игры', exact=True).uncheck()
                 page.locator('textarea:visible').fill('Docker')
                 page.get_by_role('button', name='Продолжить', exact=True).click()
                 page.get_by_role('button', name='Подобрать апгрейд', exact=True).click()
                 expect(page.get_by_text('Названия сохранены.', exact=False)).to_be_visible()
+                print('Unknown hardware import and reload OK', flush=True)
                 assert not errors, errors
                 browser.close()
         finally:

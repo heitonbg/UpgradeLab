@@ -6,12 +6,12 @@ from datetime import timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.api.deps import DBSession
 from app.core.config import settings
-from app.core.price_time import as_utc, utc_now
-from app.db.models import CatalogAccess, CatalogDailyPrice, CatalogProduct, StoreOffer
+from app.core.price_time import as_utc
+from app.db.models import CatalogAccess, CatalogProduct, StoreOffer
 from app.schemas.offers import store_url
 from app.services.catalog_access import closed_catalog_analysis, validated_rights
 
@@ -95,7 +95,6 @@ def _card(item, db):
         'availability': payload.get('availability') or 'unknown',
         'product_url': product_url,
         'image_url': image_url,
-        'history_available': True,
     }
 
 
@@ -116,6 +115,8 @@ def list_catalog(
     with closed_catalog_analysis(db.get_bind()):
         products = list(db.scalars(select(CatalogProduct).where(CatalogProduct.source == 'regard').order_by(CatalogProduct.key)))
         cards = [card for item in products if (card := _card(item, db)) is not None]
+        latest = max((stamp for card in cards if (stamp := as_utc(card['price_date'])) is not None), default=None)
+        source_timezone = timezone(timedelta(minutes=settings.regard_source_utc_offset_minutes))
         query = q.strip().casefold()
         if query:
             cards = [card for card in cards if query in str(card['name']).casefold()
@@ -124,14 +125,12 @@ def list_catalog(
             cards = [card for card in cards if card['category'] == category]
         linked = sum(item.offer_id is not None and not json.loads(item.payload).get('missing_from_feed') for item in products)
         total = len(cards)
-        import_row = db.execute(select(CatalogDailyPrice.source_day).where(
-            CatalogDailyPrice.source == 'regard').order_by(CatalogDailyPrice.source_day.desc()).limit(1)).first()
         return {
             'mode': 'local_development_only',
             'public_display': False,
             'commercial_use': False,
             'source_label': 'Регард · закрытый локальный каталог',
-            'source_date': import_row[0] if import_row else None,
+            'source_date': latest.astimezone(source_timezone).date().isoformat() if latest else None,
             'catalog_product_count': sum(1 for item in products if not json.loads(item.payload).get('missing_from_feed')),
             'linked_store_offer_count': linked,
             'total': total,
@@ -139,42 +138,3 @@ def list_catalog(
             'limit': limit,
             'items': cards[offset:offset + limit],
         }
-
-
-@router.get('/{product_key}/price-history')
-def history(
-    product_key: str,
-    request: Request,
-    response: Response,
-    db: DBSession,
-    days: int = Query(default=14, ge=7, le=14),
-    admin_token: str | None = Header(default=None, alias='X-UpgradeLab-Catalog-Admin'),
-):
-    if days not in (7, 14):
-        raise HTTPException(422, 'Допустимы 7 или 14 дней')
-    _authorize(request, db, admin_token)
-    response.headers['Cache-Control'] = 'no-store'
-    item = db.get(CatalogProduct, product_key)
-    if not item or item.source != 'regard' or json.loads(item.payload).get('missing_from_feed'):
-        raise HTTPException(404, 'История недоступна')
-    access = db.get(CatalogAccess, 'regard')
-    rights = validated_rights(access) if access else None
-    if not rights or not rights.development:
-        raise HTTPException(404, 'История недоступна')
-    latest = utc_now().astimezone(timezone(timedelta(minutes=settings.regard_source_utc_offset_minutes))).date()
-    cutoff = (latest - timedelta(days=days - 1)).isoformat()
-    rows = list(db.scalars(select(CatalogDailyPrice).where(
-        CatalogDailyPrice.product_key == product_key,
-        CatalogDailyPrice.source == 'regard',
-        CatalogDailyPrice.source_day >= cutoff,
-    ).order_by(CatalogDailyPrice.source_day)))
-    prices = [row.price_kopecks for row in rows]
-    return {
-        'product_id': product_key,
-        'days': days,
-        'observations': [{'date': row.source_day, 'price_rub': row.price_kopecks / 100} for row in rows],
-        'minimum': min(prices) / 100 if prices else None,
-        'maximum': max(prices) / 100 if prices else None,
-        'change_rub': (prices[-1] - prices[0]) / 100 if len(prices) > 1 else None,
-        'note': 'Дневные наблюдения импортированного прайс-листа; наличие и цена страницы магазина не подтверждены.',
-    }

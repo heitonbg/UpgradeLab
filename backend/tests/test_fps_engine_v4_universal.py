@@ -98,10 +98,9 @@ class UniversalFpsV4Tests(unittest.TestCase):
 
     def test_unprofiled_catalog_game_gets_labeled_generic_gpu_reference(self):
         result = resolve_fps_v4(self.cpu, self.gpu, "The World's Most Unknown Game", '1440p', 'high')
-        self.assertEqual(result['status'], 'catalog_gpu_reference_only')
+        self.assertEqual(result['status'], 'insufficient_data')
         self.assertIsNone(result['average_fps'])
-        self.assertGreater(result['gpu_oriented_fps'], 0)
-        self.assertEqual(result['gpu_estimate_details']['scope'], 'nearest_reference_gpu_population_median_by_game')
+        self.assertIsNone(result.get('gpu_oriented_fps'))
         self.assertFalse(result['ram_used_by_model'])
 
     def test_cpu_frame_time_coverage_is_explicit_and_not_calibrated_from_single_pair(self):
@@ -142,12 +141,11 @@ class UniversalFpsV4Tests(unittest.TestCase):
                     'selected_upgrade_id': replacement.id,
                 })
                 response = _post_calculate(request, db)
-                self.assertGreater(response.fps_v4_evidence['gain_fps'], 0)
+                self.assertIsNone(response.fps_v4_evidence['gain_fps'])
                 self.assertIsNone(response.fps_v4_evidence['gpu_oriented_gain_fps'])
-                self.assertEqual(response.fps_result['current']['result_type'], 'estimated_system_fps')
-                self.assertGreater(response.fps_result['gain_fps'], 0)
+                self.assertEqual(response.fps_result['current']['result_type'], 'gpu_reference_only')
+                self.assertIsNone(response.fps_result['gain_fps'])
                 self.assertIsNone(response.fps_result['gpu_oriented_gain_fps'])
-                self.assertIsNotNone(response.upgraded_fps)
         finally:
             engine.dispose()
 
@@ -208,12 +206,12 @@ class UniversalFpsV4Tests(unittest.TestCase):
                 request = CalculateRequest.model_validate({'cpu_id': cpu.id, 'gpu_id': gpu.id,
                     'game': 'A game outside the legacy enum', 'mode': '1440p_high', 'budget': 50000})
                 response = _post_calculate(request, db)
-                self.assertIsNotNone(response.bottleneck)
-                self.assertIsNotNone(response.current_fps)
-                self.assertEqual(response.fps_v4_evidence['current']['status'], 'universal_fallback_estimate')
-                self.assertEqual(response.fps_result['current']['result_type'], 'estimated_system_fps')
-                self.assertGreater(response.fps_result['current']['gpu_oriented_fps'], 0)
-                self.assertIsNotNone(response.fps_result['current']['average_fps'])
+                self.assertIsNone(response.bottleneck)
+                self.assertIsNone(response.current_fps)
+                self.assertEqual(response.fps_result['current']['result_type'], 'unavailable')
+                self.assertIsNone(response.fps_result['current']['gpu_oriented_fps'])
+                self.assertIsNone(response.fps_result['current']['average_fps'])
+                self.assertIsNot(response.target_reached, True)
         finally:
             engine.dispose()
 
@@ -260,13 +258,13 @@ class UniversalFpsV4Tests(unittest.TestCase):
                     'game': 'Unprofiled catalog title', 'resolution': '1440p', 'preset': 'high'})
                 self.assertEqual(response.status_code, 200, response.text)
                 result = response.json()
-                self.assertEqual(result['result_type'], 'estimated_system_fps')
-                self.assertEqual(result['technical_details']['status'], 'universal_fallback_estimate')
-                self.assertGreater(result['gpu_oriented_fps'], 0)
-                self.assertEqual(result['best_available_fps'], result['average_fps'])
-                self.assertIsNotNone(result['gpu_reference_range'])
-                self.assertIsNotNone(result['average_fps'])
-                self.assertIsNotNone(result['limiting_component'])
+                self.assertEqual(result['result_type'], 'unavailable')
+                self.assertEqual(result['technical_details']['status'], 'insufficient_data')
+                self.assertIsNone(result['gpu_oriented_fps'])
+                self.assertIsNone(result['average_fps'])
+                self.assertIsNone(result['limiting_component'])
+                self.assertFalse(result['can_rank'])
+                self.assertFalse(result['can_evaluate_target'])
                 self.assertNotIn('candidate_v4', result)
                 measured = client.post('/api/fps/predict', json={'cpu_id': cpu_id, 'gpu_id': gpu_id,
                     'game': 'Cyberpunk 2077', 'resolution': '1440p', 'preset': 'high',
@@ -288,11 +286,11 @@ class UniversalFpsV4Tests(unittest.TestCase):
                 })
                 self.assertEqual(external.status_code, 200, external.text)
                 external_result = external.json()
-                self.assertEqual(external_result['result_type'], 'estimated_system_fps')
+                self.assertEqual(external_result['result_type'], 'gpu_reference_only')
                 self.assertEqual(external_result['gpu_oriented_fps'], 325)
-                self.assertIsNotNone(external_result['average_fps'])
+                self.assertIsNone(external_result['average_fps'])
                 self.assertIsNone(external_result['one_percent_low'])
-                self.assertIsNotNone(external_result['limiting_component'])
+                self.assertIsNone(external_result['limiting_component'])
                 gpu5090 = Hardware(type='GPU', name='GeForce RTX 5090', raw_score=60000,
                                    normalized_score=60000, vram=32)
                 with Session(engine) as db:
@@ -318,7 +316,8 @@ class UniversalFpsV4Tests(unittest.TestCase):
                 })
                 self.assertEqual(crosswalk.status_code, 200, crosswalk.text)
                 crosswalk_result = crosswalk.json()
-                self.assertEqual(crosswalk_result['result_type'], 'estimated_system_fps')
+                self.assertEqual(crosswalk_result['result_type'], 'gpu_reference_only')
+                self.assertIsNone(crosswalk_result['average_fps'])
                 self.assertGreater(crosswalk_result['best_available_fps'], 0)
                 self.assertEqual(
                     crosswalk_result['technical_details']['gpu_estimate_details']['gpu_score_provenance']['source'],
@@ -362,18 +361,15 @@ class UniversalFpsV4Tests(unittest.TestCase):
                     'mode': '1080p_high', 'budget': 50000, 'target_fps': 60,
                 })
                 response = _post_calculate(request, db)
-                self.assertIsNotNone(response.current_fps)
-                self.assertTrue(response.target_reached)
-                self.assertIsNone(response.upgrade_id)
-                self.assertEqual(response.alternatives,[])
-                self.assertIn('уже достигает цели',response.recommendation)
+                self.assertIsNone(response.current_fps)
+                self.assertIsNot(response.target_reached, True)
                 self.assertIsNone(response.upgraded_fps)
-                self.assertIsNotNone(response.bottleneck)
+                self.assertIsNone(response.bottleneck)
                 self.assertIsNone(response.fps_v4_evidence['gain_fps'])
                 evidence = response.fps_v4_evidence['current']
-                self.assertEqual(evidence['status'], 'universal_fallback_estimate')
+                self.assertEqual(response.fps_result['current']['result_type'], 'gpu_reference_only')
                 self.assertEqual(evidence['gpu_oriented_fps'], 325)
-                self.assertIsNotNone(evidence['average_fps'])
+                self.assertIsNone(evidence['average_fps'])
         finally:
             engine.dispose()
 
@@ -392,13 +388,12 @@ class UniversalFpsV4Tests(unittest.TestCase):
                     'selected_upgrade_id': replacement_gpu.id,
                 })
                 response = _post_calculate(request, db)
-                self.assertIsNotNone(response.current_fps)
-                self.assertIsNotNone(response.upgraded_fps)
+                self.assertIsNone(response.current_fps)
+                self.assertIsNone(response.upgraded_fps)
                 evidence = response.fps_v4_evidence
-                self.assertIsNotNone(evidence['gain_fps'])
-                self.assertIsNone(evidence['gpu_oriented_gain_fps'])
-                self.assertGreaterEqual(evidence['gain_fps'], 0)
+                self.assertIsNone(evidence['gain_fps'])
                 self.assertEqual(evidence['after']['gpu_oriented_fps'], 360)
+                self.assertIsNone(evidence['after']['average_fps'])
         finally:
             engine.dispose()
 
@@ -432,11 +427,11 @@ class UniversalFpsV4Tests(unittest.TestCase):
                 ):
                     result = assemble(request, db)
                 evidence = result['fps_result']
-                self.assertEqual(evidence['result_type'], 'estimated_system_fps')
-                self.assertEqual(evidence['technical_details']['status'], 'universal_fallback_estimate')
-                self.assertIsNotNone(evidence['average_fps'])
+                self.assertEqual(evidence['result_type'], 'gpu_reference_only')
+                self.assertIsNone(evidence['average_fps'])
                 self.assertEqual(evidence['gpu_oriented_fps'], 325)
-                self.assertTrue(evidence['technical_details']['cpu_limit_assessed'])
+                self.assertFalse(evidence['can_rank'])
+                self.assertFalse(evidence['can_evaluate_target'])
         finally:
             engine.dispose()
 

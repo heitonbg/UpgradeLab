@@ -9,7 +9,7 @@ from sqlalchemy import select,text
 from sqlalchemy.orm import Session
 from app.core import price_time
 from app.core.price_time import as_utc,iso_utc,as_naive_utc,OBSERVATION_SKEW
-from app.db.models import Hardware,StoreOffer,CatalogProduct,CatalogAccess,CatalogImport,CatalogObservation
+from app.db.models import Hardware,StoreOffer,CatalogProduct,CatalogAccess,CatalogImport
 from app.schemas.catalog import CatalogSchema,CatalogRights
 from app.schemas.offers import OfferInput,store_url
 from app.services.catalog_files import CatalogError,read_table,MAX_BYTES,MAX_PARTNER_BYTES,NATIVE_PARTNER_ADAPTERS
@@ -265,6 +265,25 @@ def prepare_import(engine,file,schema_path,*,received_at=None,metrics=None):
     plan['plan_sha256']=digest(plan)
     return plan
 
+def _regard_source_stamp(db, plan):
+    dates = {as_utc(row['source_updated_at']) for row in plan['rows']}
+    if not dates or None in dates:
+        raise CatalogError('missing_source_date')
+    if len(dates) != 1:
+        raise CatalogError('mixed_source_dates')
+    stamp = dates.pop()
+    reports = db.scalars(select(CatalogImport.report).where(CatalogImport.source == plan['source']))
+    for report in reports:
+        previous = as_utc(json.loads(report).get('source_updated_at'))
+        if previous is not None and stamp < previous:
+            raise CatalogError('older_than_last_success')
+    return stamp.isoformat()
+
+
+def import_receipt(report):
+    return {key: value for key, value in report.items() if key not in ('history_complete', 'history_rows')}
+
+
 def apply_import(engine,file,schema_path,prepared,rights,*,audience='development',fixture=False,allow_rejected=False,analysis=False,allow_shrink=False):
     import_schema=load_schema(schema_path)
     if analysis:
@@ -298,14 +317,8 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
         db.execute(text('BEGIN IMMEDIATE'))
         existing=db.get(CatalogImport,receipt_key)
         if existing:
-            result=json.loads(existing.report)
-            if source == 'e2e4':
-                from app.services.catalog_history import record_prices
-                record_prices(db, plan, receipt_key, import_schema.source_utc_offset_minutes,
-                              None, skip_existing=True)
-                db.commit()
-            else:
-                db.rollback()
+            result=import_receipt(json.loads(existing.report))
+            db.rollback()
             return {**result,'idempotent':True}
         if plan['plan_sha256']!=prepared['plan_sha256']:
             raise CatalogError('concurrent_catalog_change_repreview')
@@ -315,8 +328,7 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
             old_keys=set(db.scalars(select(CatalogProduct.key).where(CatalogProduct.source==source)))
             new_keys={r['key'] for r in plan['rows']}
             if old_keys and len(new_keys)<len(old_keys)*.7 and not allow_shrink:raise CatalogError('suspicious_assortment_shrink')
-        from app.services.catalog_history import check_dates,record_prices
-        source_stamp=check_dates(db,plan) if import_schema.input_adapter=='regard-native-v1' else None
+        source_stamp=_regard_source_stamp(db,plan) if import_schema.input_adapter=='regard-native-v1' else None
         access=db.get(CatalogAccess,source) or CatalogAccess(source=source)
         access.rights=canonical(permission.model_dump());access.public_enabled=int(public);access.fixture=int(fixture)
         db.add(access)
@@ -325,10 +337,7 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
         for raw in plan['rows']:
             row={k:v for k,v in raw.items() if k!='row_number'}
             item=db.get(CatalogProduct,row['key'])
-            previous=item.payload if item else None
             item=item or CatalogProduct(key=row['key'],source=source,external_key=row['external_key'])
-            if previous!=canonical(row):
-                db.add(CatalogObservation(product_key=row['key'],import_key=receipt_key,payload=canonical(row) if previous is None else canonical({'event':'updated','changed':{k:row.get(k) for k in row if json.loads(previous).get(k)!=row.get(k)}}),imported_at=now))
             item.payload=canonical(row)
             if ((row['eligible'] or row.get('preliminary_eligible')) and (public or fixture)) or (analysis and row.get('analysis_eligible')):
                 product_url=row['product_url'] or '/?tab=search&catalog_source='+source+'&product_id='+row['external_product_id']
@@ -370,16 +379,11 @@ def apply_import(engine,file,schema_path,prepared,rights,*,audience='development
                 payload=json.loads(missing.payload)
                 if not payload.get('missing_from_feed'):
                     payload['missing_from_feed']=True;missing.payload=canonical(payload)
-                    db.add(CatalogObservation(product_key=missing.key,import_key=receipt_key,payload=canonical({"event":"missing","changed":{"missing_from_feed":True}}),imported_at=now))
-        db.add(CatalogImport(key=receipt_key,source=source,created_at=now,report=canonical(report)))
         if source_stamp:
             report['source_updated_at']=source_stamp
             staged=report.pop('staged',[])
             report['staged_count']=len(staged);report['staged_sample']=staged[:20]
-            record_prices(db,plan,receipt_key,import_schema.source_utc_offset_minutes,source_stamp)
-            db.get(CatalogImport,receipt_key).report=canonical(report)
-        elif source == 'e2e4':
-            record_prices(db,plan,receipt_key,import_schema.source_utc_offset_minutes,None)
+        db.add(CatalogImport(key=receipt_key,source=source,created_at=now,report=canonical(report)))
         db.commit();return report
     except Exception:
         db.rollback();raise

@@ -12,9 +12,9 @@ def listing_revision(db):
     data.extend(tuple(row) for row in db.execute(select(ListingDetails.listing_id,ListingDetails.data)))
     return hashlib.sha256(json.dumps(data,default=str,sort_keys=True).encode()).hexdigest()
 
-def current_result(db,value,offers=None,listings=None,catalog_states=None,owners=None,deliveries=None,users=None):
+def current_result(db,value,offers=None,listings=None,catalog_states=None,owners=None,deliveries=None,users=None,assessments=None,reference_rows=None):
     from app.services.catalog_access import filter_catalog
-    if isinstance(value,list):return all(current_result(db,v,offers,listings,catalog_states,owners,deliveries,users) for v in value)
+    if isinstance(value,list):return all(current_result(db,v,offers,listings,catalog_states,owners,deliveries,users,assessments,reference_rows) for v in value)
     if not isinstance(value,dict):return True
     ident=value.get('offer_id')
     if isinstance(ident,int):
@@ -24,8 +24,7 @@ def current_result(db,value,offers=None,listings=None,catalog_states=None,owners
             from app.services.internal_offers import live_internal
             if not catalog_states.get(ident,row.origin!='catalog_import') or not live_internal(
                     db,row,listings=listings,owners=owners,deliveries=deliveries,users=users,
-                    assessments=current_result._batch.get('assessments') if getattr(current_result,'_batch',None) else None,
-                    reference_rows=current_result._batch.get('reference_rows') if getattr(current_result,'_batch',None) else None):return False
+                    assessments=assessments, reference_rows=reference_rows):return False
         elif not filter_catalog(db,[row]):return False
         if row.source=='upgradelab':
             attrs=json.loads(row.attributes)
@@ -40,7 +39,7 @@ def current_result(db,value,offers=None,listings=None,catalog_states=None,owners
             if geography.get('delivery_match') and not geography.get('local_match'):
                 actual=json.loads(row.attributes).get('geography',{}).get('delivery',{})
                 if actual.get('cost_rub')!=geography.get('delivery_cost_rub') or (geography.get('target_city_id') not in actual.get('city_ids',[]) and actual.get('mode')!='russia'):return False
-    return all(current_result(db,v,offers,listings,catalog_states,owners,deliveries,users) for v in value.values() if isinstance(v,(dict,list)))
+    return all(current_result(db,v,offers,listings,catalog_states,owners,deliveries,users,assessments,reference_rows) for v in value.values() if isinstance(v,(dict,list)))
 
 
 def current_result_many(db,values):
@@ -65,13 +64,11 @@ def current_result_many(db,values):
     owners={row.listing_id:row for row in db.scalars(select(ListingOwner).where(ListingOwner.listing_id.in_(listing_ids)))} if listing_ids else {}
     deliveries={row.listing_id:row for row in db.scalars(select(ListingDelivery).where(ListingDelivery.listing_id.in_(listing_ids)))} if listing_ids else {}
     users=set(db.scalars(select(User.id).where(User.id.in_({owner.user_id for owner in owners.values()})))) if owners else set()
-    states=visible_catalog_ids(db)
+    states=visible_catalog_ids(db,offer_ids)
     from app.services.listing_specs import assess_listing
     hardware_ids={row.hardware_id for row in listings.values() if row.hardware_id is not None}
     hardware={row.id:row for row in db.scalars(select(Hardware).where(Hardware.id.in_(hardware_ids)))} if hardware_ids else {}
     from app.db.models import CatalogProduct
-    reference_rows=list(db.scalars(select(StoreOffer).join(CatalogProduct,CatalogProduct.offer_id==StoreOffer.id)))
+    reference_rows=list(db.scalars(select(StoreOffer).join(CatalogProduct,CatalogProduct.offer_id==StoreOffer.id))) if listings else []
     assessments={ident:assess_listing(db,row,preloaded_refs=reference_rows,hardware_by_id=hardware) for ident,row in listings.items()}
-    current_result._batch={'assessments':assessments,'reference_rows':reference_rows}
-    try:return current_result(db,values,offers,listings,states,owners,deliveries,users)
-    finally:current_result._batch=None
+    return current_result(db, values, offers, listings, states, owners, deliveries, users, assessments, reference_rows)

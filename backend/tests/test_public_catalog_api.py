@@ -259,6 +259,19 @@ class PublicCatalogApiTests(unittest.TestCase):
         self.assertEqual(body['products'], 2)
         self.assertEqual(body['usable_offers'], 0)
 
+    def test_manual_catalog_is_ready_with_automatic_updates_disabled(self):
+        from unittest.mock import patch
+        from app.core.config import settings
+
+        with patch.dict('os.environ', {'REGARD_BOOTSTRAP_ON_START': 'false'}), \
+                patch.object(settings, 'regard_download_enabled', False), \
+                patch.object(settings, 'regard_daily_sync_enabled', False):
+            body = self.client.get('/api/catalog/readiness').json()
+        self.assertTrue(body['ready'])
+        self.assertEqual(body['usable_offers'], 1)
+        self.assertEqual(body['automatic_download']['status'], 'bootstrap_disabled')
+        self.assertFalse(body['automatic_download']['daily_scheduler_enabled'])
+
     def test_readiness_identifies_missing_import(self):
         with Session(self.engine) as db:
             db.delete(db.get(CatalogAccess, 'regard'))

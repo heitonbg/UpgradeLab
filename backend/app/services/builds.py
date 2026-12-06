@@ -200,6 +200,14 @@ def build_options(options, target_fps, game=None, mode=None, workload="gaming", 
 @with_requirements
 def assemble(payload: BuildRequest, db):
     from app.services.offer_geography import offer_scope,financial_evidence
+    from app.services.catalog_freshness import catalog_source_state
+    from app.core.stores import PUBLIC_CATALOG_SOURCES
+
+    def catalog_states():
+        stores = set(PUBLIC_CATALOG_SOURCES) - {'upgradelab'}
+        sources = stores if payload.price_sources is None else stores.intersection(payload.price_sources)
+        return {source: catalog_source_state(db, source)['status'] for source in sorted(sources)}
+
     unlimited = payload.budget is None
     prepared_result = None
     if unlimited:
@@ -222,7 +230,7 @@ def assemble(payload: BuildRequest, db):
                     return {'status':'partial', 'parts':[], 'alternatives':[],
                             'budget_unlimited':True, 'remaining_budget':None,
                             'purchase_ready':False, 'prices_confirmed':False,
-                            'reason':'insufficient_local_catalog',
+                            'reason':'insufficient_local_catalog', 'catalog_states': catalog_states(),
                             'recommendation':'Для подбора без ограничения бюджета недостаточно локальных предложений.'}
             payload = effective
     from app.services.internal_offers import sync_internal
@@ -230,7 +238,7 @@ def assemble(payload: BuildRequest, db):
     from app.services.planning_prices import price_mode_scope
     with offer_scope(payload),price_mode_scope(payload.pricing_mode):
         result=financial_evidence(prepared_result if prepared_result is not None else _assemble(payload,db),db,payload)
-        from app.services.adaptive_fps import predict_adaptive_fps
+        from app.services.adaptive_fps import compare_adaptive_results, predict_adaptive_fps
         from app.services.fps_engine_v4 import relative_pair_proxy
         hardware_rows = list(db.scalars(select(Hardware)).all())
         cpu_catalog = [row for row in hardware_rows if row.type == 'CPU' and row.raw_score > 0]
@@ -321,11 +329,22 @@ def assemble(payload: BuildRequest, db):
             if any(p.get('price_basis')=='reference' for p in variant.get('parts',[])):
                 variant['price_note']='Есть справочные цены из прошлых наблюдений; текущая стоимость, наличие и доставка этих позиций не подтверждены. '+variant.get('price_note','')
                 variant.update(purchase_ready=False,prices_confirmed=False,status='draft')
-        # Hybrid preserves the real-offer plan and exposes reference plans separately.
-        if payload.pricing_mode != 'hybrid' and payload.workload == 'gaming' and result.get('alternatives') and sum((v.get('fps_result') or {}).get('average_fps') is not None and isinstance(v.get('total_price'), (int, float)) for v in [result, *result['alternatives']]) >= 2:
+        # Compare model numbers only within the same evidence cohort.
+        comparable = []
+        if payload.pricing_mode != 'hybrid' and payload.workload == 'gaming' and not payload.additional_games:
+            for variant in [result, *result.get('alternatives', [])]:
+                if not isinstance(variant.get('total_price'), (int, float)):
+                    continue
+                evidence = variant.get('fps_result') or {}
+                primary_evidence = result.get('fps_result') or {}
+                if evidence.get('can_rank') and (variant is result or
+                        compare_adaptive_results(primary_evidence, evidence)['gain_fps'] is not None):
+                    comparable.append(variant)
+        if len(comparable) >= 2:
             from app.services.target_selection import balanced_build_choice, target_result_rank
 
-            variants = [result, *result.pop('alternatives')]
+            result.pop('alternatives', None)
+            variants = comparable
             variants.sort(key=lambda variant: target_result_rank(variant, payload.target_fps), reverse=True)
             variants.sort(key=lambda variant: ((variant.get('fps_result') or {}).get('average_fps') is not None, (variant.get('fps_result') or {}).get('average_fps') or 0), reverse=True)
             result = balanced_build_choice(
@@ -383,7 +402,7 @@ def assemble(payload: BuildRequest, db):
                 variant.update(variant_key=f'alternative-{index}',
                                title=f'Альтернативная платформа {other_socket}'
                                if other_socket and other_socket != socket else 'Другой вариант сборки')
-        if payload.include_stretch and not result.get('integrated_graphics') and payload.auto_parts and payload.workload=='gaming' and payload.selection_policy=='target_fps' and (result.get('fps') or 0)<payload.target_fps:
+        if payload.include_stretch and not unlimited and not result.get('integrated_graphics') and payload.auto_parts and payload.workload=='gaming' and payload.selection_policy=='target_fps' and (result.get('fps') or 0)<payload.target_fps:
             from app.services.assembly_draft import draft_build
             cap=min(10000000,round(payload.budget*1.5))
             stretch=draft_build(payload.model_copy(update={'budget':cap}),db)
@@ -428,6 +447,8 @@ def assemble(payload: BuildRequest, db):
             if variant is not result:
                 details['comparison'] = compare_builds(variant, result)
             details['short_reason'] = describe_build_choice(variant, result, details, payload.target_fps)
+        if result.get('status') == 'partial':
+            result['catalog_states'] = catalog_states()
         return result
 
 

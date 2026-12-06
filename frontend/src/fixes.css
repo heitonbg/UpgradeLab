@@ -1,9 +1,8 @@
 /* Small, scoped corrections from screenshot review. */
 
 /* Review step: remove the doubled heading-to-card gap. */
-.flow-heading{margin-block:12px 10px}
 .flow-panel:not([hidden]){padding-top:14px}
-@media(max-width:700px){.flow-heading{margin-bottom:8px}.flow-panel:not([hidden]){padding-top:10px}}
+@media(max-width:700px){.flow-panel:not([hidden]){padding-top:10px}}
 
 /* The configurator mode bar already replaces the legacy scenario tabs. */
 .configurator-stack .scenario-switch.scenario-tabs{display:none!important}
@@ -21,25 +20,8 @@
 .store-offers .source-picker,.builder-form .source-picker{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 
 /* Fit the measured-results table to desktop width so an empty overflow strip is not shown. */
-.benchmark-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table{width:100%;min-width:0;table-layout:fixed}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th,.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table td{overflow-wrap:anywhere}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(1){width:22%}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(2){width:13%}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(3){width:14%}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(4){width:11%}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(5){width:10%}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(6){width:19%}
-.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table th:nth-child(7){width:11%}
-@media(max-width:760px){.benchmark-games-tab>.benchmark-table-wrap .benchmark-data-table{min-width:720px}}
-.benchmark-table-wrap::-webkit-scrollbar{height:8px}
-.benchmark-table-wrap::-webkit-scrollbar-track{background:transparent}
-.benchmark-table-wrap::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px}
 
 /* Reduce the unused space between the Regard intro and its filters. */
-.regard-public-catalog>.page-heading{margin-bottom:12px}
-.regard-public-catalog>.configuration-form{margin:0;padding:0}
-.regard-public-catalog>.configuration-form .form-grid{margin-top:0}
 
 /* Keep the hero image clean and avoid a second route into component search. */
 .hero-image-caption,.configurator-stack>.catalog-link{display:none!important}
@@ -79,9 +61,6 @@ small{font-size:max(12px,.85em)}
 .lesson-heading>.text-btn{min-height:44px;flex-shrink:0}.lesson-body{overflow-wrap:anywhere}.lesson-answers label{min-height:48px}
 @media(max-width:700px){.lesson-concepts{grid-template-columns:minmax(0,1fr)}.lesson-heading{flex-wrap:wrap}.lesson-actions .ui-button{width:100%;white-space:normal;min-height:44px}}
 
-.capture-upload{display:grid;gap:16px}.capture-upload-heading{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.capture-upload-heading h2{margin:0 0 8px}.capture-upload p{font-size:13px;line-height:1.6}.capture-drop{display:grid;justify-items:center;gap:12px;padding:28px 16px;border:2px dashed var(--border);border-radius:8px;text-align:center}.capture-drop span{font-size:12px}.capture-preview{display:grid;gap:16px}.capture-metrics{display:flex;gap:24px;flex-wrap:wrap;margin:0}.capture-metrics dd{font-size:22px;margin:4px 0}.capture-metrics dt{font-size:12px}.capture-metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.capture-metadata label,.capture-metadata>div{display:grid;gap:7px;min-width:0}.capture-metadata input,.capture-metadata select{width:100%;min-height:44px;padding:10px}.capture-warnings{padding:12px;border-left:3px solid var(--accent)}.capture-consent{display:flex;gap:10px;align-items:flex-start;font-size:13px}.capture-consent input{margin-top:3px}.capture-upload button{min-height:44px}.capture-preview>.primary-btn{justify-self:start}
-@media(max-width:600px){.capture-metadata{grid-template-columns:minmax(0,1fr)}.capture-upload-heading>button,.capture-preview>.primary-btn{width:100%;white-space:normal}.capture-metrics{gap:14px}}
-
 /* Compact results and stable card geometry. */
 .store-offer-list { grid-template-columns: repeat(auto-fill,minmax(min(100%,280px),1fr)); align-items:stretch; }
 .store-offer-list > article.panel { display:flex!important; flex-direction:column!important; gap:12px; padding:20px!important; min-width:0; height:auto!important; text-align:left; }
@@ -105,18 +84,6 @@ small{font-size:max(12px,.85em)}
 .store-offer-list > article.panel > strong { min-height:68px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 
 
-/* Dedicated benchmark submission page. */
-.benchmark-submit-page { display:grid; gap:24px; max-width:960px; margin:0 auto; }
-.benchmark-submit-page > .secondary-btn { justify-self:start; }
-.capture-upload-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
-.capture-upload-heading > div:first-child { flex:1 1 300px; }
-.capture-template { display:grid; gap:14px; padding:20px; background:var(--surface, #171a20); border:1px solid var(--border, #303640); border-radius:12px; }
-.capture-template h3, .capture-template p { margin:0; }
-.capture-template pre { margin:0; padding:16px; overflow:auto; font-size:13px; line-height:1.7; background:var(--bg, #111318); border-radius:8px; }
-.benchmark-contribute { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:20px; }
-.benchmark-contribute h2 { margin:0 0 8px; }
-.benchmark-contribute p { margin:0; }
-@media(max-width:600px) { .capture-upload-actions { width:100%; } .capture-upload-actions > button { flex:1 1 140px; } .capture-template { padding:16px; } .benchmark-contribute > button { width:100%; } }
 
 
 .offer-results-bar {display:flex; justify-content:space-between; align-items:center; gap:12px 24px; flex-wrap:wrap; margin-block:16px}
@@ -241,8 +208,7 @@ small{font-size:max(12px,.85em)}
 .account-list .saved-account-build {margin:6px 0}
 .account-list .saved-account-build > summary {padding:10px 12px}
 .account-shares {margin-block:8px}
-.account-more,.benchmark-profile-back {margin-top:12px}
-.benchmark-profile-back {margin:0 0 12px}
+.account-more {margin-top:12px}
 
 @media(max-width:700px) {
   .builder-form .flow-panel > fieldset,

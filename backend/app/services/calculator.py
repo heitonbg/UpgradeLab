@@ -65,7 +65,7 @@ class CalculateResult:
     upgrade_component: str | None = None
     ai_warning: str | None = None
     current_component_price: int = 0
-    total_budget: int = 0
+    total_budget: int | None = None
     mode: str = "budget_only"
     is_maxed_out: bool = False
     upgrade_id: int | None = None
@@ -110,20 +110,10 @@ def calculate(
     close = max(cpu_cap, gpu_cap) / max(1, min(cpu_cap, gpu_cap)) < 1.15
     limiting_explanation = ('Возможности CPU и GPU близки: ограничение может меняться по сценам. ' if close else '')
 
-    # 2.6. Расчёт общего бюджета (продажа + бюджет)
-    effective_budget = budget or 0
     current_component_price = 0
-    total_budget = 0
-    
     if sell_mode == "budget_plus_sell":
-        # Определяем цену ограничивающего компонента
-        if bottleneck is Bottleneck.CPU:
-            current_component_price = cpu_price or 0
-        else:
-            current_component_price = gpu_price or 0
-        total_budget = effective_budget + current_component_price
-    else:
-        total_budget = effective_budget
+        current_component_price = (cpu_price if bottleneck is Bottleneck.CPU else gpu_price) or 0
+    total_budget = None if budget is None else budget + current_component_price
 
     compatible_cpus = [c for c in (all_cpus or []) if cpu_socket and "BGA" not in cpu_socket.upper()
                        and c.get("socket") == cpu_socket and cpu_capacity(c.get('raw_score', 0), c.get('name', ''), game, mode, ram_boost) > cpu_cap]

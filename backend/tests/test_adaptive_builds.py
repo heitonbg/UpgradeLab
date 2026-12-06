@@ -97,12 +97,12 @@ class AdaptiveBuildTests(unittest.TestCase):
     def test_unprofiled_game_build_keeps_gpu_reference_separate_from_system_fps(self):
         result = self.build(game='Catalog game without a workload profile')
         self.assertEqual(result['scenario'], 'build')
-        self.assertGreater(result['fps'], 0)
+        self.assertIsNone(result['fps'])
         self.assertIsNone(result['fps_outlook'])
         self.assertEqual(result['selection_policy'], 'hardware_proxy')
-        self.assertEqual(result['fps_result']['technical_details']['status'], 'universal_fallback_estimate')
-        self.assertGreater(result['fps_result']['average_fps'], 0)
-        self.assertGreater(result['fps_result']['gpu_oriented_fps'], 0)
+        self.assertEqual(result['fps_result']['technical_details']['status'], 'insufficient_data')
+        self.assertIsNone(result['fps_result']['average_fps'])
+        self.assertIsNone(result['fps_result']['gpu_oriented_fps'])
         self.assertEqual(len(result['parts']), 8)
 
     def test_cheaper_gpu_frees_budget_for_complete_cpu_board_and_memory(self):

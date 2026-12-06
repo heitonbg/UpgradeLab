@@ -96,20 +96,20 @@ class ClosedRegardImportTests(unittest.TestCase):
  def test_repeat_import_idempotent(self):
   from sqlalchemy.orm import Session
   from sqlalchemy import select,func
-  from app.db.models import StoreOffer,CatalogObservation
+  from app.db.models import StoreOffer,CatalogImport
   plan=self.plan();self.apply(plan);r=self.apply(plan);self.assertTrue(r['idempotent'])
-  with Session(self.engine) as db:self.assertEqual(db.scalar(select(func.count()).select_from(StoreOffer)),1);self.assertEqual(db.scalar(select(func.count()).select_from(CatalogObservation)),1)
+  with Session(self.engine) as db:self.assertEqual(db.scalar(select(func.count()).select_from(StoreOffer)),1);self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),1)
  def test_original_file_change_requires_new_preview(self):
   from app.services.catalog_import import apply_import
   p=self.plan();self.file.write_bytes(xlsx(BASE+[(26,{'A':'124','F':'Процессор AMD Ryzen 5 5600 OEM','G':'6000'})]))
   with self.assertRaises(CatalogError):apply_import(self.engine,self.file,self.mapping,p,self.rights,analysis=True)
- def test_price_change_keeps_offer_id_and_history(self):
+ def test_price_change_keeps_offer_id_and_clears_verification(self):
   from sqlalchemy.orm import Session
   from sqlalchemy import select,func
-  from app.db.models import StoreOffer,CatalogObservation
+  from app.db.models import StoreOffer,CatalogImport
   self.apply();rows=[(n,{**v,'G':'5500'} if n==25 else v) for n,v in BASE];self.file.write_bytes(xlsx(rows));self.apply()
   with Session(self.engine) as db:
-   row=db.scalar(select(StoreOffer));self.assertEqual(row.id,1);self.assertEqual(row.price_rub,5500);self.assertNotIn('price_verification',json.loads(row.attributes));self.assertEqual(db.scalar(select(func.count()).select_from(CatalogObservation)),2)
+   row=db.scalar(select(StoreOffer));self.assertEqual(row.id,1);self.assertEqual(row.price_rub,5500);self.assertNotIn('price_verification',json.loads(row.attributes));self.assertEqual(db.scalar(select(func.count()).select_from(CatalogImport)),2)
  def test_unknown_stock_and_delivery_never_become_public(self):
   from sqlalchemy.orm import Session
   from app.services.offers import search_offers

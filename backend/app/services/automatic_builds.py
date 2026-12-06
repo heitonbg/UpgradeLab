@@ -21,7 +21,16 @@ from app.services.physical_fit import CASE_HEIGHT, cooler_case_clearance, mounti
 
 
 def office_apu(cpu):
-    if getattr(cpu, 'socket', None) not in ('AM4', 'AM5'):
+    socket = getattr(cpu, 'socket', None)
+    intel_models = {
+        'LGA1200': '10100|10105|10400|10500|10600|11400|11500|11600',
+        'LGA1700': '12100|13100|14100|12400|12500|12600|13400|13500|13600|14400|14500',
+    }
+    if socket in intel_models:
+        return bool(re.fullmatch(
+            rf'Intel Core i[35]-(?:{intel_models[socket]})(?: @ [0-9.]+GHz)?',
+            cpu.name, re.I))
+    if socket not in ('AM4', 'AM5'):
         return False
     return bool(re.search(
         r'\bRyzen\s+[357]\s+(?:PRO[\s-]+)?(?:[456]\d{3}G(?:E|T)?|8[3567]00G(?:E)?)\b',
@@ -29,7 +38,7 @@ def office_apu(cpu):
 
 
 def legacy_entry_gpu(name):
-    return bool(re.search(r'\b(?:GT\s*(?:610|710|720|730)|GTX\s*750(?:\s*TI)?|Radeon\s+(?:HD\s*5450|R5\s*230))\b', name, re.I))
+    return bool(re.search(r'\b(?:GT\s*(?:[4-7]\d{2}|1010|1030)|GTX\s*750(?:\s*TI)?|Radeon\s+(?:HD\s*5450|R5\s*230))\b', name, re.I))
 
 
 @memoized_check
@@ -315,7 +324,7 @@ def expedition_33_gpu_floor(payload, hardware):
     return min((row.raw_score for row in hardware if row.type == 'GPU' and row.raw_score > 0
                 and model_key(row.name) in minimum_models), default=None)
 
-def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, flexible=False, observed=False):
+def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, flexible=False, observed=False, *, inventory_rows=None):
     from app.services.builds import build_options, desktop_gpu
     from app.services.fps_engine_v4 import supported_profile
     game_profile = supported_profile(payload.game)
@@ -328,7 +337,9 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
         preferred_source=None
     pool = {category: [] for category in ('motherboard', 'memory', 'storage', 'psu', 'cooler', 'case')}
     evidence = {}
-    for offer in available_offers(db, payload.price_sources, include_unavailable=observed):
+    if inventory_rows is None:
+        inventory_rows = available_offers(db, payload.price_sources, include_unavailable=observed)
+    for offer in inventory_rows:
         if allowed_offer_ids is not None and offer.id not in allowed_offer_ids:
             continue
         if offer.category not in pool:
@@ -468,7 +479,7 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
         }
 
     office_first = prefer_office_build(payload)
-    if office_first:
+    if office_first or payload.purpose in ('office', 'programming') and not payload.include_games:
         integrated = integrated_option()
         if integrated:
             return integrated
@@ -698,7 +709,7 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                and (payload.selected_gpu_id is None or o[1].id == payload.selected_gpu_id)]
     forecast_options = []
     if options and rank_by_forecast:
-        from app.services.adaptive_fps import predict_adaptive_fps
+        from app.services.adaptive_fps import compare_adaptive_results, predict_adaptive_fps
 
         # Preserve each affordable GPU tier and a range of CPU prices.
         # Large inventories use a bounded sample per GPU instead of spending
@@ -721,17 +732,29 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
             resolution = '4K'
         cpu_catalog = [row for row in hardware if row.type == 'CPU' and row.raw_score > 0]
         gpu_catalog = [row for row in hardware if row.type == 'GPU' and row.raw_score > 0]
+        cohorts = []
         for option in candidates:
             cpu, gpu = option[:2]
             ram = memory_configuration(compositions[cpu.id, gpu.id][1])
             forecast_settings = {'resolution': resolution, 'preset': preset,
                         'ram_type': ram['ram_type'], 'ram_channels': ram['modules'],
                         'ram_capacity_gb': ram['capacity_gb']}
-            estimates = [predict_adaptive_fps(cpu, gpu, game, forecast_settings, cpu_catalog=cpu_catalog,
-                                              gpu_catalog=gpu_catalog).get('average_fps')
-                         for game in (game_name, *payload.additional_games)]
-            if all(fps is not None for fps in estimates):
-                forecast_options.append((*option[:3], min(estimates), *option[4:]))
+            predictions = [predict_adaptive_fps(cpu, gpu, game, forecast_settings, cpu_catalog=cpu_catalog,
+                                                gpu_catalog=gpu_catalog)
+                           for game in (game_name, *payload.additional_games)]
+            if not all(item.get('can_rank') for item in predictions):
+                continue
+            option = (*option[:3], min(item['average_fps'] for item in predictions), *option[4:])
+            cohort = next((options for reference, options in cohorts if all(
+                compare_adaptive_results(left, right)['gain_fps'] is not None
+                for left, right in zip(reference, predictions))), None)
+            if cohort is None:
+                cohorts.append((predictions, [option]))
+            else:
+                cohort.append(option)
+        # Compare FPS only over the widest cohort under the same game conditions.
+        if cohorts:
+            forecast_options = max(cohorts, key=lambda group: len(group[1]))[1]
     elif options and payload.workload == 'gaming':
         from app.services.benchmark_model_v2 import has_native_pair_measurement
         from app.services.adaptive_fps import predict_adaptive_fps
@@ -756,10 +779,15 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
                     in {'measured_reference', 'estimated_interpolation', 'universal_fallback_estimate'}):
                 options[index] = (*option[:3], pair_result['average_fps'], *option[4:])
     weak_discrete_only = options and all(legacy_entry_gpu(option[1].name) for option in options)
-    if not office_first and (not options or weak_discrete_only):
+    unsuitable_forecasts = (forecast_options and payload.selected_gpu_id is None
+                            and max(option[3] for option in forecast_options) < 15)
+    if not office_first and (not options or weak_discrete_only or unsuitable_forecasts):
         integrated = integrated_option()
         if integrated:
             return integrated
+    if unsuitable_forecasts:
+        raise HTTPException(400, 'В бюджете доступны только игровые варианты с прогнозом ниже 15 FPS. '
+                                  'Снизьте настройки или увеличьте бюджет.')
     if not options:
         raise HTTPException(400, 'Полная сбалансированная сборка с подходящим питанием и охлаждением не найдена в бюджете. Проверьте доступность предложений, измените платформу или расширьте площадки.')
     if preferred_source and payload.selected_cpu_id is None:
@@ -772,6 +800,8 @@ def assemble_auto(payload, db, allowed_offer_ids=None, preferred_source=None, fl
         payload.purpose in ('editing', 'local_ai') or
         any(rule.gpu_priority for rule in detect_workloads(payload.task_description))
     )
+    if forecast_options and payload.selected_gpu_id is None:
+        forecast_options = [option for option in forecast_options if option[3] >= 15]
     if forecast_options:
         from app.services.target_selection import choose_build_roles
 

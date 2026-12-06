@@ -9,10 +9,17 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, is_zipfile
 from pathlib import Path
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core import price_time
+from app.core.price_time import as_utc
+from app.db.models import CatalogAccess, CatalogImport
+from app.services.catalog_access import validated_rights
 from app.core.stores import PARTNER_CATALOG_SOURCES
 from app.schemas.catalog import CatalogRights
-from app.services.catalog_files import CatalogError, MAX_PARTNER_BYTES, NATIVE_PARTNER_ADAPTERS, unpack_single_sheet
-from app.services.catalog_import import apply_import, load_schema, prepare_import, read_local
+from app.services.catalog_files import CatalogError, MAX_BYTES, MAX_PARTNER_BYTES, NATIVE_PARTNER_ADAPTERS, unpack_single_sheet
+from app.services.catalog_import import apply_import, digest, hardware_snapshot, import_receipt, load_schema, prepare_import, read_local
 
 LOGGER = logging.getLogger(__name__)
 
@@ -121,7 +128,37 @@ def import_price_pack(engine, directory: Path, source: str):
         os.replace(staged, path)
         return result
 
+def _completed_partner_receipt(engine, path, schema, rights):
+    """Reuse only the latest committed public import with the same inputs."""
+    stamp = as_utc(rights.confirmed_at)
+    if (not rights.development or not rights.public_display or rights.source != schema.source
+            or schema.fixture or stamp is None or stamp > price_time.utc_now()):
+        return None
+    limit = MAX_PARTNER_BYTES if schema.input_adapter in NATIVE_PARTNER_ADAPTERS else MAX_BYTES
+    file_hash = digest(read_local(path, limit))
+    schema_hash = digest(schema.model_dump())
+    with Session(engine) as db:
+        access = db.get(CatalogAccess, schema.source)
+        if not access or not access.public_enabled or access.fixture or validated_rights(access) != rights:
+            return None
+        receipt = db.scalar(select(CatalogImport).where(CatalogImport.source == schema.source)
+                            .order_by(CatalogImport.created_at.desc(), CatalogImport.key.desc()).limit(1))
+        if receipt is None:
+            return None
+        report = import_receipt(json.loads(receipt.report))
+        if report.get('file_sha256') != file_hash or report.get('schema_sha256') != schema_hash:
+            return None
+        expected = digest([schema.source, file_hash, schema_hash, digest(hardware_snapshot(db)),
+                           rights.model_dump(), 'public-noncommercial', False, False])
+        if receipt.key == expected:
+            return {**report, 'idempotent': True}
+    return None
+
+
 def _apply_partner_file(engine, path, schema_path, schema, rights):
+    receipt = _completed_partner_receipt(engine, path, schema, rights)
+    if receipt is not None:
+        return receipt
     plan = prepare_import(engine, path, schema_path)
     if not plan['report']['publishable'] and not plan['report'].get('preliminary_candidates'):
         from collections import Counter

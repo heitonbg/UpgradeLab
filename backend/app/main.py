@@ -18,9 +18,8 @@ def create_app() -> FastAPI:
     if settings.steam_requirements_enabled:
         from app.services.steam_storage import reset_requirements_cache_once
         reset_requirements_cache_once(engine, settings.steam_requirements_cache_revision)
-    from app.db.migrations import migrate_listings, migrate_benchmarks, migrate_hardware_specifications
+    from app.db.migrations import migrate_listings, migrate_hardware_specifications
     migrate_listings(engine)
-    migrate_benchmarks(engine)
     migrate_hardware_specifications(engine)
     with SessionLocal() as db:
         has_hardware = db.scalar(select(Hardware.id).limit(1)) is not None
@@ -66,13 +65,6 @@ def create_app() -> FastAPI:
             from app.services.retail_catalog_sync import import_price_packs
             threading.Thread(target=import_price_packs, args=(engine,), name="retail-catalog-import", daemon=True).start()
 
-    @app.on_event("startup")
-    def import_benchmark_snapshot():
-        if settings.benchmark_import_on_start:
-            from app.services.benchmark_storage import import_curated_benchmarks
-            with SessionLocal() as db:
-                import_curated_benchmarks(db)
-
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins_list,
@@ -81,20 +73,21 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    from app.api import games, benchmarks, catalog_history, product_discovery, catalog_admin, catalog_public, catalog_uploads
+    from app.api import games, product_discovery, catalog_admin, catalog_public, catalog_uploads
     from app.api import shared_builds
     app.include_router(shared_builds.router)
-    app.include_router(benchmarks.router)
     app.include_router(product_discovery.router)
-    app.include_router(catalog_history.router)
     app.include_router(catalog_admin.router)
     app.include_router(catalog_uploads.router)
+    catalog_uploads.recover_catalog_uploads()
     app.include_router(catalog_public.router)
     from app.api import steam_requirements
     app.include_router(steam_requirements.router)
     app.include_router(games.router)
     app.include_router(hardware.router)
     app.include_router(calculate.router)
+    from app.api import manual_builds
+    app.include_router(manual_builds.router)
     app.include_router(listings.router)
     app.include_router(autodetect.router)
     app.include_router(account.router)
@@ -103,6 +96,8 @@ def create_app() -> FastAPI:
     app.include_router(offers.router)
     from app.api import search_jobs
     app.include_router(search_jobs.router)
+    from app.db.migrations import migrate_search_jobs
+    migrate_search_jobs(engine)
     from app.services.search_jobs import recover_jobs
     recover_jobs()
 

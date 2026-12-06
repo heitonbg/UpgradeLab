@@ -70,7 +70,6 @@ with sync_playwright() as p:
   assert local['query']==wide['query'] and set(local['sources'])==set(wide['sources'])=={'regard','upgradelab','e2e4','compday','xcom','kns'}
   model.fill('RTX 5060')
   expect(page.locator('.offer-results')).to_have_count(0)
-  page.goto('http://127.0.0.1:5174/?tab=benchmarks');submit=page.get_by_role('button',name='Отправить свой бенчмарк',exact=True);expect(submit).to_be_visible();assert submit.bounding_box()['y']<400;submit.click();expect(page).to_have_url('http://127.0.0.1:5174/?tab=benchmark-submit')
   page.goto('http://127.0.0.1:5174/?tab=calculator&scenario=build')
   queries.clear()
   game=page.get_by_role('combobox',name='Игра',exact=True).filter(visible=True)
@@ -122,9 +121,6 @@ with sync_playwright() as p:
   page.goto('http://127.0.0.1:5174/?tab=account');page.locator('.saved-account-build > summary').click();check(f'form-{width}-saved-build-details.png')
   page.get_by_text('Мои объявления', exact=False).click()
   page.get_by_role('button',name='Редактировать',exact=True).click();expect(page.get_by_role('dialog')).to_be_visible();check(f'form-{width}-edit-listing.png');page.get_by_role('button',name='Закрыть окно',exact=True).click()
-  page.get_by_role('button',name='Бенчмарки',exact=True).click()
-  expect(page.get_by_role('heading',name='Бенчмарки',exact=True)).to_be_visible()
-  page.get_by_role('button',name='← К профилю',exact=True).click()
   expect(page.get_by_text('Мои объявления',exact=False)).to_be_visible()
   auth=False;page.goto('http://127.0.0.1:5174/?tab=account');expect(page.get_by_placeholder('mail@example.com')).to_be_visible();check(f'form-{width}-login.png')
   page.locator('.auth-tabs').get_by_role('button',name='Регистрация',exact=True).click();expect(page.get_by_placeholder('Ваше имя')).to_be_visible();check(f'form-{width}-register.png');auth=True

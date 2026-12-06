@@ -46,18 +46,17 @@ def value_first(ordered, target, *, fps, cost):
 
 def balanced_build_choice(ordered, target, *, fps, cost, cpu_mark, gpu_id):
     first = value_first(ordered, target, fps=fps, cost=cost)
-    if first is None or fps(first) is None or gpu_id(first) is None:
+    if first is None or fps(first) is None or fps(first) >= target or gpu_id(first) is None:
         return first
-    # Use spare budget to avoid needlessly weak CPUs. A small modeled FPS
-    # difference is not reliable enough to justify a lower CPU tier; large
-    # differences remain decisive. Candidates have already passed full-budget
-    # and compatibility checks.
+    # For nearly identical forecasts, a modest CPU premium can buy useful
+    # headroom. Keep major CPU spends for options where they improve gaming.
     baseline = fps(first)
     mark = cpu_mark(first) or 0
+    premium_limit = cost(first) * 1.08
     upgrades = [item for item in ordered if gpu_id(item) == gpu_id(first)
                 and fps(item) is not None
-                and fps(item) > baseline - FPS_DECISION_MARGIN
-                and (baseline < target or fps(item) >= target)
+                and fps(item) >= baseline
+                and cost(item) <= premium_limit
                 and (cpu_mark(item) or 0) > mark]
     if not upgrades:
         return first
@@ -132,21 +131,33 @@ def choose_build_roles(options, target, *, fps, cost, socket, identity, preferre
                 cpu_preference(item[0]), item[0].raw_score, -cost(item))))
     best_fps = fps(distinct[0])
     primary = next((item for item in distinct if identity(item) == primary_identity), None)
-    if primary is None:
+    if primary is None or fps(primary) < best_fps - FPS_DECISION_MARGIN or (
+            best_fps >= target and fps(primary) < target):
         primary = value_first(distinct, target, fps=fps, cost=cost)
     selected = [('maximum', primary)]
+
+    def meaningful(candidate, baseline):
+        if meaningful_saving(cost(candidate), cost(baseline)):
+            return True
+        if fps(candidate) >= fps(baseline) + FPS_DECISION_MARGIN:
+            return True
+        if components is None:
+            return False
+        _, _, _, ram, ssd = components(candidate)
+        _, _, _, base_ram, base_ssd = components(baseline)
+        return bool((ram and base_ram and ram > base_ram) or
+                    (ssd and base_ssd and ssd >= 1.25 * base_ssd))
+
     achieved = [item for item in distinct if fps(item) >= target]
     if achieved:
-        future = [item for item in achieved if socket(item) == 'AM5' and identity(item) != identity(selected[0][1])]
+        economy = min(achieved, key=lambda item: (cost(item), -fps(item)))
+        if identity(economy) != identity(primary) and meaningful_saving(cost(economy), cost(primary)):
+            selected.append(('economy', economy))
+        future = [item for item in achieved if socket(item) == 'AM5' and socket(primary) != 'AM5'
+                  and all(identity(item) != identity(chosen) for _, chosen in selected)
+                  and meaningful(item, primary)]
         if future:
-            selected.append(('future', max(future, key=lambda item: (fps(item), -cost(item)))))
-        else:
-            intel = [item for item in achieved if socket(item) in ('LGA1700', 'LGA1851') and identity(item) != identity(selected[0][1])]
-            if intel:
-                selected.append(('intel', max(intel, key=lambda item: (fps(item), -cost(item)))))
-        economy = [item for item in achieved if all(identity(item) != identity(chosen) for _, chosen in selected)]
-        if economy:
-            selected.append(('economy', min(economy, key=lambda item: (cost(item), -fps(item)))))
+            selected.append(('future', min(future, key=lambda item: (cost(item), -fps(item)))))
     elif components is not None:
         balanced = balanced_shortfall(distinct, primary, fps=fps, cost=cost, components=components)
         if balanced is not None:
@@ -156,7 +167,10 @@ def choose_build_roles(options, target, *, fps, cost, socket, identity, preferre
             break
         if any(identity(item) == identity(chosen) for _, chosen in selected):
             continue
-        if any(cost(chosen) <= cost(item) and fps(chosen) >= fps(item) for _, chosen in selected):
+        if any(not meaningful(item, chosen) and not meaningful(chosen, item) for _, chosen in selected):
+            continue
+        if any(cost(chosen) <= cost(item) and fps(chosen) >= fps(item)
+               and not meaningful(item, chosen) for _, chosen in selected):
             continue
         best_cost = cost(distinct[0])
         if fps(item) < 0.65 * best_fps:

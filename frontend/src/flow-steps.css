@@ -80,7 +80,7 @@
 
 .build-source-cell { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .build-source-cell small { color: var(--text-muted); }
-.build-store-link { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; text-decoration: none; }
+.build-composition .build-store-link { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; text-decoration: none; }
 
 .pickable-offer.is-selected::after { position: static; grid-column: 2; grid-row: 2; align-self: center; justify-self: start; }
 @media (max-width: 560px) { .catalog-picker-modal .pickable-offer.is-selected::after { grid-column: 2; grid-row: 3; } }
@@ -93,4 +93,19 @@
   .flow-steps { grid-template-columns: 1fr; gap: 4px; padding: 0 0 16px; }
   .flow-steps button { min-width: 0; min-height: 40px; padding: 8px 12px; text-align: left; border: 0; border-left: 3px solid transparent; white-space: normal; overflow-wrap: anywhere; }
   .flow-steps button[aria-current] { border-left-color: var(--accent); color: var(--text-primary); background: rgba(130, 154, 255, .1); }
+}
+
+@media (max-width: 640px) {
+  .build-composition { display: block; margin-block: 12px; }
+  .build-composition caption { display: block; }
+  .build-composition thead { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .build-composition :is(tbody, tr) { display: grid; }
+  .build-composition tbody { gap: 10px; }
+  .build-composition tr { gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+  .build-composition :is(th, td),
+  .build-composition :is(th, td):last-child,
+  .build-composition th:first-child { width: auto; padding: 0; border: 0; text-align: left; overflow-wrap: break-word; }
+  .build-composition td:nth-child(3) { font-weight: 650; }
+  .build-source-cell { justify-content: space-between; }
+  .build-composition .build-store-link { white-space: nowrap; overflow-wrap: normal; }
 }

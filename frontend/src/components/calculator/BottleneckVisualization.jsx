@@ -1,3 +1,0 @@
-export function BottleneckVisualization({ result }) {
-  return <><div className="result-summary"><div className="fps-stat"><span>Текущая конфигурация · прогноз</span><strong>~{result.current_fps}<small>FPS</small></strong><span>Вероятный ограничитель: {result.bottleneck}</span></div><div className="fps-stat highlight"><span>{result.upgrade_component?'С подобранным апгрейдом · прогноз':'Без подобранного апгрейда'}</span><strong>~{result.upgraded_fps}<small>FPS</small></strong><span>Цель: {result.target_fps} FPS · сравнение по центральному прогнозу</span></div></div>{result.limiting_explanation&&<p className="limiting-explanation">{result.limiting_explanation}</p>}</>
-}

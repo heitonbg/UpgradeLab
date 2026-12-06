@@ -52,27 +52,42 @@ def storage_status(board,drive):
     return {'status':'unknown','reason':'storage_slot_evidence_missing'}
 
 @memoized_check
-def psu_status(offer,cpu=None,gpu=None):
+def psu_status(offer, cpu=None, gpu=None):
     from app.services.component_quality import quality_check
     from app.services.assembly_policy import psu_requirement
-    quality,reason=quality_check(offer)
+
+    required = psu_requirement(cpu, gpu) if cpu is not None and gpu is not None else None
+    result = {'required_watts': required} if required is not None else {}
+    quality, reason = quality_check(offer)
     if not quality:
-        revision=bool(re.search(r'\b(?:V[2-9]|REV[. ]*[2-9])\b',offer.name,re.I))
-        return {'status':'unknown','reason':'psu_revision_unknown' if revision else 'psu_model_unknown','detail':reason}
-    if cpu is not None and gpu is not None:
-        required_watts = psu_requirement(cpu, gpu)
-        if quality['watts'] < required_watts:
-            return {'status': 'incompatible', 'reason': 'psu_insufficient_power',
-                    'watts': quality['watts'], 'required_watts': required_watts}
-    try:c=Connectors.model_validate(json.loads(offer.attributes).get('power_connectors'))
-    except (ValueError,TypeError):return {'status':'unknown','reason':'psu_connectors_unknown','watts':quality['watts']}
-    if ' '.join(c.applies_to.casefold().split())!=' '.join(offer.name.casefold().split()):return {'status':'unknown','reason':'psu_connector_profile_model_mismatch'}
-    if not c.atx24 or c.eps_4plus4<1 or c.pcie_6plus2<1:return {'status':'incompatible','reason':'psu_connectors_insufficient'}
-    # GPU-specific connector requirements are not derivable from a model name.
-    requirements=json.loads(offer.attributes).get('system_connector_requirements')
-    if requirements is None:return {'status':'unknown','reason':'gpu_connector_requirements_unknown','watts':quality['watts']}
-    if not isinstance(requirements,dict) or not isinstance(requirements.get('pcie_6plus2'),int) or not requirements.get('basis'):
-        return {'status':'unknown','reason':'gpu_connector_requirements_unknown'}
-    if gpu is not None and (requirements.get('gpu_model')!=gpu.name or requirements.get('gpu_vram')!=getattr(gpu,'vram',None)):return {'status':'unknown','reason':'gpu_connector_requirements_unknown'}
-    if c.pcie_6plus2<requirements['pcie_6plus2']:return {'status':'incompatible','reason':'psu_connectors_insufficient'}
-    return {'status':'compatible','reason':'documented_power_and_connectors','evidence':c.model_dump()}
+        revision = bool(re.search(r'\b(?:V[2-9]|REV[. ]*[2-9])\b', offer.name, re.I))
+        return {**result, 'status': 'unknown',
+                'reason': 'psu_revision_unknown' if revision else 'psu_model_unknown', 'detail': reason}
+    result['watts'] = quality['watts']
+    if required is not None and quality['watts'] < required:
+        return {**result, 'status': 'incompatible', 'reason': 'psu_insufficient_power'}
+
+    attributes = json.loads(offer.attributes)
+    try:
+        connectors = Connectors.model_validate(attributes.get('power_connectors'))
+    except (ValueError, TypeError):
+        return {**result, 'status': 'unknown', 'reason': 'psu_connectors_unknown'}
+    if ' '.join(connectors.applies_to.casefold().split()) != ' '.join(offer.name.casefold().split()):
+        return {**result, 'status': 'unknown', 'reason': 'psu_connector_profile_model_mismatch'}
+    if not connectors.atx24 or connectors.eps_4plus4 < 1:
+        return {**result, 'status': 'incompatible', 'reason': 'psu_connectors_insufficient'}
+
+    requirements = attributes.get('system_connector_requirements')
+    if not isinstance(requirements, dict) or not requirements.get('basis'):
+        return {**result, 'status': 'unknown', 'reason': 'gpu_connector_requirements_unknown'}
+    if gpu is not None and (requirements.get('gpu_model') != gpu.name
+                            or requirements.get('gpu_vram') != getattr(gpu, 'vram', None)):
+        return {**result, 'status': 'unknown', 'reason': 'gpu_connector_requirements_unknown'}
+    pcie = requirements.get('pcie_6plus2')
+    eps = requirements.get('eps_4plus4', 1)
+    if type(pcie) is not int or pcie < 0 or type(eps) is not int or eps < 1:
+        return {**result, 'status': 'unknown', 'reason': 'gpu_connector_requirements_unknown'}
+    if connectors.pcie_6plus2 < pcie or connectors.eps_4plus4 < eps:
+        return {**result, 'status': 'incompatible', 'reason': 'psu_connectors_insufficient'}
+    return {**result, 'status': 'compatible', 'reason': 'documented_power_and_connectors',
+            'evidence': connectors.model_dump()}

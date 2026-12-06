@@ -234,7 +234,8 @@ class SteamWorkerTests(SteamFixture):
                 self.assertTrue(scenario.get('available'),scenario)
                 self.assertFalse(scenario.get('developer_target_used_as_measurement'))
                 self.assertEqual(scenario['developer_target']['fps'],60)
-                values.append(r['average_fps'])
+                self.assertIsNone(r['average_fps'])
+                values.append(scenario['scenario_fps'])
         self.assertGreaterEqual(values[0],values[1]);self.assertGreaterEqual(values[1],values[2])
 
     def test_cached_steam_pair_changes_full_system_fps_when_only_cpu_changes(self):
@@ -255,8 +256,10 @@ class SteamWorkerTests(SteamFixture):
         with Session(self.engine) as db:
             slower = predict(SimpleNamespace(game=GAME, cpu_id=3), db)
             faster = predict(SimpleNamespace(game=GAME, cpu_id=1), db)
-        self.assertGreater(faster['average_fps'], slower['average_fps'])
-        self.assertEqual(faster['result_type'], 'estimated_system_fps')
+        self.assertIsNone(faster['average_fps'])
+        self.assertIsNone(slower['average_fps'])
+        self.assertGreater(faster['requirements_anchored_estimate']['scenario_fps'], slower['requirements_anchored_estimate']['scenario_fps'])
+        self.assertFalse(faster['can_evaluate_target'])
         self.assertEqual(faster['requirements_anchored_estimate']['requirements']['source_url'],
                          'https://store.steampowered.com/app/1903340/')
 

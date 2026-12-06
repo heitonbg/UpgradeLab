@@ -50,6 +50,17 @@ class UpgradeRecommendationsTests(unittest.TestCase):
         self.assertEqual(result.upgraded_fps, 120)
         self.assertEqual([item['id'] for item in result.alternatives], [11, 14])
 
+    def test_profiled_game_preserves_unlimited_budget_after_manual_sale(self):
+        for sale in (None, 3000):
+            with self.subTest(sale=sale):
+                payload = self.payload.model_copy(update={
+                    'budget': None, 'expected_sale_price': sale,
+                    'sell_mode': 'budget_plus_sell' if sale is not None else 'budget_only',
+                })
+                result = post_calculate(payload, self.db)
+                self.assertIsNone(result.cash_budget)
+                self.assertIsNone(result.total_budget)
+
     def test_video_adapters_are_not_accepted_as_gpu_upgrades(self):
         self.assertFalse(desktop_gpu('Insignia USB3.0 to dual HDMI Adapter'))
         self.assertFalse(desktop_gpu('USB DisplayPort video adapter'))
