@@ -42,7 +42,9 @@ def client_ip(request):
 def _take(db, key, maximum, seconds, current):
     """One atomic insert/update: no read-then-increment admission race."""
     table=ResetRequestLimit
-    expired=or_(table.started_at <= current-timedelta(seconds=seconds), table.started_at > current)
+    # Requests can sample the clock before waiting for SQLite's writer lock.
+    # A later writer with an older timestamp must preserve the window.
+    expired=table.started_at <= current-timedelta(seconds=seconds)
     statement=insert(table).values(key_hash=digest(key),started_at=current,attempts=1)
     statement=statement.on_conflict_do_update(
         index_elements=[table.key_hash],

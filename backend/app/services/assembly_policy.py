@@ -1,18 +1,19 @@
 """Budget allocation and conservative selection requirements, not measured TDP."""
 import re
+from app.services.gpu_specs import RTX_2000_ADA, RTX_2000_ADA_POWER
 
 
 # Maximum Turbo Power from Intel ARK. K and KF share the same limit here.
-INTEL_TURBO_POWER = {'13700': 253, '14700': 253, '14900': 253, '14600': 181}
+INTEL_TURBO_POWER = {'13700K': 253, '13900F': 219, '13900K': 253,
+                     '14700K': 253, '14900K': 253, '14600K': 181, '13600K': 181,
+                     '12400': 117, '12400F': 117, '13400': 148, '13400F': 148,
+                     '12600K': 150, '13500': 154, '13600': 154, '14400': 148, '14400F': 148, '14500': 154}
+INTEL_ULTRA_TURBO_POWER = {'230F': 121, '245K': 159, '265K': 250, '285K': 250}
 PSU_CAPACITIES = (450, 550, 650, 750, 850, 1000, 1200, 1500)
 
 
-OFFICE_FIRST_BUDGET_RUB = 50_000
-
-
 def prefer_office_build(payload):
-    return (payload.workload == 'gaming' and payload.budget is not None
-            and payload.budget <= OFFICE_FIRST_BUDGET_RUB and payload.selected_gpu_id is None)
+    return payload.workload == 'cpu_work' and payload.purpose == 'office' and payload.selected_gpu_id is None
 
 
 def _reference_gpu_power(gpu):
@@ -25,7 +26,13 @@ def _reference_gpu_power(gpu):
         return (320 if known_10gb and not is_ti else 350, 750)
     if re.search(r'\bRTX\s*5080\b', name):
         return 360, 850
-    if re.search(r'\bRTX\s*5090\b(?!\s*D\b)', name):
+    if re.search(r'\bRTX\s*5070\b(?!\s*TI\b)', name):
+        return 250, 650
+    if re.search(r'\bRTX\s*4090\b(?!\s*D\b)', name):
+        return 450, 850
+    if re.search(r'\bRTX\s*3070\s*TI\b', name):
+        return 290, 750
+    if re.search(r'\bRTX\s*5090(?:\s*D(?:\s*V2)?)?\b', name):
         return 575, 1000
     return None
 
@@ -39,8 +46,25 @@ def part_limit(category, budget, flexible=False):
     return max(minimum, round(budget * shares[category]))
 
 
-def psu_requirement(cpu, gpu):
+def cpu_turbo_power(cpu):
+    if re.search(r'\bCore\s+Ultra\s+7\s+270K\s+Plus\b', cpu.name, re.I):
+        return 250  # Intel ARK 245692
+    intel = re.search(r'\bi[3579][ -]+(\d{5})(K(?:F)?|F)?\b', cpu.name, re.I)
+    if intel:
+        return INTEL_TURBO_POWER.get((intel[1] + (intel[2] or '')).upper().replace('KF', 'K'))
+    ultra = re.search(r'\bCore\s+Ultra\s+[579]\s+(\d{3}(?:KF?|F)?)\b', cpu.name, re.I)
+    if ultra:
+        return INTEL_ULTRA_TURBO_POWER.get(ultra[1].upper().replace('KF', 'K'))
+    return None
+
+
+def psu_requirement(cpu, gpu, *, gpu_offer=None):
     name = gpu.name.upper()
+    if gpu.name == RTX_2000_ADA:
+        cpu_power = cpu_turbo_power(cpu)
+        if cpu_power:
+            return next(cap for cap in PSU_CAPACITIES if cap >= (cpu_power + RTX_2000_ADA_POWER + 75) / .8)
+        return 550 if cooling_requirement(cpu) >= 3 else 450
     # Conservative whole-system selection floors; a vendor's board-specific
     # connector/transient requirements still need checking before purchase.
     if re.search(r'RTX\s*(?:3090|4090|5090)|RX\s*(?:7900|9070)\s*(?:XT|XTX)', name):
@@ -55,12 +79,21 @@ def psu_requirement(cpu, gpu):
         watts = 650
     if re.search(r'\bi[79][\s-]|Ryzen\s+9|\d{4,5}KF?\b', cpu.name, re.I):
         watts = max(watts, 750)
+    if gpu_offer is not None:
+        from app.services.physical_fit import manufacturer_fit_spec
+        fact = manufacturer_fit_spec(gpu_offer, 'gpu')
+        exact = fact['values'] if fact else {}
+    else:
+        exact = {}
     reference_gpu = _reference_gpu_power(gpu)
+    if exact.get('recommended_psu_w'):
+        watts = max(watts, exact['recommended_psu_w'])
+    if exact.get('board_power_w'):
+        reference_gpu = (exact['board_power_w'], watts)
     if reference_gpu:
         board_power, vendor_floor = reference_gpu
         watts = max(watts, vendor_floor)
-        intel = re.search(r'\bIntel\b.*\b(\d{5})KF?\b', cpu.name, re.I)
-        cpu_power = INTEL_TURBO_POWER.get(intel.group(1)) if intel else None
+        cpu_power = cpu_turbo_power(cpu)
         if cpu_power:
             # Allow 75 W for other components and leave 20% of PSU capacity unused.
             target = (cpu_power + board_power + 75) / 0.8
@@ -69,7 +102,10 @@ def psu_requirement(cpu, gpu):
 
 
 def cooling_requirement(cpu):
-    if re.search(r'\bi[79][\s-]|Ryzen\s+9|\d{4,5}K\b', cpu.name, re.I) or cpu.raw_score >= 40000:
+    turbo_power = cpu_turbo_power(cpu)
+    if turbo_power:
+        return 3 if turbo_power >= 180 else 2 if turbo_power > 125 else 1
+    if re.search(r'\bi[79][\s-]|Ryzen\s+9|\d{4,5}KF?\b', cpu.name, re.I) or cpu.raw_score >= 40000:
         return 3
     if re.search(r'\bi5[\s-]*(?:13|14)\d{3}|Ryzen\s+7', cpu.name, re.I) or cpu.raw_score >= 27000:
         return 2
@@ -99,18 +135,20 @@ def balanced_options(options, mode=None):
 
 def search_queries(budget, socket):
     from app.services.gaming_selection import CPU_SEARCHES
-    cpus = list(CPU_SEARCHES[socket])
+    cpus = list(CPU_SEARCHES.get(socket, ()))
     if budget <= 60000 and socket == 'AM4':
         cpus = ['Ryzen 5 5500', 'Ryzen 5 5600', 'Ryzen 5 5600X']
     cheaper_cpus = {'AM4': ['Ryzen 5 3600', 'Ryzen 5 2600', 'Ryzen 5 4500'],
                     'AM5': ['Ryzen 5 7500F', 'Ryzen 5 7600'],
                     'LGA1700': ['Core i3-12100F', 'Core i5-12400F'],
+                    'LGA1851': ['Core Ultra 5 225F', 'Core Ultra 5 245K'],
                     'LGA1200': ['Core i3-10100F', 'Core i5-10400F'],
                     'LGA1151': ['Core i5-8400', 'Core i5-9400F']}
     cpus = list(dict.fromkeys(cpus + cheaper_cpus[socket]))
     if budget <= 35000:
         entry_cpus = {'AM4':['Ryzen 5 3600','Ryzen 5 2600','Ryzen 5 5500'],
                       'LGA1700':['Core i3-12100F','Core i5-12400F'],
+                      'LGA1851':['Core Ultra 5 225F','Core Ultra 5 235'],
                       'LGA1200':['Core i3-10100F','Core i5-10400F'],
                       'LGA1151':['Core i5-8400','Core i5-9400F']}
         cpus=list(dict.fromkeys(entry_cpus.get(socket,[]) + cpus))

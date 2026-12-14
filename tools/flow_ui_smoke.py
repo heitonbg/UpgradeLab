@@ -21,8 +21,8 @@ def mock(route):
             {'id': 1, 'type': 'CPU', 'name': 'AMD Ryzen 5 5600', 'raw_score': 21000, 'socket': 'AM4'},
             {'id': 2, 'type': 'GPU', 'name': 'GeForce RTX 3060', 'raw_score': 17000},
         ])
-    if path == '/api/calculate/work':
-        return route.fulfill(json={'options': []})
+    if path.startswith('/api/search-jobs'):
+        return route.fulfill(json={'id': 'test-job', 'status': 'completed', 'result': {'options': []}})
     if path in ('/api/listings', '/api/cities'):
         return route.fulfill(json=[])
     return route.fulfill(json={'items': [], 'total': 0, 'categories': []})
@@ -53,7 +53,7 @@ def run(directory, executable):
                 tabs = ('home', 'search', 'marketplace', 'account',
                         'calculator&scenario=upgrade', 'calculator&scenario=custom',
                         'calculator&scenario=build')
-                for width in (360, 390, 768, 1024, 1440):
+                for width in (320, 360, 390, 768, 1024, 1440):
                     page.set_viewport_size({'width': width, 'height': 900})
                     for tab in tabs:
                         page.goto(f'http://127.0.0.1:{server.server_port}/?tab={tab}')
@@ -64,9 +64,25 @@ def run(directory, executable):
                     page.get_by_text('Буду играть', exact=True).click()
                     page.get_by_role('button', name='Продолжить', exact=True).click()
                     expect(page.get_by_role('button', name='Подобрать сборки', exact=True)).to_be_visible()
-                    page.get_by_role('button', name='1. Задачи', exact=True).click()
+                    page.get_by_role('navigation', name='Шаги конфигуратора').get_by_role('button', name='Задачи').click()
                     expect(tasks).to_have_value('DaVinci Resolve и Docker')
                     print(width, 'OK', flush=True)
+                state = {'cancelled': False}
+
+                def queued_search(route):
+                    if route.request.method == 'DELETE':
+                        state['cancelled'] = True
+                    return route.fulfill(json={'id': 'test-job', 'status': 'cancelled' if state['cancelled'] else 'queued',
+                                               'progress': 'Поиск отменён' if state['cancelled'] else 'Поиск в очереди'})
+
+                page.route('**/api/search-jobs**', queued_search)
+                page.get_by_role('button', name='Продолжить', exact=True).click()
+                page.get_by_role('button', name='Подобрать сборки', exact=True).click()
+                expect(page.get_by_text('Поиск в очереди')).to_be_visible()
+                page.get_by_role('button', name='Отменить поиск').click()
+                expect(page.get_by_role('alert').get_by_text('Поиск отменён.')).to_be_visible()
+                page.unroute('**/api/search-jobs**', queued_search)
+                print('Queue and cancellation OK', flush=True)
                 page.goto(f'http://127.0.0.1:{server.server_port}/?tab=calculator&scenario=upgrade')
                 page.get_by_placeholder('Найти процессор').fill('5600')
                 page.get_by_role('option', name='AMD Ryzen 5 5600', exact=False).click()
@@ -78,9 +94,10 @@ def run(directory, executable):
                 page.get_by_label('Игры', exact=True).uncheck()
                 page.locator('textarea:visible').fill('Docker')
                 page.get_by_role('button', name='Продолжить', exact=True).click()
-                with page.expect_response(lambda response: response.url.endswith('/api/calculate/work')) as sent:
+                with page.expect_response(lambda response: response.url.endswith('/api/search-jobs')) as sent:
                     page.get_by_role('button', name='Подобрать апгрейд', exact=True).click()
-                payload = sent.value.request.post_data_json
+                assert sent.value.request.post_data_json['kind'] == 'calculate_work'
+                payload = sent.value.request.post_data_json['payload']
                 assert payload['installed_models']['motherboard'] == 'Неизвестная тестовая плата'
                 assert payload.get('current_motherboard_offer_id') is None
                 print('Manual motherboard payload OK', flush=True)

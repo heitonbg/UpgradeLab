@@ -15,7 +15,7 @@ from app.core.price_time import db_now, OFFER_TTL, OBSERVATION_SKEW
 from app.core.config import settings
 from app.core.stores import PARTNER_CATALOG_SOURCES
 from app.db.models import CatalogAccess, Hardware, StoreOffer
-from app.services.offer_safety import price_variant
+from app.services.offer_safety import HIGH_PRICE_RATIO, price_variant
 
 
 def projection_values(row, hardware=None):
@@ -214,12 +214,12 @@ def cohort_safe(name, category, condition, source, url, attributes, price, hardw
     return bool(safe_offers([row], {hardware_id: model} if model else {}, check_anomalies=False))
 
 
-def median_rejection(band, excludes, threshold, ratio):
+def median_rejection(band, excludes, threshold, ratio, operator='<'):
     # The median after removing one observation uses at most the three
     # positions around the middle of the original sorted cohort.
     n, low, mid, high = (f"{band}.{key}" for key in ('n', 'low', 'mid', 'high'))
     return f"""CASE WHEN {n}-({excludes}) >= {threshold} THEN
-        raw.goods_price < {ratio} * (
+        raw.goods_price {operator} {ratio} * (
             CASE WHEN NOT ({excludes}) THEN (CASE WHEN {n}%2=0 THEN {low}+{mid} ELSE 2*{mid} END)
                  ELSE (CASE WHEN raw.goods_price<={low} THEN {mid} ELSE {low} END)
                     + (CASE WHEN {n}%2=0
@@ -231,7 +231,7 @@ def median_rejection(band, excludes, threshold, ratio):
 
 def search_page(db, payload):
     """Return a SQL page plus full-selection aggregates, or defer to legacy."""
-    from app.services.catalog_access import _fixture, analysis_enabled, validated_rights
+    from app.services.catalog_access import CLOSED_ANALYSIS_SOURCES, _fixture, analysis_enabled, validated_rights
     from app.services.offers import available_offers, signature
     from app.services.planning_prices import scoped_inventory
 
@@ -281,7 +281,7 @@ def search_page(db, payload):
             continue
         if (access.public_enabled and rights.public_display and not access.fixture) or (access.fixture and _fixture.get()):
             public.append(access.source)
-        if access.source == 'regard' and not access.fixture and analysis_enabled(db):
+        if access.source in CLOSED_ANALYSIS_SOURCES and not access.fixture and analysis_enabled(db):
             private.append(access.source)
     normalized = re.sub(r'(?i)\b(rtx|gtx|rx|arc|ryzen)[\s-]*(?=\d)', r'\1 ', payload.query)
     memory = re.search(r'\b(\d+)\s*(?:gb|гб)\b', payload.query, re.I)
@@ -319,6 +319,8 @@ def search_page(db, payload):
                        "store_offers o JOIN offer_search_projection_v2 p ON p.id=o.id")
     retail_rejected = median_rejection('retail', "(raw.condition='new' AND raw.source!='avito')", 2, .2)
     used_rejected = median_rejection('used', "(raw.condition='used')", 3, .35)
+    retail_high = median_rejection('retail', "(raw.condition='new' AND raw.source!='avito')", 2, HIGH_PRICE_RATIO, '>')
+    used_high = median_rejection('used', "(raw.condition='used')", 3, HIGH_PRICE_RATIO, '>')
     cte = f"""
         WITH raw AS MATERIALIZED (
             SELECT o.id,o.source,o.price_rub,o.observed_at,p.sort_name,p.specs,o.price_rub AS goods_price,
@@ -380,7 +382,8 @@ def search_page(db, payload):
             SELECT raw.* FROM raw
             LEFT JOIN centres retail ON retail.hardware_id=raw.hardware_id AND retail.price_variant=raw.price_variant AND retail.condition='new'
             LEFT JOIN centres used ON used.hardware_id=raw.hardware_id AND used.price_variant=raw.price_variant AND used.condition='used'
-            WHERE raw.category NOT IN ('CPU','GPU') OR NOT (({retail_rejected}) OR ({used_rejected}))
+            WHERE raw.category NOT IN ('CPU','GPU') OR NOT (
+                ({retail_rejected}) OR ({used_rejected}) OR ({retail_high}) OR (raw.condition='used' AND ({used_high})))
         ),
         rated AS MATERIALIZED (
             SELECT id,source,price_rub+fee AS price_rub,observed_at,sort_name,specs,

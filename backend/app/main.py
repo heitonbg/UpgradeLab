@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pathlib import Path
 import os
@@ -10,6 +11,8 @@ from app.db.base import Base, engine, SessionLocal
 from app.db import models  # noqa: F401
 from app.db.models import Hardware
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
+import sqlite3
 
 def create_app() -> FastAPI:
     from app.db.migrations import migrate_steam_requirements
@@ -18,20 +21,31 @@ def create_app() -> FastAPI:
     if settings.steam_requirements_enabled:
         from app.services.steam_storage import reset_requirements_cache_once
         reset_requirements_cache_once(engine, settings.steam_requirements_cache_revision)
-    from app.db.migrations import migrate_listings, migrate_hardware_specifications
+    from app.db.migrations import (migrate_listings, migrate_hardware_specifications, migrate_rtx_2000_ada,
+                                  migrate_hardware_cpu_marks)
     migrate_listings(engine)
-    migrate_hardware_specifications(engine)
     with SessionLocal() as db:
         has_hardware = db.scalar(select(Hardware.id).limit(1)) is not None
     if not has_hardware:
         from scripts.init_db import seed
         seed()
+    migrate_rtx_2000_ada(engine)
+    migrate_hardware_specifications(engine)
+    migrate_hardware_cpu_marks(engine)
     from app.services.prices import load_price_cache
     with SessionLocal() as db:
         load_price_cache(db)
         from app.services.offers import load_offer_file
         load_offer_file(db)
-    app = FastAPI(title="UpgradeLab", version="1.1.0")
+    app = FastAPI(title="UpgradeLab", version="2.0.0")
+
+    @app.exception_handler(OperationalError)
+    async def database_unavailable(request: Request, error: OperationalError):
+        code = getattr(error.orig, 'sqlite_errorcode', 0)
+        if code & 0xFF in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            return JSONResponse({'detail': 'База занята. Повторите запрос.'}, status_code=503,
+                                headers={'Retry-After': '3'})
+        raise error
 
     @app.on_event("startup")
     def start_steam_worker():
@@ -100,10 +114,13 @@ def create_app() -> FastAPI:
     migrate_search_jobs(engine)
     from app.services.search_jobs import recover_jobs
     recover_jobs()
+    from app.services.manufacturer_specs import snapshot_version
+    hardware_specs_version = snapshot_version()
 
     @app.get("/api/health", tags=["meta"])
     def health():
-        return {"status": "ok", "search_revision": "server-jobs-http-v2"}
+        return {"status": "ok", "search_revision": "server-jobs-http-v3",
+                "hardware_specs_version": hardware_specs_version}
 
     # The Amvera root Dockerfile builds Vite and places its production assets
     # next to this backend. Local development keeps using the Vite dev server.

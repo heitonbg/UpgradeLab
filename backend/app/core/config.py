@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     steam_catalog_backfill_enabled: bool = False
     steam_requirements_cache_revision: str = Field(default="on-demand-v1", max_length=20)
     steam_search_wait_seconds: float = Field(default=18, ge=0, le=25)
+    search_queue_seconds: float = Field(default=120, gt=0, le=600)
+    search_execution_seconds: float = Field(default=90, gt=0, le=600)
     steam_requirements_enabled: bool = True
     steam_worker_enabled: bool = Field(default_factory=lambda: os.getenv("AMVERA") == "1")
     steam_request_interval_seconds: float = Field(default=4, ge=3, le=60)
@@ -48,7 +50,7 @@ class Settings(BaseSettings):
     openrouter_timeout_seconds: int = Field(default=20,ge=3,le=30)
     catalog_preliminary_hours: int = Field(default=72, ge=24, le=168)
     regard_download_enabled: bool = False
-    regard_daily_sync_enabled: bool = Field(default_factory=lambda: os.getenv("AMVERA") == "1")
+    regard_daily_sync_enabled: bool = False
     regard_daily_sync_interval_seconds: int = Field(default=86400, ge=3600, le=604800)
     regard_catalog_admin_token: SecretStr = Field(default=SecretStr(''),exclude=True,repr=False)
     catalog_admin_user_ids: str = ''

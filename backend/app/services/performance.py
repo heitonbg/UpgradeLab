@@ -132,25 +132,42 @@ CS2_CPU_TEST = {
     'i511600k': 444.7,
     'i313100f': 403.6, 'i510600k': 379.6, 'i510400f': 355.4,
     'i512600k': 512.4, 'i712700k': 592.6, 'i912900k': 635.1,
-    'i513600k': 670.9, 'i714700k': 756.2, 'i713700k': 750.1,
+    'i513600k': 670.9, 'i514400f': 455.3, 'i714700k': 756.2, 'i713700k': 750.1,
     'i914900k': 823.8, 'i913900k': 792.2, 'i514600k': 710.9,
     'ryzen57600x': 864.4, 'ryzen77700x': 940.6, 'ryzen77800x3d': 941.1,
     'ryzen97950x3d': 1006.4,
 }
 CS2_CPU_SOURCE = 'https://www.computerbase.de/artikel/prozessoren/cpu-gaming-benchmarks-amd-ryzen-vs-intel-core.85869/'
-CS2_CPU_ALIASES = {'ryzen55600x': ('ryzen55600', 1.01),
+CS2_14400F_SOURCE = 'https://www.computerbase.de/artikel/prozessoren/intel-core-i5-14400f-14500-cpu-test.86571/seite-3'
+# This preserves the existing profile FPS scale; it is not the fallback CPU Mark denominator.
+CS2_CPU_PROFILE_REFERENCE_SCALE = 21819
+# CPU Mark from the local catalog for the CS2 reference processor below;
+# 21,819 belongs to the Ryzen 5 5600X, while the game anchor is the Ryzen 5 5600.
+CS2_CPU_REFERENCE_MARK = 21488
+CS2_CPU_ALIASES = {'i512600kf': ('i512600k', 1.0),
+                   'ryzen55600x': ('ryzen55600', 1.01),
                    'ryzen75700x': ('ryzen75800x', .98),
                    'ryzen75700x3d': ('ryzen75800x3d', .95),
                    'ryzen55600x3d': ('ryzen75800x3d', .94),
                    'ryzen95900x': ('ryzen95950x', 1.0)}
 
 
-def cs2_cpu_basis(name):
+@lru_cache(maxsize=2048)
+def cs2_cpu_reference(name):
     from app.services.offers import signature
     key = signature(name, 'CPU')
     base, factor = CS2_CPU_ALIASES.get(key, (key, 1.0))
     measured = CS2_CPU_TEST.get(base)
-    return measured * factor if measured else None
+    if measured is None:
+        return None
+    return {'anchor': base, 'source_fps': measured, 'factor': factor,
+            'kind': 'same_cpu' if key == base else 'related_cpu',
+            'url': CS2_14400F_SOURCE if base == 'i514400f' else CS2_CPU_SOURCE}
+
+
+def cs2_cpu_basis(name):
+    reference = cs2_cpu_reference(name)
+    return reference['source_fps'] * reference['factor'] if reference else None
 
 
 def cpu_capacity(raw_score, name, game, mode, ram_factor=1):
@@ -162,10 +179,10 @@ def cpu_capacity(raw_score, name, game, mode, ram_factor=1):
     measured = cs2_cpu_basis(name)
     # For CPUs outside the benchmark do not equate multi-core PassMark with
     # gaming FPS. A softened curve is still an explicitly uncertain estimate.
-    raw_ratio = max(raw_score, 1) / 21819
+    raw_ratio = max(raw_score, 1) / CS2_CPU_REFERENCE_MARK
     # The high-end multi-core correction must not boost old, low-score CPUs.
     ratio = measured / CS2_CPU_TEST['ryzen55600'] if measured else min(raw_ratio, raw_ratio ** .6)
-    return 21819 * profile['cpu'] * ratio * ram_factor
+    return CS2_CPU_PROFILE_REFERENCE_SCALE * profile['cpu'] * ratio * ram_factor
 
 
 def ram_performance_factor(game, cpu_name='', ram_type=None, ram_channels=None):

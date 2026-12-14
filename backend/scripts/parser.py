@@ -12,6 +12,8 @@ from pathlib import Path
 
 from app.services.safe_http import SafeSession
 from app.services.network_policy import Policy, validate_url
+from app.services.cpu_specs import VERIFIED_AM5_MODELS, cpu_core_count
+from app.services.gpu_specs import GPU_VRAM_CORRECTIONS
 from bs4 import BeautifulSoup
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -109,7 +111,7 @@ def normalize_cpu(raw: dict) -> dict | None:
     name = clean_text(raw.get("name"))
     score = to_int(raw.get("cpumark"))
     cat = clean_text(raw.get("cat")) or "Unknown"
-    cores = to_int(raw.get("cores"))  # <-- Читаем ядра
+    cores = cpu_core_count(name, to_int(raw.get("cores")))
     
     if not name or not score or score <= 0:
         return None
@@ -128,26 +130,14 @@ def normalize_cpu(raw: dict) -> dict | None:
         if score > MAX_XEON_SCORE:
             return None
             
-    # 3. ИГРОВОЙ БОНУС ДЛЯ 3D V-CACHE (X3D)
-    is_x3d = "x3d" in name_lower
-    is_dual_x3d = is_x3d and ("9950x3d2" in name_lower or "dual" in name_lower)
-    
-    if is_dual_x3d:
-        cef = 1.0
-    elif is_x3d:
-        cef = 1.15
-        if score < 22000: 
-            cef = 1.20
-    else:
-        cef = 1.0
-        
-    effective_score = int(score * cef)
-            
     return {
-        "name": name, 
-        "score": effective_score, 
+        "name": name,
+        # PassMark CPU Mark is a multi-thread synthetic score. Gaming cache
+        # benefits belong in game-specific measurements, never in this source.
+        "score": score,
         "category": cat,
-        "cores": cores  # <-- Добавляем ядра в JSON
+        "cores": cores,
+        **({"socket": "AM5"} if cat == "Desktop" and name in VERIFIED_AM5_MODELS else {}),
     }
 
 
@@ -162,7 +152,9 @@ def normalize_gpu(raw: dict) -> dict | None:
     if FILTER_CATEGORIES and cat not in GPU_CATEGORIES:
         return None
         
-    return {"name": name, "score": score, "category": cat}
+    spec = GPU_VRAM_CORRECTIONS.get(name)
+    return {"name": name, "score": score, "category": cat,
+            **({"vram": spec[1], "vram_source": spec[2]} if spec else {})}
 
 
 def deduplicate(items: list[dict]) -> list[dict]:

@@ -59,7 +59,7 @@ class WorkloadTests(unittest.TestCase):
         from sqlalchemy.orm import Session
         from app.api.calculate import WorkUpgradeRequest, calculate_work_upgrade
         from app.db.base import Base
-        from app.db.models import Hardware
+        from app.db.models import Hardware, StoreOffer
 
         engine = create_engine('sqlite://')
         self.addCleanup(engine.dispose)
@@ -81,6 +81,56 @@ class WorkloadTests(unittest.TestCase):
             with patch('app.services.prices.price_map', return_value=quotes):
                 result = calculate_work_upgrade(payload, db)
             self.assertEqual([item['name'] for item in result['options']], ['GeForce RTX 3070'])
+
+    def test_docker_upgrade_prioritizes_priced_memory_and_omits_gpu(self):
+        from datetime import datetime, timezone
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import Session
+        from app.api.calculate import WorkUpgradeRequest, calculate_work_upgrade
+        from app.db.base import Base
+        from app.db.models import Hardware, StoreOffer
+
+        engine = create_engine('sqlite://')
+        self.addCleanup(engine.dispose)
+        Base.metadata.create_all(engine)
+        with Session(engine) as db:
+            for ident, kind, name, socket, score in (
+                (1, 'CPU', 'Ryzen 5 3600', 'AM4', 18000),
+                (2, 'GPU', 'GeForce RTX 2060', None, 13000),
+                (3, 'CPU', 'Ryzen 7 5700X', 'AM4', 28000),
+                (4, 'GPU', 'GeForce RTX 5060', None, 25000),
+            ):
+                db.add(Hardware(id=ident, type=kind, name=name, socket=socket,
+                                raw_score=score, normalized_score=50))
+            db.commit()
+            quotes = {ident: SimpleNamespace(price_rub=price, source='regard', market='retail_ru',
+                      source_url=None, observed_at=datetime.now(timezone.utc))
+                      for ident, price in ((3, 14710), (4, 30000))}
+            payload = WorkUpgradeRequest(cpu_id=1, gpu_id=2, purpose='programming',
+                                         task_description='Docker и виртуальные машины',
+                                         ram_manual={'capacity_gb': 8, 'type': 'DDR4'},
+                                         mode='1080p_high', budget=30000)
+            memory = StoreOffer(id=40, category='memory', name='DDR4 2x16GB 3200', price_rub=12000,
+                                source='regard', url='https://www.regard.ru/product/40',
+                                condition='new', observed_at=datetime.now(timezone.utc),
+                                origin='feed', attributes='{}')
+            with patch('app.services.prices.price_map', return_value=quotes), patch(
+                    'app.services.offers.available_offers', return_value=[memory]):
+                result = calculate_work_upgrade(payload, db)
+            self.assertFalse(any(item['type'] == 'GPU' for item in result['options']))
+            self.assertEqual(result['options'][0]['type'], 'memory')
+            self.assertEqual(result['options'][0]['price'], 12000)
+            self.assertEqual(result['options'][0]['offer_id'], 40)
+            self.assertEqual(result['options'][-1]['type'], 'bundle')
+            self.assertEqual(result['options'][-1]['price'], 26710)
+            self.assertIsNone(result['memory_hint'])
+            unknown_type = payload.model_copy(update={'ram_manual': payload.ram_manual.model_copy(update={'type': None})})
+            with patch('app.services.prices.price_map', return_value=quotes), patch(
+                    'app.services.offers.available_offers', return_value=[memory]):
+                uncertain = calculate_work_upgrade(unknown_type, db)
+            self.assertFalse(any(item['type'] in ('memory', 'bundle') for item in uncertain['options']))
 
     def test_unlimited_budget_with_empty_catalog_returns_explicit_partial(self):
         from sqlalchemy import create_engine

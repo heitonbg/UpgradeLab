@@ -1,11 +1,12 @@
 from types import SimpleNamespace
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.api.deps import DBSession
+from app.api.account import AuthUser, persist_build
 from app.db.models import Hardware, StoreOffer
 from app.services.adaptive_fps import predict_adaptive_fps
 from app.services.assembly_policy import psu_requirement
@@ -14,6 +15,7 @@ from app.services.builds import board_socket
 from app.services.catalog_access import filter_catalog
 from app.services.catalog_freshness import observation_usable
 from app.services.physical_fit import physical_fit
+from app.services.platform_quality import board_profile
 from app.services.technical_evidence import psu_status, storage_status
 from app.services.steam_storage import with_requirements
 
@@ -35,6 +37,7 @@ class InspectionRequest(BaseModel):
     game: str = Field(default='', max_length=200)
     mode: Literal['1080p_low', '1080p_high', '1440p_high', '4k_high'] = '1080p_high'
     target_fps: int | None = Field(default=None, ge=1, le=1000)
+    opposite_drive: bool | None = None
 
 
 @router.post('/inspect')
@@ -65,7 +68,9 @@ def inspect_manual_build(payload: InspectionRequest, db: DBSession):
 
     def add_check(check):
         if check['status'] != 'compatible':
-            issues.extend({'status': check['status'], 'code': code} for code in check.get('missing', [check['reason']]))
+            evidence = {key: check[key] for key in ('facts', 'provenance') if key in check}
+            issues.extend({'status': check['status'], 'code': code, **evidence}
+                          for code in check.get('missing', [check['reason']]))
 
     def issue(status, code):
         issues.append({'status': status, 'code': code})
@@ -91,9 +96,10 @@ def inspect_manual_build(payload: InspectionRequest, db: DBSession):
 
     if board and selected.get('memory'):
         board_attrs = attrs(board)
-        ram_type = board_attrs.get('ram_type')
+        profile = board_profile(board.name) or {}
+        ram_type = board_attrs.get('ram_type') or profile.get('ram_type')
         socket = board_attrs.get('socket') or board_socket(board.name)
-        ram_type = ram_type or {'AM4': 'DDR4', 'AM5': 'DDR5'}.get(socket)
+        ram_type = ram_type or {'AM4': 'DDR4', 'AM5': 'DDR5', 'LGA1851': 'DDR5'}.get(socket)
         modules = capacity = 0
         for row, quantity in selected['memory']:
             config = memory_configuration(row) or {}
@@ -105,23 +111,30 @@ def inspect_manual_build(payload: InspectionRequest, db: DBSession):
             modules += quantity * (config.get('modules') or 0)
             capacity += quantity * (config.get('capacity_gb') or 0)
         for actual, key in ((modules, 'ram_slots'), (capacity, 'max_ram_gb')):
-            limit = board_attrs.get(key)
+            limit = board_attrs.get(key, profile.get('dimm_slots' if key == 'ram_slots' else key))
             if type(limit) is not int or not actual:
                 issue('unknown', key)
             elif actual > limit:
                 issue('incompatible', key)
 
     if case:
-        add_check(physical_fit(board, first('GPU'), case, supply, cooler))
+        add_check(physical_fit(board, first('GPU'), case, supply, cooler, opposite_drive=payload.opposite_drive))
     if cooler and cpu:
         sockets = attrs(cooler).get('sockets')
+        # https://www.idcooling.com/product/detail?id=390&name=SE-214-XT+BASIC
+        if sockets is None and (cooler.name.casefold() == 'id-cooling se-214-xt basic'
+                                or cooler.name.casefold().endswith('(se-214-xt basic)')):
+            sockets = ('LGA1851', 'LGA1700', 'LGA1200', 'LGA1151', 'LGA1150', 'LGA1155', 'LGA1156', 'AM5', 'AM4')
+        # https://www.arctic.de/en/Freezer-36-A-RGB-White/ACFRE00125A
+        if sockets is None and cooler.name.upper().endswith('(ACFRE00125A)') and cpu.socket in ('LGA1700', 'LGA1851'):
+            sockets = ('LGA1700', 'LGA1851')
         if not sockets or not cpu.socket:
             issue('unknown', 'cooler_mount')
         elif cpu.socket not in sockets:
             issue('incompatible', 'cooler_mount')
     power = None
     if supply:
-        power = psu_status(supply, cpu, gpu)
+        power = psu_status(supply, cpu, gpu, gpu_offer=first('GPU'))
         add_check(power)
     elif cpu and gpu:
         power = {'status': 'unknown', 'reason': 'psu_missing',
@@ -136,7 +149,7 @@ def inspect_manual_build(payload: InspectionRequest, db: DBSession):
     prediction = None
     if payload.game and cpu and gpu:
         resolution, preset = payload.mode.split('_')
-        hardware = list(db.scalars(select(Hardware)))
+        hardware = list(db.scalars(select(Hardware).where(Hardware.type.in_(('CPU', 'GPU')))))
         prediction = predict_adaptive_fps(cpu, gpu, payload.game, {'resolution': resolution, 'preset': preset},
             cpu_catalog=[item for item in hardware if item.type == 'CPU'],
             gpu_catalog=[item for item in hardware if item.type == 'GPU'])
@@ -150,6 +163,32 @@ def inspect_manual_build(payload: InspectionRequest, db: DBSession):
         'target_reached': fps >= payload.target_fps
         if payload.target_fps is not None and fps is not None and prediction.get('can_evaluate_target') else None,
     }
+
+
+@router.post('/manual-save', status_code=201)
+def save_manual_build(payload: InspectionRequest, db: DBSession, user: AuthUser):
+    if not payload.parts:
+        raise HTTPException(422, 'Добавьте детали в сборку')
+    inspection = inspect_manual_build(payload, db)
+    if any(price['source'] == 'unavailable_offer' for price in inspection['prices']):
+        raise HTTPException(409, 'Одно из выбранных предложений больше недоступно')
+    if inspection['compatibility'] == 'incompatible':
+        raise HTTPException(409, {'message': 'Устраните несовместимость перед сохранением.',
+                                  'issues': [issue for issue in inspection['issues']
+                                             if issue['status'] == 'incompatible']})
+    parts = []
+    for submitted, price in zip(payload.parts, inspection['prices'], strict=True):
+        row = db.get(StoreOffer, submitted.offer_id) if submitted.offer_id else None
+        parts.append({'type': submitted.category, 'name': row.name if row else submitted.name,
+                      'quantity': submitted.quantity, 'price': price['total'],
+                      'offer_id': row.id if row else None, 'price_url': row.url if row else None,
+                      'price_observed_at': row.observed_at if row else None,
+                      'price_basis': 'observed' if row else 'manual'})
+    result = {'status': 'draft', 'parts': parts, 'total_price': inspection['known_total'],
+              'unknown_prices': inspection['unknown_prices'], 'inspection': inspection,
+              'fps': (inspection['prediction'] or {}).get('average_fps')}
+    return persist_build(db, user, {'scenario': 'manual', 'game': payload.game, 'mode': payload.mode,
+                                    'opposite_drive': payload.opposite_drive}, result)
 
 
 def resolve_hardware(db, row, category):

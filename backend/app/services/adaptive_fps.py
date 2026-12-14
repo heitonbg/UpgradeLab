@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from functools import lru_cache
 from math import isfinite
 from typing import Any, Mapping
@@ -15,6 +16,7 @@ from app.services.fps_engine_v4 import (
 )
 from app.services.game_catalog import catalog, key as game_key
 from app.services.performance import combined_frame_rate
+from app.services.selection_cache import memoized_check
 from app.services.requirements_anchored_fps import (
     MODEL_VERSION, estimate_requirements_anchored_fps,
     requirements_anchored_coverage_summary,
@@ -426,6 +428,27 @@ def _steam_standard_fps(cpu, gpu, state, settings):
             'resolution': resolution, 'preset': requested['preset'],
             'declared_vram_gb': required_vram, 'selected_vram_gb': selected_vram,
             'vram_sufficiency': 'unknown'}
+
+
+@dataclass(frozen=True)
+class BuildForecastCatalog:
+    cpus: tuple
+    gpus: tuple
+
+
+@memoized_check
+def build_forecast_catalog(hardware):
+    return BuildForecastCatalog(
+        tuple(row for row in hardware if row.type == 'CPU' and row.raw_score > 0),
+        tuple(row for row in hardware if row.type == 'GPU' and row.raw_score > 0))
+
+
+@memoized_check
+def forecast_build_pair(cpu, gpu, game, resolution, preset, ram_type, ram_channels, ram_capacity, catalog):
+    return predict_adaptive_fps(cpu, gpu, game, {
+        'resolution': resolution, 'preset': preset, 'ram_type': ram_type,
+        'ram_channels': ram_channels, 'ram_capacity_gb': ram_capacity,
+    }, cpu_catalog=catalog.cpus, gpu_catalog=catalog.gpus)
 
 
 def predict_adaptive_fps(cpu, gpu, game, settings=None, *, cpu_catalog=(), gpu_catalog=()):

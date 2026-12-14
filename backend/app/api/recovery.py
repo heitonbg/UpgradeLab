@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, delete
 from app.api.deps import DBSession
-from app.api.account import Credentials, password_hash
+from app.api.account import Credentials, new_password_hash
 from app.db.base import SessionLocal
 from app.db.models import User, PasswordReset, LoginSession
 from app.services import mail, auth_limits
@@ -76,15 +76,19 @@ def forgot_password(payload: ForgotPassword, db: DBSession, request: Request, re
 def reset_password(payload: ResetPassword, db: DBSession, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     throttle(db, "reset-ip:" + auth_limits.client_ip(request), settings.auth_reset_ip_limit)
+    token = digest(payload.token)
+    reset = db.get(PasswordReset, token)
+    if reset is None or reset.expires_at <= datetime.utcnow():
+        raise HTTPException(400, "Ссылка недействительна или истекла")
+    replacement_hash = new_password_hash(payload.new_password)
     user_id = db.execute(delete(PasswordReset).where(
-        PasswordReset.token_hash == digest(payload.token), PasswordReset.expires_at > datetime.utcnow()
+        PasswordReset.token_hash == token, PasswordReset.expires_at > datetime.utcnow()
     ).returning(PasswordReset.user_id)).scalar_one_or_none()
     if user_id is None:
         db.rollback()
         raise HTTPException(400, "Ссылка недействительна или истекла. Запросите новое письмо.")
     user = db.get(User, user_id)
-    salt = secrets.token_hex(16)
-    user.password_hash = salt + ":" + password_hash(payload.new_password, salt)
+    user.password_hash = replacement_hash
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user_id))
     db.execute(delete(LoginSession).where(LoginSession.user_id == user_id))
     db.commit()

@@ -88,7 +88,11 @@ def assess_listing(db,listing,*,preloaded_refs=None,hardware_by_id=None):
         reviewed=nvme_board_evidence(SimpleNamespace(name=listing.title,attributes=json.dumps(trusted)))
         if not trusted and not reviewed:missing.append('Нет доверенного технического профиля платы')
         if reviewed:
-            socket=board_socket(listing.title);ram='DDR5' if socket=='AM5' else 'DDR4'
+            socket=board_socket(listing.title)
+            ram = ('DDR5' if re.search(r'\bDDR5\b|\bD5\b', listing.title, re.I) else
+                   'DDR4' if re.search(r'\bDDR4\b|\bD4\b', listing.title, re.I) else
+                   {'AM4': 'DDR4', 'AM5': 'DDR5', 'LGA1151': 'DDR4',
+                    'LGA1200': 'DDR4', 'LGA1851': 'DDR5'}.get(socket))
             catalog.update(socket=socket,ram_type=ram)
             if declared.get('socket') and declared['socket']!=socket:conflicts.append('Сокет противоречит проверенной модели платы')
             if declared.get('ram_type') and declared['ram_type']!=ram:conflicts.append('Тип RAM противоречит проверенной модели платы')

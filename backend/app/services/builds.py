@@ -3,7 +3,7 @@ from app.services.selection_cache import selection_scope
 """Budgeted CPU/GPU selection with explicitly priced supporting parts."""
 from typing import Literal
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 from sqlalchemy import select
 from app.db.models import Hardware
 from app.schemas.calculate import GameName, CalcMode
@@ -19,12 +19,13 @@ import re
 import json
 
 SOCKET_MEMORY = {"AM4": {"DDR4"}, "AM5": {"DDR5"}, "LGA1151": {"DDR4"},
-                 "LGA1200": {"DDR4"}, "LGA1700": {"DDR4", "DDR5"}}
+                 "LGA1200": {"DDR4"}, "LGA1700": {"DDR4", "DDR5"},
+                 "LGA1851": {"DDR5"}}
 
 
 def board_socket(title):
     title = title.upper()
-    explicit = re.search(r"\b(?:AM[45]|LGA\s*(?:1151|1200|1700))\b", title)
+    explicit = re.search(r"\b(?:AM[45]|LGA\s*(?:1151|1200|1700|1851))\b", title)
     if explicit:
         return explicit.group().replace(" ", "")
     chipsets = {
@@ -33,6 +34,7 @@ def board_socket(title):
         "LGA1151": r"(?:H110|H170|H270|H310|H370|B150|B250|B360|B365|Z170|Z270|Z370|Z390)",
         "LGA1200": r"(?:H410|H470|H510|H570|B460|B560|Z490|Z590)",
         "LGA1700": r"(?:H610|H670|H770|B660|B760|Z690|Z790)",
+        "LGA1851": r"(?:H810|B860|Q870|W880|Z890)",
     }
     return next((socket for socket, pattern in chipsets.items()
                  if re.search(r"\b" + pattern + r"(?:M|I|E)?\b", title)), None)
@@ -50,7 +52,7 @@ def desktop_gpu(name):
         r"переходник|видеоадаптер|видеокабел|адаптер.*(?:видео|монитор|hdmi|displayport))",
         name, re.I,
     )
-    return not accessory and not re.search(r"laptop|mobile|notebook|max-q|quadro|tesla|firepro|instinct|radeon\s+(?:ai\s+)?pro\b|rtx\s+(?:a\d|pro)|\b(?:a100|a800|h100|h200|l40s?|t4)\b|\b(?:GTX|RTX)\s*\d+M\b", name, re.I)
+    return not accessory and not re.search(r"laptop|mobile|notebook|\bembedded\b|max-q|quadro|tesla|firepro|instinct|radeon\s+(?:ai\s+)?pro\b|rtx\s+(?:a\d|pro)|\b(?:a100|a800|h100|h200|l40s?|t4)\b|\b(?:GTX|RTX)\s*\d+M\b", name, re.I)
 
 
 class Part(BaseModel):
@@ -69,6 +71,7 @@ class Part(BaseModel):
 from app.schemas.geography import GeoQuery
 
 class BuildRequest(GeoQuery):
+    _unlimited_selection: bool = PrivateAttr(default=False)
     scenario: Literal["build"]
     budget: int | None = Field(default=None, gt=0, le=10000000)
     target_fps: int = Field(default=60, ge=1, le=1000)
@@ -85,7 +88,7 @@ class BuildRequest(GeoQuery):
             return GameName(str(value).strip())
         except ValueError:
             return str(value).strip()
-    socket: Literal["AUTO", "AM4", "AM5", "LGA1151", "LGA1200", "LGA1700"]
+    socket: Literal["AUTO", "AM4", "AM5", "LGA1151", "LGA1200", "LGA1700", "LGA1851"]
     ram_type: Literal["AUTO", "DDR4", "DDR5"]
     ram_capacity_gb: int = Field(ge=8, le=512)
     minimum_storage_gb: int | None = Field(default=None, ge=120, le=8000)
@@ -199,6 +202,18 @@ def build_options(options, target_fps, game=None, mode=None, workload="gaming", 
 @selection_scope
 @with_requirements
 def assemble(payload: BuildRequest, db):
+    from app.core.stores import PUBLIC_CATALOG_SOURCES
+    from app.services.offers import local_assembly_snapshot
+
+    if (payload.auto_parts and payload.catalog_only and payload.price_sources
+            and set(payload.price_sources) <= set(PUBLIC_CATALOG_SOURCES)
+            and payload.pricing_mode not in ('reference', 'hybrid')):
+        with local_assembly_snapshot(db):
+            return _assemble_request(payload, db)
+    return _assemble_request(payload, db)
+
+
+def _assemble_request(payload: BuildRequest, db):
     from app.services.offer_geography import offer_scope,financial_evidence
     from app.services.catalog_freshness import catalog_source_state
     from app.core.stores import PUBLIC_CATALOG_SOURCES
@@ -219,11 +234,12 @@ def assemble(payload: BuildRequest, db):
             manual_prices = [getattr(payload, name).price for name in
                              ('motherboard','memory','storage','psu','case','cooler')
                              if getattr(payload, name) is not None]
-            # Admit every known price and all allocation shares, without a fixed monetary ceiling.
+            # Use a catalog-derived search envelope internally.
             inventory_cost = sum(row.price_rub for row in inventory) + sum(
                 quote.price_rub for quote in quotes.values()) + sum(manual_prices)
-            effective = payload.model_copy(update={'budget':max(1,inventory_cost * 20),
+            effective = payload.model_copy(update={'budget':max(1,inventory_cost * (2 if payload.auto_parts else 20)),
                                                    'include_stretch':False})
+            effective._unlimited_selection = True
             if payload.auto_parts:
                 prepared_result = draft_build(effective, db)
                 if prepared_result is None:
@@ -234,13 +250,27 @@ def assemble(payload: BuildRequest, db):
                             'recommendation':'Для подбора без ограничения бюджета недостаточно локальных предложений.'}
             payload = effective
     from app.services.internal_offers import sync_internal
-    if sync_internal(db):db.commit()
+    from app.services.offers import has_local_assembly_snapshot
+    if not has_local_assembly_snapshot(db) and sync_internal(db):db.commit()
     from app.services.planning_prices import price_mode_scope
     with offer_scope(payload),price_mode_scope(payload.pricing_mode):
         result=financial_evidence(prepared_result if prepared_result is not None else _assemble(payload,db),db,payload)
+        alternatives = [variant for variant in result.get('alternatives', [])
+                        if variant.get('compatibility_status') != 'incompatible']
+        if result.get('compatibility_status') == 'incompatible':
+            reason = result.get('physical_compatibility') or {}
+            if alternatives:
+                result, *alternatives = alternatives
+            else:
+                result = {'status': 'partial', 'parts': [], 'purchase_ready': False,
+                          'prices_confirmed': False, 'reason_code': 'incompatible_components',
+                          'rejected_physical_check': reason if reason.get('status') == 'incompatible' else None,
+                          'recommendation': 'Найден конфликт комплектующих. Подходящий комплект не подтверждён.'}
+        result['alternatives'] = alternatives
         from app.services.adaptive_fps import compare_adaptive_results, predict_adaptive_fps
         from app.services.fps_engine_v4 import relative_pair_proxy
-        hardware_rows = list(db.scalars(select(Hardware)).all())
+        from app.services.offers import assembly_hardware, selection_offer
+        hardware_rows = assembly_hardware(db)
         cpu_catalog = [row for row in hardware_rows if row.type == 'CPU' and row.raw_score > 0]
         gpu_catalog = [row for row in hardware_rows if row.type == 'GPU' and row.raw_score > 0]
         cpu_scores = [row.raw_score for row in cpu_catalog]
@@ -265,7 +295,7 @@ def assemble(payload: BuildRequest, db):
                                 "ram_capacity_gb": memory_info.get('capacity_gb')
                                     or actual_config.get('ram_capacity_gb') or payload.ram_capacity_gb}
                     games = [game_name, *payload.additional_games]
-                    forecasts = [predict_adaptive_fps(cpu, gpu, game, settings,
+                    forecasts = variant.get('_selection_forecasts') or [predict_adaptive_fps(cpu, gpu, game, settings,
                                                       cpu_catalog=cpu_catalog, gpu_catalog=gpu_catalog)
                                  for game in games]
                     # Use the weakest game. If any game has no system evidence,
@@ -276,14 +306,20 @@ def assemble(payload: BuildRequest, db):
                         variant['game_forecasts'] = [
                             {'game': name, 'fps': item.get('average_fps'), 'kind': item['result_type']}
                             for name, item in zip(games, forecasts)]
-                    fps_result['relative_hardware'] = relative_pair_proxy(
-                        cpu.raw_score, gpu.raw_score, cpu_scores, gpu_scores)
+                    fps_result = {**fps_result, 'relative_hardware': relative_pair_proxy(
+                        cpu.raw_score, gpu.raw_score, cpu_scores, gpu_scores)}
                     variant['fps_result'] = fps_result
                     variant['fps_game'] = fps_result.get('game')
                     variant['fps'] = (round(fps_result['average_fps'])
                                       if fps_result.get('average_fps') is not None else None)
-                    variant['fps_outlook'] = None
                     average = fps_result.get('average_fps')
+                    variant['fps_outlook'] = None
+                    if (len(games) == 1 and average is not None
+                            and fps_result.get('technical_details', {}).get('status') == 'legacy_profile_estimate'):
+                        from app.services.fps_engine_v4 import supported_profile
+                        game_profile = supported_profile(payload.game)
+                        if game_profile is not None:
+                            variant['fps_outlook'] = fps_outlook(average, gpu.name, game_profile, payload.mode)
                     # A system forecast does not validate the complete
                     # selected build. Keep confirmation unset and expose the
                     # model-only comparison separately.
@@ -295,6 +331,10 @@ def assemble(payload: BuildRequest, db):
                     elif fps_result['result_type'] == 'estimated_system_fps':
                         variant['recommendation'] = ('FPS показан как расчётный прогноз по игровой модели. '
                             'Он не является замером; проверьте совместимость, цены и наличие перед покупкой.')
+                    elif variant.get('selection_basis') == 'recommended_requirements':
+                        variant['recommendation'] = (
+                            'CPU и видеокарта подобраны по рейтингам моделей из рекомендованных требований. '
+                            'Это ориентир для выбора комплектующих. FPS всей системы неизвестен.')
                     elif fps_result['result_type'] == 'gpu_reference_only':
                         variant['recommendation'] = ('Вариант ранжирован по аппаратным характеристикам. '
                             'Доступен только отдельный ориентир видеокарты, FPS всей системы не рассчитан.')
@@ -311,7 +351,8 @@ def assemble(payload: BuildRequest, db):
                 'minimum_ram_gb': payload.ram_capacity_gb,
                 'minimum_storage_gb': payload.minimum_storage_gb,
                 'detected_workloads': detected,
-                'basis': ('G3D Mark и минимальная ёмкость памяти' if variant.get('selection_basis') == 'gpu_work_mark'
+                'basis': ('Ресурсы для заданных приложений и полная цена' if variant.get('work_assessment')
+                          else 'G3D Mark и минимальная ёмкость памяти' if variant.get('selection_basis') == 'gpu_work_mark'
                           else 'CPU Mark и минимальная ёмкость памяти' if payload.workload == 'cpu_work'
                           else 'Игровая модель и ограничения компонентов'),
                 'application_performance_measured': False,
@@ -320,7 +361,7 @@ def assemble(payload: BuildRequest, db):
             from app.db.models import StoreOffer
             from app.services.assembly_draft import quote_evidence
             for item in variant.get('parts',[]):
-                row=db.get(StoreOffer,item['offer_id']) if item.get('offer_id') else None
+                row=selection_offer(db, item.get('offer_id'))
                 if row is not None and row.origin=='catalog_import':
                     item.update(quote_evidence(row));catalog_parts=True
             if catalog_parts:
@@ -331,7 +372,8 @@ def assemble(payload: BuildRequest, db):
                 variant.update(purchase_ready=False,prices_confirmed=False,status='draft')
         # Compare model numbers only within the same evidence cohort.
         comparable = []
-        if payload.pricing_mode != 'hybrid' and payload.workload == 'gaming' and not payload.additional_games:
+        modern_auto = payload.auto_parts and (payload.selection_policy == 'target_fps' or payload.purpose != 'gaming')
+        if not modern_auto and payload.pricing_mode != 'hybrid' and payload.workload == 'gaming' and not payload.additional_games:
             for variant in [result, *result.get('alternatives', [])]:
                 if not isinstance(variant.get('total_price'), (int, float)):
                     continue
@@ -402,30 +444,61 @@ def assemble(payload: BuildRequest, db):
                 variant.update(variant_key=f'alternative-{index}',
                                title=f'Альтернативная платформа {other_socket}'
                                if other_socket and other_socket != socket else 'Другой вариант сборки')
-        if payload.include_stretch and not unlimited and not result.get('integrated_graphics') and payload.auto_parts and payload.workload=='gaming' and payload.selection_policy=='target_fps' and (result.get('fps') or 0)<payload.target_fps:
+        gaming_target = payload.workload == 'gaming' and payload.selection_policy == 'target_fps'
+        budget_shortage = result.get('status') == 'partial' and result.get('reason_code') == 'insufficient_budget'
+        target_reached = any(item.get('target_reached_by_model') is True
+                             for item in [result, *result.get('alternatives', ())])
+        if (payload.include_stretch and not unlimited and payload.auto_parts
+                and (budget_shortage or gaming_target and not target_reached)):
             from app.services.assembly_draft import draft_build
-            cap=min(10000000,round(payload.budget*1.5))
-            stretch=draft_build(payload.model_copy(update={'budget':cap}),db)
-            if stretch and stretch.get('fps') is not None and stretch['fps']>=payload.target_fps and stretch['total_price']>payload.budget:
-                variants=[{k:v for k,v in stretch.items() if k!='alternatives'}]
-                for variant in variants:
-                    variant.update(over_budget=True,budget_shortfall=variant['total_price']-payload.budget,
-                        requested_budget=payload.budget,remaining_budget=payload.budget-variant['total_price'],
-                        title='Целевой прогноз с увеличенным бюджетом',
-                        summary='Отдельный вариант дороже вашего бюджета. FPS, цены и доступность требуют проверки.')
-                result['stretch_alternatives']=variants
-            result['stretch_search_budget_cap']=cap
+            cap = min(10_000_000, max(payload.budget + 20_000, round(payload.budget * 1.5)))
+            stretch = draft_build(payload.model_copy(update={'budget':cap, 'objective':'economy'}), db)
+            if (stretch and (not gaming_target or not stretch.get('integrated_graphics'))
+                    and stretch['total_price'] > payload.budget
+                    and (stretch.get('_selection_forecasts') or result['status'] == 'partial')):
+                previous = result.get('_selection_forecasts')
+                next_forecast = stretch.get('_selection_forecasts')
+                comparable = previous and next_forecast and all(
+                    compare_adaptive_results(left, right)['gain_fps'] is not None
+                    for left, right in zip(previous, next_forecast))
+                if (result.get('fps') is None or comparable and stretch['fps'] > result['fps']
+                        or stretch.get('target_reached_by_model')):
+                    variant = {k:v for k,v in stretch.items()
+                               if k not in ('alternatives', '_selection_forecasts', '_selection_resources')}
+                    if variant.get('work_assessment'):
+                        variant['work_assessment'].pop('score', None)
+                        variant['work_assessment'].pop('meets_work_profile', None)
+                    variant.update(over_budget=True, budget_shortfall=variant['total_price'] - payload.budget,
+                        requested_budget=payload.budget, remaining_budget=payload.budget - variant['total_price'],
+                        title='Полная сборка выше бюджета',
+                        summary='Отдельный вариант дороже установленной суммы. Цены и наличие требуют проверки.')
+                    financial_evidence(variant, db, payload)
+                    if variant.get('compatibility_status') != 'incompatible':
+                        result['stretch_alternatives'] = [variant]
+                        if result['status'] == 'partial':
+                            result['found_full_build_shortfall_rub'] = variant['budget_shortfall']
+            result['stretch_search_budget_cap'] = cap
         if unlimited:
             for variant in [result, *result.get('alternatives', [])]:
                 variant.update(budget_unlimited=True, requested_budget=None, remaining_budget=None)
         from app.services.recommendation_details import compare_builds, describe_build_choice, explain
         indexed_hardware = {row.id: row for row in hardware_rows}
         for variant in [result, *result.get('alternatives', [])]:
+            variant.pop('_selection_forecasts', None)
+            if variant.get('work_assessment'):
+                variant['work_assessment'].pop('score', None)
+                variant['work_assessment'].pop('meets_work_profile', None)
             variant['recommendation_details'] = explain(
                 variant.get('parts', []), variant.get('fps_result'), total=variant.get('total_price'),
                 budget=None if unlimited else payload.budget, basis=variant.get('selection_basis'),
                 compatibility=variant.get('compatibility_status'))
             details = variant['recommendation_details']
+            selection = variant.get('_selection_resources') or {}
+            if selection.get('game_requirements'):
+                details['game_requirements'] = selection['game_requirements']
+                details['reference_status'] = selection.get('reference_status')
+                details['below_recommended_reference'] = (None if selection.get('reference_status') == 'unknown'
+                                                          else selection['recommended_fit'] < 1)
             details['platform'] = variant.get('actual_config')
             details['benchmarks'] = {
                 part['type']: {'mark': row.raw_score, 'name': row.name}
@@ -447,6 +520,8 @@ def assemble(payload: BuildRequest, db):
             if variant is not result:
                 details['comparison'] = compare_builds(variant, result)
             details['short_reason'] = describe_build_choice(variant, result, details, payload.target_fps)
+        for variant in [result, *result.get('alternatives', [])]:
+            variant.pop('_selection_resources', None)
         if result.get('status') == 'partial':
             result['catalog_states'] = catalog_states()
         return result

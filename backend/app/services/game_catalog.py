@@ -10,6 +10,7 @@ from app.services.benchmark_data import native_cohort
 from app.services.external_fps_model import profiles_by_id, package as external_fps_package
 
 ALIASES={'CS2':['Counter-Strike 2','Counter Strike 2','кс2'], 'GTA V':['Grand Theft Auto V','GTA 5'], 'Мир танков':['танки','tanki','миртанков'], 'PUBG: Battlegrounds':['PUBG'], 'The Witcher 3 Next-Gen':['The Witcher 3: Wild Hunt']}
+@lru_cache(maxsize=32768)
 def key(text):
     return ''.join(c for c in unicodedata.normalize('NFKC',text).casefold() if c.isalnum())
 

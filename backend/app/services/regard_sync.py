@@ -56,9 +56,9 @@ def download(engine,directory,transport=None,*,supplied_rights=None):
 
 
 def fetch_official(directory,transport=None):
+    from app.services.regard_feed import RegardFeedAdapter
     """Fixed public endpoint only. Caller must authorize diagnostics or pass sync gates."""
     import hashlib,logging,re
-    from app.services.regard_feed import RegardFeedAdapter
     endpoint='https://www.regard.ru/api/site/pricelist'
     media='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     headers={'User-Agent':'UpgradeLab/1.0','Accept':media+', application/octet-stream;q=0.9, */*;q=0.8',
@@ -109,8 +109,7 @@ def fetch_official(directory,transport=None):
     finally:partial.unlink(missing_ok=True)
 
 
-def synchronize(engine,schema_path,rights,*,file=None,audience='development',analysis=False,min_products=1000,transport=None,require_public_candidates=False,lock_held=False):
-    from app.services.regard_feed import RegardFeedAdapter
+def synchronize(engine,schema_path,rights,*,file=None,audience='development',analysis=False,min_products=1000,transport=None,require_public_candidates=False,lock_held=False,update_only=False):
     from scripts.regard_feed import peak_memory
     from contextlib import nullcontext
     identifier=uuid.uuid4().hex
@@ -134,7 +133,8 @@ def synchronize(engine,schema_path,rights,*,file=None,audience='development',ana
                 if size>8*1024*1024:raise CatalogError('file_too_large')
                 from app.services.catalog_import import digest,hardware_snapshot,source_snapshot
                 with Session(engine) as db:
-                    signature=digest([digest(source.read_bytes()),schema.model_dump(),rights,audience,analysis,min_products,digest(hardware_snapshot(db))])
+                    signature=digest([digest(source.read_bytes()),schema.model_dump(),rights,audience,analysis,min_products,
+                                      update_only,require_public_candidates,digest(hardware_snapshot(db))])
                     state=digest(source_snapshot(db,'regard'))
                     previous=db.scalar(select(CatalogSyncRun).where(CatalogSyncRun.source=='regard',CatalogSyncRun.status.in_(['succeeded','unchanged'])).order_by(CatalogSyncRun.finished_at.desc()))
                     cached=json.loads(previous.report) if previous else {}
@@ -142,15 +142,16 @@ def synchronize(engine,schema_path,rights,*,file=None,audience='development',ana
                     receipt={**import_receipt(cached['receipt']),'idempotent':True}
                     result={**cached,'receipt':receipt,'metrics':{'xlsx_parse_skipped':True}}
                 else:
-                    native=RegardFeedAdapter(schema.source_utc_offset_minutes).read(source.read_bytes())
-                    if len(native.rows)<min_products:raise CatalogError('suspicious_small_feed')
                     with ZipFile(source) as archive:
                         if archive.testzip() is not None:raise CatalogError('corrupt_xlsx')
-                    metrics={};plan=prepare_import(engine,source,schema_path,metrics=metrics)
+                    metrics={};source_metadata={}
+                    plan=prepare_import(engine,source,schema_path,metrics=metrics,source_metadata=source_metadata)
+                    if plan['report']['read']<min_products:raise CatalogError('suspicious_small_feed')
                     if require_public_candidates and plan["report"]["publishable"] + plan["report"]["preliminary_candidates"] <= 0:
                         raise CatalogError("no_public_candidates")
-                    receipt=apply_import(engine,source,schema_path,plan,rights,audience=audience,analysis=analysis)
-                    result={'receipt':receipt,'source_metadata':native.metadata,'metrics':metrics,
+                    receipt=apply_import(engine,source,schema_path,plan,rights,audience=audience,analysis=analysis,
+                                         update_only=update_only,allow_rejected=update_only,_reuse_prepared=True)
+                    result={'receipt':receipt,'source_metadata':source_metadata,'metrics':metrics,
                         'elapsed_seconds':time.perf_counter()-started,'peak_working_set_mib':peak_memory(),
                         'sqlite_bytes':Path(engine.url.database).stat().st_size}
                 with Session(engine) as db:result['catalog_state']=digest(source_snapshot(db,'regard'))

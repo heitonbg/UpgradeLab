@@ -35,6 +35,16 @@ class ManualBuildTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
+    def test_reviewed_board_resolves_ram_limits_without_claiming_bios(self):
+        result = self.inspect([
+            {'category': 'motherboard', 'name': 'MSI PRO B760M-A WIFI DDR4'},
+            {'category': 'memory', 'name': 'DDR4 32GB 3200MHz', 'quantity': 5},
+        ])
+        issues = {x['code']: x['status'] for x in result['issues']}
+        self.assertEqual(issues.get('ram_slots'), 'incompatible')
+        self.assertEqual(issues.get('max_ram_gb'), 'incompatible')
+        self.assertNotIn('memory_type', issues)
+
     def test_case_height_conflict_and_manual_price(self):
         result = self.inspect([
             {'category': 'case', 'name': 'ExeGate BAA-403 Black', 'price': 1200},
@@ -42,7 +52,9 @@ class ManualBuildTests(unittest.TestCase):
             {'category': 'memory', 'name': 'DDR4 8GB', 'quantity': 2, 'price': 1000},
         ])
         self.assertEqual(result['compatibility'], 'incompatible')
-        self.assertIn({'status': 'incompatible', 'code': 'case_cooler_height'}, result['issues'])
+        issue = next(item for item in result['issues'] if item['code'] == 'case_cooler_height')
+        self.assertEqual(issue['status'], 'incompatible')
+        self.assertEqual(issue['facts'], {'limit_mm': 140, 'actual_mm': 150})
         self.assertEqual(result['known_total'], 4800)
         self.assertFalse(result['purchase_ready'])
 

@@ -11,6 +11,19 @@ function memoryStorage() {
 const payload = { budget: 50000 }
 const sleep = async () => {}
 
+test('a fast new assembly is checked promptly without changing the later polling cadence', async () => {
+  const waits = []
+  const responses = [
+    { id: 'job', status: 'queued' },
+    { id: 'job', status: 'queued' },
+    { id: 'job', status: 'running' },
+    { id: 'job', status: 'completed', result: {} },
+  ]
+  await runSearch('assemble', payload, { storage: memoryStorage(),
+    sleep: async duration => waits.push(duration), send: async () => responses.shift() })
+  assert.deepEqual(waits, [1000, 4000, 4000])
+})
+
 test('a polling connection failure does not start another search', async () => {
   const calls = []
   const responses = [{ id: 'job', status: 'queued' }, new Error('connection closed'),
@@ -61,4 +74,17 @@ test('an unavailable backend keeps the job reference for a later retry', async (
   await assert.rejects(runSearch('assemble', payload, { storage, sleep,
     send: async () => { throw new ApiError(503, 'offline') } }), /недоступен/)
   assert.ok(storage.getItem('upgradelab:search:assemble'))
+})
+
+test('unmount stops polling while retaining the accepted job for a retry', async () => {
+  const controller = new AbortController()
+  const storage = memoryStorage()
+  let requests = 0
+  await assert.rejects(runSearch('assemble',payload,{
+    storage,signal:controller.signal,
+    sleep:async()=>controller.abort(),
+    send:async()=>{requests++;return {id:'job',status:'running'}},
+  }),{name:'AbortError'})
+  assert.equal(requests,1)
+  assert.match(storage.getItem('upgradelab:search:assemble'),/"id":"job"/)
 })

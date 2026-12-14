@@ -147,6 +147,7 @@ class SearchJob(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     request_key: Mapped[str] = mapped_column(String(64), unique=True)
     owner_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    equivalence_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     kind: Mapped[str] = mapped_column(String(20))
     payload: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), index=True)

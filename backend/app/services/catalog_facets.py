@@ -25,7 +25,7 @@ CHIPSETS = {
     'LGA1151': 'H110 H170 H270 H310 H370 B150 B250 B360 B365 Z170 Z270 Z370 Z390',
     'LGA1200': 'H410 H470 H510 H570 B460 B560 Z490 Z590',
     'LGA1700': 'H610 H670 H770 B660 B760 Q670 Z690 Z790',
-    'LGA1851': 'H810 B860 Q870 Z890',
+    'LGA1851': 'H810 B860 Q870 W880 Z890',
 }
 CHIPSET_SOCKETS = {chip: socket for socket, chips in CHIPSETS.items() for chip in chips.split()}
 CHIPSET_PATTERN = r'\b(' + '|'.join(sorted(CHIPSET_SOCKETS, key=len, reverse=True)) + r')(?:M|I)?\b'

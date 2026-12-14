@@ -52,14 +52,6 @@ small{font-size:max(12px,.85em)}
 }
 @media(max-width:360px){.upgrade-result .result-actions{grid-template-columns:minmax(0,1fr)}}
 
-.lesson-context{font-size:13px;color:var(--text-secondary);line-height:1.6;margin:18px 0}
-.lesson-concepts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
-.lesson-concepts article{padding:14px;border:1px solid var(--border);border-radius:7px;min-width:0}
-.lesson-concepts h4,.lesson-review h4{font-size:14px;margin:0 0 8px}.lesson-concepts p,.lesson-review p{font-size:13px;line-height:1.65;margin:6px 0}
-.lesson-question-title{font-size:17px;line-height:1.5}.lesson-body h3:focus{outline:none}.lesson-body h3:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.lesson-answer-marker{display:block;margin-top:6px;font-size:12px}.lesson-review{margin:18px 0;font-size:13px}.lesson-review article{border-top:1px solid var(--border);padding:14px 0}
-.lesson-heading>.text-btn{min-height:44px;flex-shrink:0}.lesson-body{overflow-wrap:anywhere}.lesson-answers label{min-height:48px}
-@media(max-width:700px){.lesson-concepts{grid-template-columns:minmax(0,1fr)}.lesson-heading{flex-wrap:wrap}.lesson-actions .ui-button{width:100%;white-space:normal;min-height:44px}}
 
 /* Compact results and stable card geometry. */
 .store-offer-list { grid-template-columns: repeat(auto-fill,minmax(min(100%,280px),1fr)); align-items:stretch; }
@@ -169,6 +161,22 @@ small{font-size:max(12px,.85em)}
 .build-result .compatibility-details {border:0;margin:0;padding:2px 0}
 .build-choice-grid:has(> article:only-child) {grid-template-columns:minmax(0,560px)}
 .build-choice-card > .ui-button {width:100%}
+.build-choice-card > .field-hint {margin:0;font-size:13px}
+.build-choice-card .choice-main-parts strong {display:block;overflow:visible;overflow-wrap:normal;word-break:normal}
+.build-results-anchor, #selected-build {scroll-margin-top:calc(var(--header-height) + 18px);display:grid;gap:16px;min-width:0}
+#selected-build > button {justify-self:start}
+.build-card-heading {display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.build-choice-card > .ui-button {margin-top:auto;min-height:44px;white-space:normal}
+.build-choice-card .choice-main-parts strong {overflow-wrap:anywhere}
+.build-choice-content > [role=status] {margin-bottom:12px}
+.build-choice-content > .build-stretch-grid {margin-top:16px;justify-content:start}
+.assembly-partial > .result-actions > .ui-button {flex:0 0 auto}
+.build-work-assessment {min-width:0;font-size:13px}
+.build-work-assessment ul,.assembly-reason ul {margin:8px 0;padding-inline-start:20px}
+.build-work-assessment li,.assembly-reason li {margin-bottom:5px}
+.assembly-found-parts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;padding:0;list-style:none}
+.assembly-found-parts li {display:grid;gap:4px;padding:12px;border:1px solid var(--border);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.assembly-found-parts span,.assembly-found-parts a {font-size:13px}
 .build-section .flow-footer > button:disabled,
 .upgrade-flow > button:disabled {background:var(--surface-hover);color:var(--text-muted);border:1px solid var(--border)}
 
@@ -188,7 +196,11 @@ small{font-size:max(12px,.85em)}
 .upgrade-package-parts.result-package-parts li>span {min-width:0;overflow-wrap:anywhere}
 .upgrade-package-parts.result-package-parts li small {display:block;color:var(--text-muted);margin-top:4px}
 .upgrade-package-parts.result-package-parts li button {min-width:120px;white-space:nowrap}
-.upgrade-resale-panel {display:grid;gap:10px;padding:16px;border:1px solid var(--border);border-radius:10px}
+.upgrade-resale-panel {padding:16px;border:1px solid var(--border);border-radius:10px}
+.upgrade-resale-panel[open]>*:not(summary){margin-top:10px}
+.upgrade-resale-panel>summary{cursor:pointer;font-weight:600}
+.upgrade-target-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+@media(max-width:600px){.upgrade-target-row{grid-template-columns:1fr}}
 .upgrade-resale-panel>p {margin:0}
 .upgrade-resale-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .upgrade-resale-modes button {min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-primary);cursor:pointer}

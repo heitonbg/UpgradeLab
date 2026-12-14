@@ -39,12 +39,19 @@ def rank_unlimited_upgrades(options, current_fps):
         unknown[0]['price_unconfirmed'] = True
     if not priced:
         return unknown[:1], None
-    best = priced[0]
+    import math
+    cheapest_price = min(price(item) for item in priced)
+    best = max(priced, key=lambda item: (
+        math.log(max(1, forecast(item) - current_fps)) - .45 * math.log(price(item) / cheapest_price),
+        -price(item)))
     shown = [best]
     # Avoid padding the list with near duplicates or much slower replacements.
-    for item in priced[1:]:
+    for item in priced:
+        if item is best:
+            continue
         fps = forecast(item)
-        if (fps - current_fps >= (forecast(best) - current_fps) / 2
+        reaches_goal = fps >= max(forecast(best) + max(5, forecast(best) * .05), current_fps + 5)
+        if (reaches_goal or fps - current_fps >= (forecast(best) - current_fps) / 2
                 and all(abs(fps - forecast(other)) >= max(5, fps * .05) for other in shown)):
             shown.append(item)
         if len(shown) == 3:
@@ -247,8 +254,14 @@ def calculate(
 
     def choose(items):
         if not has_budget_limit:
-            return max(items, key=lambda item: (fps_for(item), -(item.get('avg_price') or float('inf')),
-                                                item['raw_score']))
+            from math import log
+            priced = [item for item in items if has_purchase_price(item)]
+            if priced:
+                lowest = min(item['avg_price'] for item in priced)
+                return max(priced, key=lambda item: (
+                    log(max(1, fps_for(item) - current_fps)) - .45 * log(item['avg_price'] / lowest),
+                    -item['avg_price']))
+            return max(items, key=fps_for)
         reached = [item for item in items if fps_for(item) >= target_fps and has_purchase_price(item)]
         if reached:
             return min(reached, key=lambda item: (item['avg_price'], -fps_for(item), item['raw_score']))

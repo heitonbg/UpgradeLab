@@ -1,6 +1,15 @@
 """Memoize repeated technical checks within one synchronous selection only."""
 from contextvars import ContextVar
-from functools import wraps
+from functools import lru_cache, wraps
+import json
+
+
+@lru_cache(maxsize=8192)
+def read_offer_attributes(raw):
+    """Borrow parsed immutable-by-convention data. Copy before writing."""
+    return json.loads(raw)
+
+
 def clone(value):
     if isinstance(value, dict):
         return {k: clone(v) if isinstance(v, (dict, list, tuple)) else v for k,v in value.items()}
@@ -34,7 +43,8 @@ def memoized_check(function):
         if cache is None:
             return function(*args, **kwargs)
         cache = cache.setdefault(function, {})
-        identity = (tuple(map(key,args)), tuple(sorted((k,key(v)) for k,v in kwargs.items())))
+        positional = tuple(map(key, args))
+        identity = (positional, tuple(sorted((k, key(v)) for k, v in kwargs.items()))) if kwargs else positional
         if identity not in cache:
             result = function(*args, **kwargs)
             if len(cache) < 4096:

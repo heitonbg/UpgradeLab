@@ -102,7 +102,7 @@ class TargetRankingTests(unittest.TestCase):
         self.assertEqual(target_variants([weak,balanced],120)[0][3],balanced)
     def test_requested_ddr5_is_not_silently_downgraded(self):
         p=BuildRequest(scenario='build',auto_parts=True,budget=120000,game='Cyberpunk 2077',mode='1440p_high',socket='AM5',ram_type='DDR5',ram_capacity_gb=16,selection_policy='target_fps')
-        profiles=platform_candidates(p);self.assertTrue(profiles);self.assertEqual({x.ram_type for x in profiles},{'DDR5'});self.assertEqual({x.socket for x in profiles},{'AM5','LGA1700'})
+        profiles=platform_candidates(p);self.assertTrue(profiles);self.assertEqual({x.ram_type for x in profiles},{'DDR5'});self.assertEqual({x.socket for x in profiles},{'AM5','LGA1700','LGA1851'})
 class TargetIntegrationTests(unittest.TestCase):
     setUp=fixtures.AdaptiveBuildTests.setUp
     tearDown=fixtures.AdaptiveBuildTests.tearDown
@@ -234,7 +234,7 @@ class TargetIntegrationTests(unittest.TestCase):
         json.dumps(result, default=str)
         self.assertTrue(all('alternatives' not in item for item in result.get('alternatives', [])))
 
-    def test_cs2_4k_90k_prefers_5600_over_5500_with_same_gpu(self):
+    def test_cs2_4k_90k_prefers_cheaper_cpu_when_forecast_is_equal(self):
         self.db.add(Hardware(id=30,type='CPU',name='AMD Ryzen 5 5500',socket='AM4',raw_score=19000,normalized_score=45))
         cpu_offer=self.db.scalar(select(StoreOffer).where(StoreOffer.hardware_id==1))
         cpu_offer.price_rub=12290
@@ -244,10 +244,12 @@ class TargetIntegrationTests(unittest.TestCase):
         self.db.commit()
         with patch('app.services.automatic_builds.estimate_fps',return_value=150), patch('app.services.fps_v2.estimate_fps',return_value=150):
             result=self.build(budget=90000,game='CS2',mode='4k_high',target_fps=144,selection_policy='target_fps',objective='performance')
-        self.assertEqual(next(part for part in result['parts'] if part['type']=='CPU')['id'],1)
+        self.assertEqual(next(part for part in result['parts'] if part['type']=='CPU')['id'],30)
         self.assertEqual(next(part for part in result['parts'] if part['type']=='GPU')['id'],2)
+        self.assertEqual(result['fps'],150)
+        self.assertTrue(result['target_reached_by_model'])
         self.assertLessEqual(result['total_price'],90000)
-    def test_cyberpunk_90k_keeps_gpu_and_uses_affordable_ryzen_5600(self):
+    def test_cyberpunk_90k_keeps_gpu_and_avoids_paying_for_equal_fps(self):
         self.db.add(Hardware(id=30,type='CPU',name='AMD Ryzen 5 4500',socket='AM4',
                              raw_score=16000,normalized_score=40))
         self.add('CPU','AMD Ryzen 5 4500',8500,30)
@@ -258,7 +260,7 @@ class TargetIntegrationTests(unittest.TestCase):
              patch('app.services.fps_v2.estimate_fps', return_value=46):
             result = self.build(budget=90000, game='Cyberpunk 2077', mode='1440p_high',
                                 target_fps=60, selection_policy='target_fps', objective='balanced')
-        self.assertEqual(next(p['id'] for p in result['parts'] if p['type']=='CPU'), 1)
+        self.assertEqual(next(p['id'] for p in result['parts'] if p['type']=='CPU'), 30)
         self.assertEqual(next(p['id'] for p in result['parts'] if p['type']=='GPU'), 2)
         self.assertEqual(result['fps'], 46)
         self.assertLessEqual(result['total_price'], 90000)
@@ -276,7 +278,10 @@ class TargetIntegrationTests(unittest.TestCase):
     def test_complete_target_build_keeps_cheapest_adequate_pair(self):
         self.add('GPU','GeForce RTX 4060',15000,3);self.db.commit()
         with patch('app.services.automatic_builds.estimate_fps',side_effect=lambda cpu,gpu,*args:90 if gpu==15000 else 130), patch('app.services.fps_v2.estimate_fps',side_effect=lambda cpu,gpu,*args:90 if (gpu.raw_score if hasattr(gpu,'raw_score') else gpu)==15000 else 130):
-            result=self.build(selection_policy='target_fps',target_fps=80)
+            result=self.build(selection_policy='target_fps',target_fps=80,objective='economy')
+            balanced=self.build(selection_policy='target_fps',target_fps=80,objective='balanced')
+        self.assertEqual(balanced['fps'],130)
+        self.assertEqual(balanced['total_price'],49500)
         self.assertEqual(result['total_price'],48500);self.assertEqual(result['fps'],90);self.assertEqual(result['selection_basis'],'target_fps_value_in_budget')
         self.assertIn('80 FPS',result['recommendation_details']['short_reason'])
         self.assertIsNone(result['target_reached']);self.assertTrue(result['target_reached_by_model'])
@@ -361,7 +366,8 @@ class TargetIntegrationTests(unittest.TestCase):
         result=self.build(selection_policy='target_fps',budget=120000,target_fps=120)
         self.assertEqual(result['status'],'partial');self.assertNotIn('fps',result)
         board=next(g for g in result['missing_parts'] if g['type']=='motherboard')
-        self.assertLessEqual(board['budget_limit'],120000*.08)
+        self.assertIsNone(board['budget_limit'])
+        self.assertEqual(board['planning_reserve_rub'], 0)
         self.assertGreater(result['budget_plan']['unallocated_budget'],0)
 
     def test_auto_platform_search_includes_both_ram_generations_and_intel_sockets(self):
@@ -390,6 +396,6 @@ class TargetIntegrationTests(unittest.TestCase):
 
     def test_automatic_socket_can_be_constrained_to_either_memory_generation(self):
         for ram,expected in [('DDR4', {('AM4','DDR4'),('LGA1700','DDR4'),('LGA1200','DDR4')}),
-                             ('DDR5', {('AM5','DDR5'),('LGA1700','DDR5')})]:
+                             ('DDR5', {('AM5','DDR5'),('LGA1700','DDR5'),('LGA1851','DDR5')})]:
             p=BuildRequest(scenario='build',auto_parts=True,budget=120000,game='Cyberpunk 2077',mode='1440p_high',socket='AUTO',ram_type=ram,ram_capacity_gb=16,selection_policy='target_fps')
             self.assertEqual({(x.socket,x.ram_type) for x in platform_candidates(p)},expected)

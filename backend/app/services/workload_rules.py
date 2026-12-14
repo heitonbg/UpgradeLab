@@ -123,16 +123,20 @@ RULES = (
 COMPILED_RULES = tuple((rule, re.compile(r"(?<!\w)(?:" + rule.terms + r")(?!\w)")) for rule in RULES)
 
 
-def detect_workloads(description: str) -> tuple[WorkloadRule, ...]:
+def active_workload_text(description: str) -> str:
     normalized = unicodedata.normalize("NFKC", description).casefold().replace("ё", "е")
     # Split off a negated clause only when it starts with a recognized task.
-    clauses = re.split(r"[,;.!?\n]+|(?<!\w)(?:но|зато|but)(?!\w)", normalized)
+    clauses = re.split(r"[,;!?\n]+|(?<!\d)\.|\.(?!\d)|(?<!\w)(?:но|зато|but)(?!\w)", normalized)
     included = []
     for clause in clauses:
-        words = " ".join(re.findall(r"[^\W_]+", clause))
         prefix, *tail = re.split(r"\b(?:без|without|не\s+использую|не\s+нуж(?:ен|на|но|ны))\b\s*",
-                                words, maxsplit=1)
-        excluded_task = tail and any(pattern.match(tail[0]) for _, pattern in COMPILED_RULES)
-        included.append(prefix if excluded_task else words)
-    text = " ".join(included)
+                                clause, maxsplit=1)
+        excluded_task = tail and (any(pattern.match(tail[0]) for _, pattern in COMPILED_RULES)
+                                  or re.match(r'optix\b|hip\b|oneapi\b|gpu\s+pass[ -]?through\b|проброс\w*\s+(?:gpu|видеокарт)', tail[0]))
+        included.append(prefix if excluded_task else clause)
+    return ' '.join(included)
+
+
+def detect_workloads(description: str) -> tuple[WorkloadRule, ...]:
+    text = " ".join(re.findall(r"[^\W_]+", active_workload_text(description)))
     return tuple(rule for rule, pattern in COMPILED_RULES if pattern.search(text))

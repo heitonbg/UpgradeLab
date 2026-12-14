@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 from app.services.cpu_requirements import CpuRequirementResolver
 from app.services.requirements_anchored_fps import resolve_gpu_requirement
 
-VERSION='steam_requirements_v1'
+VERSION='steam_requirements_v2'
 LABELS={'processor':'cpu','graphics':'gpu','os':'os','directx':'directx','additional notes':'notes','memory':'memory','storage':'storage','sound card':'sound','network':'network','vr support':'vr_support'}
 LABEL_RE=re.compile(r'(?i)\b(Additional Notes|Sound Card|VR Support|Processor|Graphics|DirectX|Storage|Memory|Network|OS)\s*:')
 GPU_RE=re.compile(r'(?i)(?:(?:NVIDIA|AMD|ATI|Intel)\s+)?(?:(?:GeForce|Radeon)\s+)?(?:RTX\s*\d{3,4}|GTX\s*\d{3,4}|GT\s*\d{3,4}|RX\s*\d{3,4}|R[579]\s*\d{3}|HD\s*\d{3,4}|Arc\s*[AB]\d{3})(?:\s*(?:Ti|SUPER|XTX|XT))*(?![a-z0-9])(?:\s*(?:Laptop|Mobile)(?:\s+GPU)?)?(?:\s*\(?\s*\d+\s*(?:GB|MB)(?:\s+VRAM)?\s*\)?)?')
@@ -26,12 +26,14 @@ def split_requirements(raw):
     resolutions=set(re.findall(r'(?i)\b(720p|1080p|1440p|2160p|4k)\b',notes))
     for width,height in re.findall(r'(?<!\d)(1280|1920|2560|3840)\s*[x×]\s*(720|1080|1440|2160)(?!\d)',notes):
         if (width,height) in (('1280','720'),('1920','1080'),('2560','1440'),('3840','2160')):resolutions.add(height+'p')
-    presets=set(v.casefold() for v in re.findall(r'(?i)\b(low|medium|high|ultra|epic)\s+(?:settings|preset)\b',notes))
+    presets=set(v.casefold() for v in re.findall(r'''(?i)\b(low|medium|high|ultra|epic|balanced|performance)["'”]?\s+(?:settings|preset)\b''',notes))
+    memory = re.fullmatch(r'(?i)([1-9]\d{0,3})\s*GB(?:\s+RAM)?', fields.get('memory', ''))
     vram=sorted({round(float(v)/(1024 if unit.casefold()=='mb' else 1),3) for v,unit in re.findall(r'(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\b',fields.get('gpu',''))})
     rt=False if re.search(r'(?i)(?:no|without)\s+ray tracing|ray tracing\s+(?:off|disabled)',notes) else None
     upscaling='off' if re.search(r'(?i)\bnative rendering\b|(?:no|without)\s+upscaling',notes) else None
     fg=False if re.search(r'(?i)(?:no|without)\s+(?:frame generation|FG)\b|frame generation\s+(?:off|disabled)',notes) else None
     return {'raw_html':str(raw or ''),'text':text,'cpu':fields.get('cpu') or None,'gpu':fields.get('gpu') or None,
+        'ram_gb':int(memory[1]) if memory else None,
         'vram_gb_values':vram,'os':fields.get('os') or None,'directx':fields.get('directx') or None,
         'notes':notes or None,'target_fps':next(iter(fps)) if len(fps)==1 else None,
         'target_resolution':next(iter(resolutions)).casefold() if len(resolutions)==1 else None,

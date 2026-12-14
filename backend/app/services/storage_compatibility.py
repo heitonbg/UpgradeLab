@@ -1,8 +1,9 @@
 """M.2 alone may mean SATA or Wi-Fi. Never infer NVMe from a chipset/socket."""
-import json
 import re
+from app.services.selection_cache import memoized_check, read_offer_attributes
 
 
+@memoized_check
 def nvme_board_evidence(board):
     if board is None:
         return None
@@ -12,12 +13,17 @@ def nvme_board_evidence(board):
         eligible=[s for s in structured.slots if s.kind=='M.2' and 'NVMe' in s.interfaces and 2280 in s.sizes and s.available>0]
         if not eligible:return None
         return {'basis':structured.basis,'source_url':structured.source_url}
-    attrs = json.loads(board.attributes)
+    attrs = read_offer_attributes(board.attributes)
     if 'storage_slots' in attrs:return None
     if attrs.get('nvme_2280') is False:
         return None
     if attrs.get('nvme_2280') is True:
         return {'basis': 'В характеристиках предложения платы указан слот M.2 2280 PCIe NVMe.', 'source_url': board.url}
+    from app.services.platform_quality import board_profile
+    reviewed = board_profile(board.name)
+    if reviewed:
+        return {'basis': 'Слот M.2 2280 PCIe по спецификации точной модели.',
+                'source_url': reviewed['source_url']}
     # Exact reviewed family, not every MSI B550 motherboard.
     if re.search(r'\bMSI\b.*\bB550M[\s-]+PRO[\s-]+VDH\b', board.name, re.I) and not re.search(r'WIFI|MAX|II|V2', board.name, re.I):
         return {'basis': 'MSI B550M PRO-VDH: слоты M.2 Key M, PCIe, формат 2280 по спецификации производителя.',

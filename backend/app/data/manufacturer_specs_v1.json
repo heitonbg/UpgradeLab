@@ -1,0 +1,3676 @@
+{
+  "facts": {
+    "arctic_freezer36_black": {
+      "brand": "ARCTIC",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "Freezer 36 Black",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.arctic.de/en/Freezer-36-Black/ACFRE00123A",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 104,
+        "height_mm": 159,
+        "width_mm": 126
+      }
+    },
+    "asrock_a520mhvs": {
+      "brand": "ASRock",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "A520M-HVS",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.asrock.com/mb/AMD/A520M-HVS/index.asp",
+      "values": {
+        "vrm_power_design": "6 phase (vendor total)"
+      }
+    },
+    "asrock_b760m_pg_d4": {
+      "brand": "ASRock",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "B760M PG Lightning/D4",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.asrock.com/mb/Intel/B760M%20PG%20LightningD4/index.asp",
+      "values": {
+        "vrm_power_design": "7+1+1 Dr.MOS VCore+GT"
+      }
+    },
+    "asus_5060ti_dual_o16g": {
+      "brand": "ASUS",
+      "category": "gpu",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "DUAL-RTX5060TI-O16G",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.asus.com/us/motherboards-components/graphics-cards/dual/dual-rtx5060ti-o16g/techspec/",
+      "values": {
+        "height_mm": 120,
+        "length_mm": 229,
+        "memory_bus_bits": 128,
+        "memory_type": "GDDR7",
+        "power_connectors": {
+          "pcie_8pin": 1
+        },
+        "recommended_psu_w": 550,
+        "slots": 2.5,
+        "thickness_mm": 50,
+        "vram_gb": 16
+      }
+    },
+    "asus_b550ma": {
+      "brand": "ASUS",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "PRIME B550M-A",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b550m-a/",
+      "values": {
+        "vrm_heatsink": true
+      }
+    },
+    "asus_tuf_b650plus": {
+      "brand": "ASUS",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "TUF GAMING B650-PLUS",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://estore.asus.com/fi/90mb1by0-m0eay0-tuf-gaming-b650-plus.html",
+      "values": {
+        "vrm_heatsink": true,
+        "vrm_power_design": "12+2+2 (vendor wording)"
+      }
+    },
+    "asus_tuf_b650plus_wifi": {
+      "brand": "ASUS",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "TUF GAMING B650-PLUS WIFI",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.asus.com/ru/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650-plus-wifi/",
+      "values": {
+        "vrm_power_design": "12+2 DrMOS"
+      }
+    },
+    "dc_ag300": {
+      "brand": "DeepCool",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "AG300",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AG300-Single-Tower-CPU-Cooler-1700-AM5/2022/16202.shtml",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 119,
+        "height_mm": 129,
+        "width_mm": 77
+      }
+    },
+    "dc_ag300_g2": {
+      "brand": "DeepCool",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "AG300 G2",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://deepcool.com/products/Cooling/cpuaircoolers/AG300-G2-Superior-Performance-3-Heatpipe-Single-Tower-CPU-Cooler/2026/22966.shtml",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 100,
+        "height_mm": 125,
+        "width_mm": 94
+      }
+    },
+    "dc_ag400": {
+      "brand": "DeepCool",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "AG400",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.deepcool.com/products/Cooling/cpuaircoolers/GAMMAXX-AG400-Single-Tower-CPU-Cooler-1851-1700-AM5/2024/15898.shtml",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 125,
+        "height_mm": 150,
+        "width_mm": 92
+      }
+    },
+    "dc_ag400_g2": {
+      "brand": "DeepCool",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "AG400 G2",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AG400-G2-Superior-Performance-4-Heatpipe-Single-Tower-CPU-Cooler/2025/22515.shtml",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 125,
+        "height_mm": 152,
+        "width_mm": 92
+      }
+    },
+    "dc_ag400_g2_argb": {
+      "brand": "DeepCool",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "AG400 G2 ARGB",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.deepcool.com/products/Cooling/cpuaircoolers/AG400-G2-ARGB-Superior-Performance-4-Heatpipe-Single-Tower-CPU-Cooler/2026/22744.shtml",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 125,
+        "height_mm": 152,
+        "width_mm": 92
+      }
+    },
+    "dc_ag400_led": {
+      "brand": "DeepCool",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "AG400 LED",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.deepcool.com/products/Cooling/cpuaircoolers/GAMMAXX-AG400-LED-Single-Tower-CPU-Cooler/2022/15899.shtml",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 125,
+        "height_mm": 150,
+        "width_mm": 92
+      }
+    },
+    "dc_cc560_argb_v3": {
+      "brand": "DeepCool",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "CC560 ARGB V3",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://global.deepcool.com/products/Cases/CC560-ARGB-V3-Mid-Tower-ATX-Case/2026/23325.shtml",
+      "values": {
+        "expansion_slots": 7,
+        "included_fans": 4,
+        "max_cpu_cooler_height_mm": 165,
+        "max_gpu_length_mm": 370,
+        "max_psu_length_mm": 170,
+        "motherboard_formats": [
+          "Mini-ITX",
+          "mATX",
+          "ATX"
+        ],
+        "psu_format": "ATX",
+        "radiator_support_mm": {
+          "front": [
+            120,
+            140,
+            240,
+            280,
+            360
+          ],
+          "rear": [
+            120
+          ],
+          "top": [
+            120,
+            140,
+            240,
+            280
+          ]
+        }
+      }
+    },
+    "ex_baa-105-01": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-105-01",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 135,
+        "max_gpu_length_mm": 275,
+        "max_gpu_length_with_opposite_drive_mm": 275,
+        "max_psu_length_mm": 185,
+        "max_psu_length_with_opposite_drive_mm": 110,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-105u2-01": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-105U2-01",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 135,
+        "max_gpu_length_mm": 275,
+        "max_gpu_length_with_opposite_drive_mm": 275,
+        "max_psu_length_mm": 185,
+        "max_psu_length_with_opposite_drive_mm": 110,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-109u2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-109U2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 135,
+        "max_gpu_length_mm": 220,
+        "max_psu_length_mm": 210,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-113": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-113",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 130,
+        "max_gpu_length_mm": 260,
+        "max_gpu_length_with_opposite_drive_mm": 240,
+        "max_psu_length_mm": 160,
+        "max_psu_length_with_opposite_drive_mm": 110,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-113u": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-113U",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 130,
+        "max_gpu_length_mm": 260,
+        "max_gpu_length_with_opposite_drive_mm": 240,
+        "max_psu_length_mm": 160,
+        "max_psu_length_with_opposite_drive_mm": 110,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-114u2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-114U2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 130,
+        "max_gpu_length_mm": 260,
+        "max_gpu_length_with_opposite_drive_mm": 240,
+        "max_psu_length_mm": 160,
+        "max_psu_length_with_opposite_drive_mm": 110,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-303": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-303",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-303m": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-303M",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-303mu": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-303MU",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308m": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308M",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308mu2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308MU2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_gpu_length_with_opposite_drive_mm": 220,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308muc": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308MUC",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_gpu_length_with_opposite_drive_mm": 220,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308su2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308SU2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 155,
+        "max_gpu_length_mm": 250,
+        "max_motherboard_length_mm": 200,
+        "max_psu_length_mm": 200,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308u2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308U2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-308uc": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-308UC",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa3/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 240,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-403": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-403",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 250,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 200,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-403u": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-403U",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 250,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 200,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-403u2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-403U2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 250,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 200,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-408": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-408",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 250,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 200,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-408u": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-408U",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 250,
+        "max_motherboard_length_mm": 244,
+        "max_psu_length_mm": 200,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-503": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-503",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 145,
+        "max_gpu_length_mm": 255,
+        "max_gpu_length_with_opposite_drive_mm": 255,
+        "max_motherboard_length_mm": 245,
+        "max_psu_length_mm": 190,
+        "max_psu_length_with_opposite_drive_mm": 190,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_baa-503u2": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "BAA-503U2",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/baa4/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 145,
+        "max_gpu_length_mm": 255,
+        "max_gpu_length_with_opposite_drive_mm": 255,
+        "max_motherboard_length_mm": 245,
+        "max_psu_length_mm": 190,
+        "max_psu_length_with_opposite_drive_mm": 190,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_cp-601": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "CP-601",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/cp/",
+      "values": {
+        "expansion_slots": 6,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 210,
+        "max_gpu_length_with_opposite_drive_mm": 200,
+        "max_psu_length_mm": 210,
+        "max_psu_length_with_opposite_drive_mm": 200,
+        "motherboard_formats": [
+          "ATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_cp-603": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "CP-603",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/cp/",
+      "values": {
+        "expansion_slots": 6,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 210,
+        "max_gpu_length_with_opposite_drive_mm": 200,
+        "max_psu_length_mm": 210,
+        "max_psu_length_with_opposite_drive_mm": 195,
+        "motherboard_formats": [
+          "ATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_cp-603ub": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "CP-603UB",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/cp/",
+      "values": {
+        "expansion_slots": 6,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 210,
+        "max_gpu_length_with_opposite_drive_mm": 200,
+        "max_psu_length_mm": 210,
+        "max_psu_length_with_opposite_drive_mm": 195,
+        "motherboard_formats": [
+          "ATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_cp-604": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "CP-604",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/cp/",
+      "values": {
+        "expansion_slots": 6,
+        "max_cpu_cooler_height_mm": 130,
+        "max_gpu_length_mm": 320,
+        "max_gpu_length_with_opposite_drive_mm": 230,
+        "max_psu_length_mm": 230,
+        "max_psu_length_with_opposite_drive_mm": 230,
+        "motherboard_formats": [
+          "ATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_cp-606u": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "CP-606U",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/cp/",
+      "values": {
+        "expansion_slots": 6,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 215,
+        "max_gpu_length_with_opposite_drive_mm": 185,
+        "max_psu_length_mm": 180,
+        "max_psu_length_with_opposite_drive_mm": 160,
+        "motherboard_formats": [
+          "ATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_ma-371x": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "MA-371X",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/match/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 130,
+        "max_gpu_length_mm": 300,
+        "max_gpu_length_with_opposite_drive_mm": 195,
+        "max_psu_length_mm": 194,
+        "max_psu_length_with_opposite_drive_mm": 140,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_ma-372ux": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "MA-372UX",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/match/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 220,
+        "max_gpu_length_with_opposite_drive_mm": 190,
+        "max_psu_length_mm": 230,
+        "max_psu_length_with_opposite_drive_mm": 210,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_ma-373x": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "MA-373X",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/match/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 220,
+        "max_gpu_length_with_opposite_drive_mm": 190,
+        "max_psu_length_mm": 230,
+        "max_psu_length_with_opposite_drive_mm": 210,
+        "motherboard_formats": [
+          "mATX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_mevo-7803": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "mEVO-7803",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/mevo/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 150,
+        "max_gpu_length_mm": 255,
+        "max_gpu_length_with_opposite_drive_mm": 245,
+        "max_psu_length_mm": 160,
+        "motherboard_formats": [
+          "mATX",
+          "Mini-ITX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_mevo-7805": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "mEVO-7805",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/mevo/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 260,
+        "max_gpu_length_with_opposite_drive_mm": 240,
+        "max_psu_length_mm": 165,
+        "motherboard_formats": [
+          "mATX",
+          "Mini-ITX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_mevo-7807": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "mEVO-7807",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/mevo/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 140,
+        "max_gpu_length_mm": 180,
+        "max_gpu_length_with_opposite_drive_mm": 180,
+        "max_psu_length_mm": 180,
+        "motherboard_formats": [
+          "mATX",
+          "Mini-ITX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_mevo-9301": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "mEVO-9301",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/mevo/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 135,
+        "max_gpu_length_mm": 240,
+        "max_gpu_length_with_opposite_drive_mm": 240,
+        "max_psu_length_mm": 230,
+        "max_psu_length_with_opposite_drive_mm": 230,
+        "motherboard_formats": [
+          "mATX",
+          "Mini-ITX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ex_mevo-9302": {
+      "brand": "ExeGate",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "mEVO-9302",
+      "note": "Manufacturer chassis data, standard configuration; bundled PSU, drive/radiator interference, cables and exact board dimensions need independent checks.",
+      "source_url": "https://www.exegate.com/catalogue/case/mevo/",
+      "values": {
+        "expansion_slots": 4,
+        "max_cpu_cooler_height_mm": 135,
+        "max_gpu_length_mm": 240,
+        "max_gpu_length_with_opposite_drive_mm": 230,
+        "max_psu_length_mm": 230,
+        "max_psu_length_with_opposite_drive_mm": 230,
+        "motherboard_formats": [
+          "mATX",
+          "Mini-ITX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "ginzzu_b400": {
+      "brand": "Ginzzu",
+      "category": "case",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "B400",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://ginzzu.ru/?category=810&controller=product&id=2288&lang=ru",
+      "values": {
+        "expansion_slots": 4,
+        "included_fans": 0,
+        "max_cpu_cooler_height_mm": 145,
+        "max_gpu_length_mm": 260,
+        "motherboard_formats": [
+          "mATX",
+          "Mini-ITX"
+        ],
+        "psu_format": "ATX"
+      }
+    },
+    "id_dk01s": {
+      "brand": "ID-Cooling",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "DK-01S",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.idcooling.com/product/detail?id=2",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 111,
+        "height_mm": 43,
+        "width_mm": 102
+      }
+    },
+    "id_se214_basic": {
+      "brand": "ID-Cooling",
+      "category": "cooler",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "SE-214-XT BASIC",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.idcooling.com/product/detail?id=390&name=SE-214-XT+BASIC",
+      "values": {
+        "cooler_type": "air",
+        "depth_mm": 124,
+        "height_mm": 150,
+        "sockets": [
+          "LGA1851",
+          "LGA1700",
+          "LGA1200",
+          "LGA1151",
+          "LGA1150",
+          "LGA1155",
+          "LGA1156",
+          "AM5",
+          "AM4"
+        ],
+        "vendor_tdp_rating_w": 180,
+        "width_mm": 72
+      }
+    },
+    "msi_5070_shadow2xoc": {
+      "brand": "MSI",
+      "category": "gpu",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "RTX 5070 12G SHADOW 2X OC",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.msi.com/Graphics-Card/GeForce-RTX-5070-12G-SHADOW-2X-OC/Specification",
+      "values": {
+        "board_power_w": 250,
+        "height_mm": 126,
+        "length_mm": 231,
+        "memory_bus_bits": 192,
+        "memory_type": "GDDR7",
+        "power_connectors": {
+          "16pin": 1
+        },
+        "recommended_psu_w": 650,
+        "thickness_mm": 50,
+        "vram_gb": 12
+      }
+    },
+    "msi_a520ma_pro": {
+      "brand": "MSI",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "A520M-A PRO",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.msi.com/Motherboard/A520M-A-PRO/Specification",
+      "values": {
+        "form_factor": "mATX",
+        "memory_type": "DDR4",
+        "socket": "AM4"
+      }
+    },
+    "msi_a650bn": {
+      "brand": "MSI",
+      "category": "psu",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "MAG A650BN",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.msi.com/Power-Supply/MAG-A650BN/Specification",
+      "values": {
+        "eps_4plus4_count": 1,
+        "length_mm": 140,
+        "pcie_6plus2_count": 2,
+        "protections": [
+          "OCP",
+          "OVP",
+          "OPP",
+          "OTP",
+          "SCP"
+        ],
+        "rated_power_w": 650
+      }
+    },
+    "msi_b650m_gamingplus": {
+      "brand": "MSI",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "B650M GAMING PLUS WIFI",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://my.msi.com/Motherboard/B650M-GAMING-PLUS-WIFI",
+      "values": {
+        "vrm_power_design": "10 phases Duet Rail (vendor total)"
+      }
+    },
+    "msi_b650p_wifi": {
+      "brand": "MSI",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "PRO B650-P WIFI",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.msi.com/Motherboard/PRO-B650-P-WIFI/Overview",
+      "values": {
+        "vrm_power_design": "12+2+1 Duet Rail",
+        "vrm_stage_current_a": 75
+      }
+    },
+    "msi_b760ma_wifi_d4": {
+      "brand": "MSI",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "PRO B760M-A WIFI DDR4",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.msi.com/Motherboard/PRO-B760M-A-WIFI-DDR4/Overview",
+      "values": {
+        "vrm_power_design": "12+1+1"
+      }
+    },
+    "msi_h610ms_d4ii": {
+      "brand": "MSI",
+      "category": "motherboard",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "PRO H610M-S DDR4 II",
+      "note": "Advertised power topology is not measured VRM load capability; BIOS, revision, stage count and sustained power remain independent checks.",
+      "source_url": "https://www.msi.com/Motherboard/PRO-H610M-S-DDR4-II/Specification",
+      "values": {
+        "form_factor": "mATX",
+        "memory_type": "DDR4",
+        "socket": "LGA1700"
+      }
+    },
+    "palit_5080_gamingpro_oc_v1": {
+      "brand": "Palit",
+      "category": "gpu",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "RTX 5080 GamingPro OC V1",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.palit.com/palit/vgapro.php?id=5655&lang=en&pn=NE75080S19T2-GB2031Y&tab=sp",
+      "values": {
+        "board_power_w": 360,
+        "height_mm": 127.1,
+        "length_mm": 331.9,
+        "memory_bus_bits": 256,
+        "memory_type": "GDDR7",
+        "power_connectors": {
+          "16pin": 1
+        },
+        "recommended_psu_w": 850,
+        "slots": 3,
+        "thickness_mm": 60,
+        "vram_gb": 16
+      }
+    },
+    "sapphire_9060xt_pulse8": {
+      "brand": "Sapphire",
+      "category": "gpu",
+      "checked_on": "2026-12-09",
+      "evidence_level": "manufacturer",
+      "model": "PULSE RX 9060 XT 8GB",
+      "note": "Only listed fields verified; no inference of complete compatibility.",
+      "source_url": "https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9060-xt-8g-m-gddr6",
+      "values": {
+        "board_power_w": 150,
+        "height_mm": 109.25,
+        "length_mm": 200,
+        "memory_bus_bits": 128,
+        "memory_type": "GDDR6",
+        "power_connectors": {
+          "pcie_8pin": 1
+        },
+        "recommended_psu_w": 450,
+        "slots": 2,
+        "thickness_mm": 40.6,
+        "vram_gb": 8
+      }
+    }
+  },
+  "offers": {
+    "e2e4:1028362": {
+      "clearance": false,
+      "fact": "msi_a650bn",
+      "pn": "306-7ZP2B11-CE0",
+      "pn_status": "title_suffix_unverified",
+      "title": "Блок питания 650 Вт ATX MSI MAG A650BN, 120 мм, 80 Plus Bronze, черный, Retail (306-7ZP2B11-CE0)"
+    },
+    "e2e4:1048712": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX291143RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-AA500, mATX, Mini-Tower, черный, 500 Вт (EX291143RUS)"
+    },
+    "e2e4:1048718": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX291140RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX291140RUS)"
+    },
+    "e2e4:1048763": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX291141RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX291141RUS)"
+    },
+    "e2e4:1048764": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX291142RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX291142RUS)"
+    },
+    "e2e4:1048765": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX291139RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01, mATX, Mini-Tower, черный, без БП (EX291139RUS)"
+    },
+    "e2e4:1048766": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX291148RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-AA500, mATX, Mini-Tower, 2xUSB 3.0, черный, 500 Вт (EX291148RUS)"
+    },
+    "e2e4:1048767": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX291145RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-AAA350, mATX, Mini-Tower, 2xUSB 3.0, черный, 350 Вт (EX291145RUS)"
+    },
+    "e2e4:1048768": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX291146RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-AAA400, mATX, Mini-Tower, 2xUSB 3.0, черный, 400 Вт (EX291146RUS)"
+    },
+    "e2e4:1048769": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX291147RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-AAA450, mATX, Mini-Tower, 2xUSB 3.0, черный, 450 Вт (EX291147RUS)"
+    },
+    "e2e4:1048770": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX291144RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01, mATX, Mini-Tower, 2xUSB 3.0, черный, без БП (EX291144RUS)"
+    },
+    "e2e4:1077294": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX291271RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2, mATX, Mini-Tower, 2xUSB 3.0, черный, без БП (EX291271RUS)"
+    },
+    "e2e4:1077295": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX291272RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-AAA350, mATX, Mini-Tower, 2xUSB 3.0, черный, 350 Вт (EX291272RUS)"
+    },
+    "e2e4:1077296": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX291273RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-AAA400, mATX, Mini-Tower, 2xUSB 3.0, черный, 400 Вт (EX291273RUS)"
+    },
+    "e2e4:1077298": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX291274RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-AAA450, mATX, Mini-Tower, 2xUSB 3.0, черный, 450 Вт (EX291274RUS)"
+    },
+    "e2e4:1092833": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX292348RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX292348RUS)"
+    },
+    "e2e4:1093037": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX292347RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113, mATX, Mini-Tower, черный, без БП (EX292347RUS)"
+    },
+    "e2e4:1093044": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX292355RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-AAA450, mATX, Mini-Tower, USB 3.0, черный, 450 Вт (EX292355RUS)"
+    },
+    "e2e4:1093047": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX292351RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U, mATX, Mini-Tower, USB 3.0, черный, без БП (EX292351RUS)"
+    },
+    "e2e4:1093059": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX292356RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2, mATX, Mini-Tower, 2xUSB 3.0, черный, без БП (EX292356RUS)"
+    },
+    "e2e4:1093062": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX292359RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-AAA450, mATX, Mini-Tower, 2xUSB 3.0, черный, 450 Вт (EX292359RUS)"
+    },
+    "e2e4:1093216": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX292350RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX292350RUS)"
+    },
+    "e2e4:1093217": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX292357RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-AAA350, mATX, Mini-Tower, 2xUSB 3.0, черный, 350 Вт (EX292357RUS)"
+    },
+    "e2e4:1095004": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX292349RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX292349RUS)"
+    },
+    "e2e4:1095006": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX292352RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-AAA350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX292352RUS)"
+    },
+    "e2e4:1095012": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX292353RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-AAA400, mATX, Mini-Tower, USB 3.2, черный, 400 Вт (EX292353RUS)"
+    },
+    "e2e4:1095014": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX292358RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-AAA400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX292358RUS)"
+    },
+    "e2e4:1123620": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292993RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U, ATX, Midi-Tower, USB 3.0, черный, без БП (EX292993RUS)"
+    },
+    "e2e4:1123625": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292994RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-AB350, ATX, Midi-Tower, USB 3.0, черный, 350 Вт (EX292994RUS)"
+    },
+    "e2e4:1123626": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292995RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-AB400, ATX, Midi-Tower, USB 3.0, черный, 400 Вт (EX292995RUS)"
+    },
+    "e2e4:1123627": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292996RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-AB450, ATX, Midi-Tower, USB 3.0, черный, 450 Вт (EX292996RUS)"
+    },
+    "e2e4:1123628": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292997RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-AB500, ATX, Midi-Tower, USB 3.0, черный, 500 Вт (EX292997RUS)"
+    },
+    "e2e4:1123630": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292998RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-AB550, ATX, Midi-Tower, USB 3.0, черный, 550 Вт (EX292998RUS)"
+    },
+    "e2e4:1123631": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX292999RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-AB600, ATX, Midi-Tower, USB 3.0, черный, 600 Вт (EX292999RUS)"
+    },
+    "e2e4:1124374": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX292981RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, без БП (EX292981RUS)"
+    },
+    "e2e4:1124375": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX292982RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-NPX400, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 400 Вт (EX292982RUS)"
+    },
+    "e2e4:1124376": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX292983RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-NPX450, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 450 Вт (EX292983RUS)"
+    },
+    "e2e4:1124377": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX292984RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-NPX500, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 500 Вт (EX292984RUS)"
+    },
+    "e2e4:1124378": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX292985RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-NPX600, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 600 Вт (EX292985RUS)"
+    },
+    "e2e4:1129847": {
+      "clearance": false,
+      "fact": "dc_ag300",
+      "pn": "R-AG300-BKNNMN-G",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора DeepCool AG300 для Socket/115x/1200/1700/1851/AM4/AM5, 92 мм, 3050rpm, 30.5 дБА, 150 Вт, 4-pin PWM, Al+Cu (R-AG300-BKNNMN-G)"
+    },
+    "e2e4:1133280": {
+      "clearance": false,
+      "fact": "dc_ag400_led",
+      "pn": "R-AG400-BKLNMC-G-1",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора DeepCool AG400 LED для Socket/115x/1200/1700/1851/AM4/AM5, 120 мм, 2000rpm, 31.6 дБА, 130 Вт, 4-pin PWM, Al+Cu, RGB (R-AG400-BKLNMC-G-1)"
+    },
+    "e2e4:1143810": {
+      "clearance": false,
+      "fact": "msi_b650p_wifi",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата MSI PRO B650-P WIFI, AM5, AMD B650, 4xDDR5 DIMM, 2PCI-Ex16, 6SATA3, 7.1-ch, 2.5GLAN, 9 USB 3.2, 2 USB Type-C, HDMI, DP, ATX, Retail"
+    },
+    "e2e4:1164754": {
+      "clearance": false,
+      "fact": "asus_tuf_b650plus_wifi",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата ASUS TUF GAMING B650-PLUS WIFI, AM5, AMD B650, 4xDDR5 DIMM, 2PCI-Ex16, 4SATA3, 7.1-ch, 2.5GLAN, 4 USB 3.2, 3 USB Type-C, HDMI, DP, ATX, Retail"
+    },
+    "e2e4:1167075": {
+      "clearance": false,
+      "fact": "msi_b760ma_wifi_d4",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата MSI PRO B760M-A WIFI DDR4, Socket1700, Intel B760, 4xDDR4, 2PCI-Ex16, 4SATA3, 7.1-ch, 2.5GLAN, 8 USB 3.2, 1 USB Type-C, HDMI, DP, mATX, Retail"
+    },
+    "e2e4:1172054": {
+      "clearance": false,
+      "fact": "asus_tuf_b650plus",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата ASUS TUF GAMING B650-PLUS, AM5, AMD B650, 4xDDR5 DIMM, 2PCI-Ex16, 4SATA3, 7.1-ch, 2.5GLAN, 4 USB 3.2, 1 USB Type-C, HDMI, DP, ATX, Retail"
+    },
+    "e2e4:1244174": {
+      "clearance": false,
+      "fact": "id_se214_basic",
+      "pn": "SE-214-XT BASIC",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора ID-COOLING SE-214-XT BASIC для Socket/115x/1200/1700/1851/AM4/AM5, 120 мм, 1800rpm, 35.2 дБА, 180 Вт, 4-pin PWM, Al+Cu (SE-214-XT BASIC)"
+    },
+    "e2e4:1252562": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX296388RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-XP400, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 400 Вт (EX296388RUS)"
+    },
+    "e2e4:1252563": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX296389RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-XP400, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 450 Вт (EX296389RUS)"
+    },
+    "e2e4:1252564": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX296390RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-XP500, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 500 Вт (EX296390RUS)"
+    },
+    "e2e4:1252565": {
+      "clearance": false,
+      "fact": "ex_mevo-7807",
+      "pn": "EX296391RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7807-XP600, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 600 Вт (EX296391RUS)"
+    },
+    "e2e4:1257345": {
+      "clearance": false,
+      "fact": "ex_mevo-7805",
+      "pn": "EX296165RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7805, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, без БП (EX296165RUS)"
+    },
+    "e2e4:1257347": {
+      "clearance": false,
+      "fact": "ex_mevo-7805",
+      "pn": "EX296384RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7805-XP400, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 400 Вт (EX296384RUS)"
+    },
+    "e2e4:1257348": {
+      "clearance": false,
+      "fact": "ex_mevo-7805",
+      "pn": "EX296385RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7805-XP450, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 450 Вт (EX296385RUS)"
+    },
+    "e2e4:1257349": {
+      "clearance": false,
+      "fact": "ex_mevo-7805",
+      "pn": "EX296386RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7805-XP500, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 500 Вт (EX296386RUS)"
+    },
+    "e2e4:1257351": {
+      "clearance": false,
+      "fact": "ex_mevo-7805",
+      "pn": "EX296387RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7805-XP600, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 600 Вт (EX296387RUS)"
+    },
+    "e2e4:1293777": {
+      "clearance": false,
+      "fact": "ex_mevo-9301",
+      "pn": "EX297471RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9301-NPX400, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 400 Вт (EX297471RUS)"
+    },
+    "e2e4:1293778": {
+      "clearance": false,
+      "fact": "ex_mevo-9301",
+      "pn": "EX297472RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9301-NPX450, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 450 Вт (EX297472RUS)"
+    },
+    "e2e4:1293779": {
+      "clearance": false,
+      "fact": "ex_mevo-9302",
+      "pn": "EX297474RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9302-NPX400, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 400 Вт (EX297474RUS)"
+    },
+    "e2e4:1293780": {
+      "clearance": false,
+      "fact": "ex_mevo-9302",
+      "pn": "EX297475RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9302-NPX450, mATX, Mini-Tower, USB 3.2, RGB подсветка, черный, 450 Вт (EX297475RUS)"
+    },
+    "e2e4:1299028": {
+      "clearance": false,
+      "fact": "ex_mevo-7803",
+      "pn": "EX296979RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7803, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, без БП (EX296979RUS)"
+    },
+    "e2e4:1299029": {
+      "clearance": false,
+      "fact": "ex_mevo-7803",
+      "pn": "EX296980RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7803-XP400, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 400 Вт (EX296980RUS)"
+    },
+    "e2e4:1299030": {
+      "clearance": false,
+      "fact": "ex_mevo-7803",
+      "pn": "EX296981RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7803-XP450, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 450 Вт (EX296981RUS)"
+    },
+    "e2e4:1299031": {
+      "clearance": false,
+      "fact": "ex_mevo-7803",
+      "pn": "EX296982RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7803-XP500, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 500 Вт (EX296982RUS)"
+    },
+    "e2e4:1299032": {
+      "clearance": false,
+      "fact": "ex_mevo-7803",
+      "pn": "EX296983RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-7803-XP600, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 600 Вт (EX296983RUS)"
+    },
+    "e2e4:1309080": {
+      "clearance": false,
+      "fact": "ginzzu_b400",
+      "pn": "B400",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус Ginzzu B400, mATX, Mini-Tower, черный, без БП (B400)"
+    },
+    "e2e4:1309306": {
+      "clearance": false,
+      "fact": "arctic_freezer36_black",
+      "pn": "ACFRE00123A",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора Arctic Freezer 36 для Socket/1700/1851/AM4/AM5, 120 мм, 2000rpm, 4-pin PWM, Al+Cu (ACFRE00123A)"
+    },
+    "e2e4:1330597": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX297996RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX297996RUS)"
+    },
+    "e2e4:1330598": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX297997RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX297997RUS)"
+    },
+    "e2e4:1330599": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX297998RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX297998RUS)"
+    },
+    "e2e4:1330600": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX297991RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303, mATX, Mini-Tower, черный, без БП (EX297991RUS)"
+    },
+    "e2e4:1330605": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX297993RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308, mATX, Mini-Tower, черный, без БП (EX297993RUS)"
+    },
+    "e2e4:1330606": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX298002RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX298002RUS)"
+    },
+    "e2e4:1330607": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX298003RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX298003RUS)"
+    },
+    "e2e4:1330608": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX298004RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX298004RUS)"
+    },
+    "e2e4:1336974": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX297994RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2, mATX, Mini-Tower, 2xUSB 3.2, черный, без БП (EX297994RUS)"
+    },
+    "e2e4:1336975": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX298005RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-AAA350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX298005RUS)"
+    },
+    "e2e4:1336978": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX298006RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-AAA400, mATX, Mini-Tower, 2xUSB 3.2, черный, без БП (EX298006RUS)"
+    },
+    "e2e4:1336980": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX298007RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-AAA450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX298007RUS)"
+    },
+    "e2e4:1336981": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX297995RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, без БП (EX297995RUS)"
+    },
+    "e2e4:1336982": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX298008RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-AAA350, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, без БП (EX298008RUS)"
+    },
+    "e2e4:1336983": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX298009RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-AAA400, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 400 Вт (EX298009RUS)"
+    },
+    "e2e4:1336984": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX298010RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-AAA450, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 450 Вт (EX298010RUS)"
+    },
+    "e2e4:1350732": {
+      "clearance": false,
+      "fact": "ginzzu_b400",
+      "pn": "B400",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус Ginzzu B400, mATX, Mini-Tower, черный, без БП (B400)"
+    },
+    "e2e4:1351279": {
+      "clearance": false,
+      "fact": "msi_5070_shadow2xoc",
+      "pn": "RTX 5070 12G SHADOW 2X OC",
+      "pn_status": "title_suffix_unverified",
+      "title": "Видеокарта MSI NVIDIA GeForce RTX 5070 SHADOW 2X OC, 12Gb GDDR7, 192 бит, PCI-E, HDMI, 3DP, Retail (RTX 5070 12G SHADOW 2X OC)"
+    },
+    "e2e4:1351299": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX298151RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408, mATX, Mini-Tower, черный, без БП (EX298151RUS)"
+    },
+    "e2e4:1351300": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX298152RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX298152RUS)"
+    },
+    "e2e4:1351301": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX298153RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX298153RUS)"
+    },
+    "e2e4:1351302": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX298154RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX298154RUS)"
+    },
+    "e2e4:1351303": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX298155RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U, mATX, Mini-Tower, USB 3.2, черный, без БП (EX298155RUS)"
+    },
+    "e2e4:1351304": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX298156RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-AAA350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX298156RUS)"
+    },
+    "e2e4:1351305": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX298157RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-AAA400, mATX, Mini-Tower, USB 3.2, черный, 400 Вт (EX298157RUS)"
+    },
+    "e2e4:1351306": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX298158RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-AAA450, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX298158RUS)"
+    },
+    "e2e4:1357323": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX298159RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403, mATX, Mini-Tower, черный, без БП (EX298159RUS)"
+    },
+    "e2e4:1357324": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX298160RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX298160RUS)"
+    },
+    "e2e4:1357325": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX298161RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX298161RUS)"
+    },
+    "e2e4:1357327": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX298162RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX298162RUS)"
+    },
+    "e2e4:1357329": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX298163RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U, mATX, Mini-Tower, USB 3.0, черный, без БП (EX298163RUS)"
+    },
+    "e2e4:1357330": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX298164RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-AAA350, mATX, Mini-Tower, USB 3.0, черный, 350 Вт (EX298164RUS)"
+    },
+    "e2e4:1357333": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX298165RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-AAA400, mATX, Mini-Tower, USB 3.0, черный, 400 Вт (EX298165RUS)"
+    },
+    "e2e4:1357334": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX298166RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-AAA450, mATX, Mini-Tower, USB 3.0, черный, 450 Вт (EX298166RUS)"
+    },
+    "e2e4:1367965": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX298811RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-AAA350, mATX, Mini-Tower, 2xUSB 3.0, черный, 350 Вт (EX298811RUS)"
+    },
+    "e2e4:1367968": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX298812RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-AAA400, mATX, Mini-Tower, 2xUSB 3.0, черный, 400 Вт (EX298812RUS)"
+    },
+    "e2e4:1367969": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX298813RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-AAA450, mATX, Mini-Tower, 2xUSB 3.0, черный, 450 Вт (EX298813RUS)"
+    },
+    "e2e4:1368574": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX299154RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601-UNS350, ATX, Midi-Tower, черный, 350 Вт (EX299154RUS)"
+    },
+    "e2e4:1368578": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX299155RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601-UNS400, ATX, Midi-Tower, черный, 400 Вт (EX299155RUS)"
+    },
+    "e2e4:1368580": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX299156RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601-UNS450, ATX, Midi-Tower, черный, 450 Вт (EX299156RUS)"
+    },
+    "e2e4:1368582": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX299157RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601-UNS500, ATX, Midi-Tower, черный, 500 Вт (EX299157RUS)"
+    },
+    "e2e4:1368841": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX299166RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604-UNS350, ATX, Midi-Tower, черный, 350 Вт (EX299166RUS)"
+    },
+    "e2e4:1368842": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX299167RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604-UNS400, ATX, Midi-Tower, черный, 400 Вт (EX299167RUS)"
+    },
+    "e2e4:1368844": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX299168RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604-UNS450, ATX, Midi-Tower, черный, 450 Вт (EX299168RUS)"
+    },
+    "e2e4:1368846": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX299169RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604-UNS500, ATX, Midi-Tower, черный, 500 Вт (EX299169RUS)"
+    },
+    "e2e4:1368886": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX299174RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299174RUS)"
+    },
+    "e2e4:1368887": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX299175RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299175RUS)"
+    },
+    "e2e4:1368888": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX299176RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299176RUS)"
+    },
+    "e2e4:1368889": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX299177RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105-01-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299177RUS)"
+    },
+    "e2e4:1368890": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX299178RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299178RUS)"
+    },
+    "e2e4:1368891": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX299179RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299179RUS)"
+    },
+    "e2e4:1368892": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX299180RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299180RUS)"
+    },
+    "e2e4:1368893": {
+      "clearance": false,
+      "fact": "ex_baa-105u2-01",
+      "pn": "EX299181RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-105U2-01-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299181RUS)"
+    },
+    "e2e4:1368898": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX299139RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299139RUS)"
+    },
+    "e2e4:1368899": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX299140RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299140RUS)"
+    },
+    "e2e4:1368900": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX299135RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-AA500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299135RUS)"
+    },
+    "e2e4:1368901": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX299136RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299136RUS)"
+    },
+    "e2e4:1368902": {
+      "clearance": false,
+      "fact": "ex_baa-109u2",
+      "pn": "EX299137RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-109U2-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299137RUS)"
+    },
+    "e2e4:1368903": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX299198RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299198RUS)"
+    },
+    "e2e4:1368904": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX299199RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299199RUS)"
+    },
+    "e2e4:1368905": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX299200RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299200RUS)"
+    },
+    "e2e4:1368906": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX299201RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299201RUS)"
+    },
+    "e2e4:1368907": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX299206RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299206RUS)"
+    },
+    "e2e4:1368908": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX299207RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299207RUS)"
+    },
+    "e2e4:1368909": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX299208RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299208RUS)"
+    },
+    "e2e4:1368910": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX299209RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299209RUS)"
+    },
+    "e2e4:1368911": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX299170RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-UNS350, ATX, Midi-Tower, USB 3.0, черный, 350 Вт (EX299170RUS)"
+    },
+    "e2e4:1368912": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX299212RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299212RUS)"
+    },
+    "e2e4:1368913": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX299213RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299213RUS)"
+    },
+    "e2e4:1368914": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX299214RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299214RUS)"
+    },
+    "e2e4:1368915": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX299215RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299215RUS)"
+    },
+    "e2e4:1368916": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX299171RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-UNS400, ATX, Midi-Tower, USB 3.0, черный, 400 Вт (EX299171RUS)"
+    },
+    "e2e4:1368917": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX299172RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-UNS450, ATX, Midi-Tower, USB 3.0, черный, 450 Вт (EX299172RUS)"
+    },
+    "e2e4:1368918": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX299248RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-UNS350, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 350 Вт (EX299248RUS)"
+    },
+    "e2e4:1368919": {
+      "clearance": false,
+      "fact": "ex_cp-606u",
+      "pn": "EX299173RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-606U-UNS500, ATX, Midi-Tower, USB 3.0, черный, 500 Вт (EX299173RUS)"
+    },
+    "e2e4:1368920": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX299249RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-UNS400, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 400 Вт (EX299249RUS)"
+    },
+    "e2e4:1368921": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX299250RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-UNS450, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 450 Вт (EX299250RUS)"
+    },
+    "e2e4:1368922": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX299251RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-UNS500, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 500 Вт (EX299251RUS)"
+    },
+    "e2e4:1368928": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX299252RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299252RUS)"
+    },
+    "e2e4:1368930": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX299253RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299253RUS)"
+    },
+    "e2e4:1368932": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX299254RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299254RUS)"
+    },
+    "e2e4:1368934": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX299255RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299255RUS)"
+    },
+    "e2e4:1368939": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX299260RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-UNS350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX299260RUS)"
+    },
+    "e2e4:1368940": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX299261RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-UNS400, mATX, Mini-Tower, USB 3.2, черный, 400 Вт (EX299261RUS)"
+    },
+    "e2e4:1368941": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX299262RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-UNS450, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX299262RUS)"
+    },
+    "e2e4:1368942": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX299263RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-UNS500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299263RUS)"
+    },
+    "e2e4:1368943": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX299268RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299268RUS)"
+    },
+    "e2e4:1368945": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX299269RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299269RUS)"
+    },
+    "e2e4:1368947": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX299270RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299270RUS)"
+    },
+    "e2e4:1368949": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX299271RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299271RUS)"
+    },
+    "e2e4:1368952": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX299264RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-UNS350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX299264RUS)"
+    },
+    "e2e4:1368954": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX299265RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-UNS400, mATX, Mini-Tower, USB 3.2, черный, 400 Вт (EX299265RUS)"
+    },
+    "e2e4:1368955": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX299266RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-UNS450, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX299266RUS)"
+    },
+    "e2e4:1368957": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX299267RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-UNS500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299267RUS)"
+    },
+    "e2e4:1368964": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX299300RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X-UN350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299300RUS)"
+    },
+    "e2e4:1368967": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX299301RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299301RUS)"
+    },
+    "e2e4:1368969": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX299302RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299302RUS)"
+    },
+    "e2e4:1368972": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX299303RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299303RUS)"
+    },
+    "e2e4:1368978": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX299309RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299309RUS)"
+    },
+    "e2e4:1368980": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX299310RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299310RUS)"
+    },
+    "e2e4:1368981": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX299311RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299311RUS)"
+    },
+    "e2e4:1368983": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX299312RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299312RUS)"
+    },
+    "e2e4:1369558": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX299202RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-UNS350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX299202RUS)"
+    },
+    "e2e4:1369559": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX299203RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-UNS400, mATX, Mini-Tower, USB 3.2, черный, 400 Вт (EX299203RUS)"
+    },
+    "e2e4:1369560": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX299204RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-UNS450, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX299204RUS)"
+    },
+    "e2e4:1369561": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX299205RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-UNS500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299205RUS)"
+    },
+    "e2e4:1369562": {
+      "clearance": false,
+      "fact": "ex_baa-113u",
+      "pn": "EX299396RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113U-AA500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299396RUS)"
+    },
+    "e2e4:1369569": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX299256RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299256RUS)"
+    },
+    "e2e4:1369571": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX299257RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299257RUS)"
+    },
+    "e2e4:1369572": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX299258RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299258RUS)"
+    },
+    "e2e4:1369573": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX299259RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299259RUS)"
+    },
+    "e2e4:1369574": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX299409RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2-AA500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299409RUS)"
+    },
+    "e2e4:1369575": {
+      "clearance": false,
+      "fact": "ex_baa-403",
+      "pn": "EX299408RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299408RUS)"
+    },
+    "e2e4:1369576": {
+      "clearance": false,
+      "fact": "ex_baa-403u",
+      "pn": "EX299410RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U-AA500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299410RUS)"
+    },
+    "e2e4:1369582": {
+      "clearance": false,
+      "fact": "ex_baa-113",
+      "pn": "EX299391RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-113-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299391RUS)"
+    },
+    "e2e4:1369583": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX299397RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-114U2-AA500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299397RUS)"
+    },
+    "e2e4:1369584": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX299398RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299398RUS)"
+    },
+    "e2e4:1369585": {
+      "clearance": false,
+      "fact": "ex_baa-308uc",
+      "pn": "EX299407RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308UC-AA500, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 500 Вт (EX299407RUS)"
+    },
+    "e2e4:1369586": {
+      "clearance": false,
+      "fact": "ex_baa-408",
+      "pn": "EX299389RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299389RUS)"
+    },
+    "e2e4:1369587": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX299390RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-408U-AA500, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX299390RUS)"
+    },
+    "e2e4:1369754": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX299402RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-AAA500, mATX, Mini-Tower, черный, 500 Вт (EX299402RUS)"
+    },
+    "e2e4:1369755": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX299228RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299228RUS)"
+    },
+    "e2e4:1369756": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX299229RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299229RUS)"
+    },
+    "e2e4:1369757": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX299230RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299230RUS)"
+    },
+    "e2e4:1369758": {
+      "clearance": false,
+      "fact": "ex_baa-308",
+      "pn": "EX299231RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299231RUS)"
+    },
+    "e2e4:1369759": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX299406RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-AAA500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299406RUS)"
+    },
+    "e2e4:1369760": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX299244RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299244RUS)"
+    },
+    "e2e4:1369761": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX299245RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299245RUS)"
+    },
+    "e2e4:1369762": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX299246RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299246RUS)"
+    },
+    "e2e4:1369763": {
+      "clearance": false,
+      "fact": "ex_baa-308u2",
+      "pn": "EX299247RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308U2-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299247RUS)"
+    },
+    "e2e4:1370096": {
+      "clearance": false,
+      "fact": "ex_baa-403u2",
+      "pn": "EX298810RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-403U2, mATX, Mini-Tower, 2xUSB 3.2, черный, без БП (EX298810RUS)"
+    },
+    "e2e4:1370097": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX299304RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299304RUS)"
+    },
+    "e2e4:1370098": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX299305RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299305RUS)"
+    },
+    "e2e4:1370099": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX299306RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299306RUS)"
+    },
+    "e2e4:1370100": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX299307RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299307RUS)"
+    },
+    "e2e4:1372436": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX299162RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB-UNS350, ATX, Midi-Tower, 2xUSB 3.2, черный, 350 Вт (EX299162RUS)"
+    },
+    "e2e4:1372437": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX299163RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB-UNS400, ATX, Midi-Tower, 2xUSB 3.2, черный, 400 Вт (EX299163RUS)"
+    },
+    "e2e4:1372438": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX299164RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB-UNS450, ATX, Midi-Tower, 2xUSB 3.2, черный, 450 Вт (EX299164RUS)"
+    },
+    "e2e4:1372440": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX299165RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB-UNS500, ATX, Midi-Tower, 2xUSB 3.2, черный, 500 Вт (EX299165RUS)"
+    },
+    "e2e4:1372441": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX299158RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603-UNS350, ATX, Midi-Tower, 2xUSB 3.2, черный, 350 Вт (EX299158RUS)"
+    },
+    "e2e4:1372443": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX299159RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603-UNS400, ATX, Midi-Tower, 2xUSB 3.2, черный, 400 Вт (EX299159RUS)"
+    },
+    "e2e4:1372444": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX299160RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603-UNS450, ATX, Midi-Tower, 2xUSB 3.2, черный, 450 Вт (EX299160RUS)"
+    },
+    "e2e4:1372446": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX299161RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603-UNS500, ATX, Midi-Tower, 2xUSB 3.2, черный, 500 Вт (EX299161RUS)"
+    },
+    "e2e4:1382083": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299061RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M, mATX, Mini-Tower, черный, без БП (EX299061RUS)"
+    },
+    "e2e4:1382085": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299399RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299399RUS)"
+    },
+    "e2e4:1382087": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299062RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX299062RUS)"
+    },
+    "e2e4:1382088": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299063RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX299063RUS)"
+    },
+    "e2e4:1382089": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299064RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX299064RUS)"
+    },
+    "e2e4:1382096": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299216RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299216RUS)"
+    },
+    "e2e4:1382097": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299218RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299218RUS)"
+    },
+    "e2e4:1382098": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299217RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299217RUS)"
+    },
+    "e2e4:1382099": {
+      "clearance": false,
+      "fact": "ex_baa-303m",
+      "pn": "EX299219RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303M-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299219RUS)"
+    },
+    "e2e4:1382100": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299065RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU, mATX, Mini-Tower, USB 3.2, черный, без БП (EX299065RUS)"
+    },
+    "e2e4:1382101": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299400RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-AA500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299400RUS)"
+    },
+    "e2e4:1382102": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299066RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-AAA350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX299066RUS)"
+    },
+    "e2e4:1382103": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299067RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-AAA400, mATX, Mini-Tower, USB 3.2, черный, 400 Вт (EX299067RUS)"
+    },
+    "e2e4:1382104": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299068RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-AAA450, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX299068RUS)"
+    },
+    "e2e4:1382105": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299220RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-UNS350, mATX, Mini-Tower, USB 3.2, черный, 350 Вт (EX299220RUS)"
+    },
+    "e2e4:1382107": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299222RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-UNS450, mATX, Mini-Tower, USB 3.2, черный, 450 Вт (EX299222RUS)"
+    },
+    "e2e4:1382108": {
+      "clearance": false,
+      "fact": "ex_baa-303mu",
+      "pn": "EX299223RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-303MU-UNS500, mATX, Mini-Tower, USB 3.2, черный, 500 Вт (EX299223RUS)"
+    },
+    "e2e4:1382109": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299069RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M, mATX, Mini-Tower, черный, без БП (EX299069RUS)"
+    },
+    "e2e4:1382110": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299403RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299403RUS)"
+    },
+    "e2e4:1382111": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299070RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX299070RUS)"
+    },
+    "e2e4:1382112": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299071RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX299071RUS)"
+    },
+    "e2e4:1382113": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299072RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX299072RUS)"
+    },
+    "e2e4:1382114": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299232RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299232RUS)"
+    },
+    "e2e4:1382116": {
+      "clearance": false,
+      "fact": "ex_baa-308m",
+      "pn": "EX299234RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308M-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299234RUS)"
+    },
+    "e2e4:1387520": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299404RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2-AA500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX299404RUS)"
+    },
+    "e2e4:1387521": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299074RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2-AAA350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299074RUS)"
+    },
+    "e2e4:1387522": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299075RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2-AAA400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX299075RUS)"
+    },
+    "e2e4:1387523": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299076RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2-AAA450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299076RUS)"
+    },
+    "e2e4:1387524": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299073RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2, mATX, Mini-Tower, 2xUSB 3.2, черный, без БП (EX299073RUS)"
+    },
+    "e2e4:1387530": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299236RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX299236RUS)"
+    },
+    "e2e4:1387532": {
+      "clearance": false,
+      "fact": "ex_baa-308mu2",
+      "pn": "EX299238RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MU2-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX299238RUS)"
+    },
+    "e2e4:1387534": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299405RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC-AA500, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 500 Вт (EX299405RUS)"
+    },
+    "e2e4:1387535": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299078RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC-AAA350, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 350 Вт (EX299078RUS)"
+    },
+    "e2e4:1387536": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299079RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC-AAA400, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 400 Вт (EX299079RUS)"
+    },
+    "e2e4:1387537": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299080RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC-AAA450, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 450 Вт (EX299080RUS)"
+    },
+    "e2e4:1387538": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299077RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, без БП (EX299077RUS)"
+    },
+    "e2e4:1387539": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299240RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC-UNS350, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 350 Вт (EX299240RUS)"
+    },
+    "e2e4:1387541": {
+      "clearance": false,
+      "fact": "ex_baa-308muc",
+      "pn": "EX299242RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308MUC-UNS450, mATX, Mini-Tower, USB 3.2, USB Type-C, черный, 450 Вт (EX299242RUS)"
+    },
+    "e2e4:1413504": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300243RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2, mATX, Mini-Tower, 2xUSB 3.2, черный, без БП (EX300243RUS)"
+    },
+    "e2e4:1413505": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300615RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-AAA450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX300615RUS)"
+    },
+    "e2e4:1413506": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300616RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-AA500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX300616RUS)"
+    },
+    "e2e4:1413507": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300613RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-AAA350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX300613RUS)"
+    },
+    "e2e4:1413508": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300614RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-AAA400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX300614RUS)"
+    },
+    "e2e4:1413509": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300609RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-UNS350, mATX, Mini-Tower, 2xUSB 3.2, черный, 350 Вт (EX300609RUS)"
+    },
+    "e2e4:1413510": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300610RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-UNS400, mATX, Mini-Tower, 2xUSB 3.2, черный, 400 Вт (EX300610RUS)"
+    },
+    "e2e4:1413511": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300611RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-UNS450, mATX, Mini-Tower, 2xUSB 3.2, черный, 450 Вт (EX300611RUS)"
+    },
+    "e2e4:1413512": {
+      "clearance": false,
+      "fact": "ex_baa-503u2",
+      "pn": "EX300612RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503U2-UNS500, mATX, Mini-Tower, 2xUSB 3.2, черный, 500 Вт (EX300612RUS)"
+    },
+    "e2e4:1414274": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299007RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503, mATX, Mini-Tower, черный, без БП (EX299007RUS)"
+    },
+    "e2e4:1414275": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299411RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-AA500, mATX, Mini-Tower, черный, 500 Вт (EX299411RUS)"
+    },
+    "e2e4:1414277": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299008RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-AAA350, mATX, Mini-Tower, черный, 350 Вт (EX299008RUS)"
+    },
+    "e2e4:1414278": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299009RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-AAA400, mATX, Mini-Tower, черный, 400 Вт (EX299009RUS)"
+    },
+    "e2e4:1414279": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299010RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-AAA450, mATX, Mini-Tower, черный, 450 Вт (EX299010RUS)"
+    },
+    "e2e4:1414280": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299272RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-UNS350, mATX, Mini-Tower, черный, 350 Вт (EX299272RUS)"
+    },
+    "e2e4:1414281": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299273RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-UNS400, mATX, Mini-Tower, черный, 400 Вт (EX299273RUS)"
+    },
+    "e2e4:1414284": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299274RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-UNS450, mATX, Mini-Tower, черный, 450 Вт (EX299274RUS)"
+    },
+    "e2e4:1414285": {
+      "clearance": false,
+      "fact": "ex_baa-503",
+      "pn": "EX299275RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-503-UNS500, mATX, Mini-Tower, черный, 500 Вт (EX299275RUS)"
+    },
+    "e2e4:1414468": {
+      "clearance": false,
+      "fact": "dc_ag300_g2",
+      "pn": "R-AG300-BKAMMG2",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора DeepCool AG300 G2 для Socket/1700/1851/1954/AM4/AM5, 92 мм, 2300rpm, 31 дБА, 160 Вт, 4-pin PWM, Al+Cu ( R-AG300-BKAMMG2)"
+    },
+    "e2e4:1414469": {
+      "clearance": false,
+      "fact": "dc_ag400_g2_argb",
+      "pn": "AG400 G2 ARGB",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора DeepCool AG400 G2 ARGB для Socket/1700/1851/1954/AM4/AM5, 120 мм, 2200rpm, 30.9 дБА, 230 Вт, 4-pin PWM, Al+Cu, ARGB (AG400 G2 ARGB)"
+    },
+    "e2e4:1414471": {
+      "clearance": false,
+      "fact": "dc_ag400_g2",
+      "pn": "AG400 G2",
+      "pn_status": "title_suffix_unverified",
+      "title": "Кулер для процессора DeepCool AG400 G2 для Socket/1700/1851/1954/AM4/AM5, 120 мм, 2200rpm, 30.9 дБА, 230 Вт, 4-pin PWM, Al+Cu (AG400 G2)"
+    },
+    "e2e4:1419366": {
+      "clearance": false,
+      "fact": "msi_h610ms_d4ii",
+      "pn": "PRO H610M-S DDR4 II",
+      "pn_status": "title_suffix_unverified",
+      "title": "Материнская плата MSI PRO H610M-S DDR4 II, Socket1700, Intel H610, 2xDDR4, PCI-Ex16, 2SATA3, 7.1-ch, GLAN, 4 USB 3.2, HDMI, mATX, Retail (PRO H610M-S DDR4 II)"
+    },
+    "e2e4:1422774": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX301867RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2, mATX, Mini-Tower, 2xUSB 3.1, черный, без БП (EX301867RUS)"
+    },
+    "e2e4:1422775": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305137RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-AA500, mATX, Mini-Tower, 2xUSB 3.1, черный, 500 Вт (EX305137RUS)"
+    },
+    "e2e4:1422776": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305134RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-AAA350, mATX, Mini-Tower, 2xUSB 3.1, черный, 350 Вт (EX305134RUS)"
+    },
+    "e2e4:1422777": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305135RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-AAA400, mATX, Mini-Tower, 2xUSB 3.1, черный, 400 Вт (EX305135RUS)"
+    },
+    "e2e4:1422778": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305136RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-AAA450, mATX, Mini-Tower, 2xUSB 3.1, черный, 450 Вт (EX305136RUS)"
+    },
+    "e2e4:1422779": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305130RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-UNS350, mATX, Mini-Tower, 2xUSB 3.1, черный, 350 Вт (EX305130RUS)"
+    },
+    "e2e4:1422780": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305131RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-UNS400, mATX, Mini-Tower, 2xUSB 3.1, черный, 400 Вт (EX305131RUS)"
+    },
+    "e2e4:1422781": {
+      "clearance": false,
+      "fact": "ex_baa-308su2",
+      "pn": "EX305132RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate BAA-308SU2-UNS450, mATX, Mini-Tower, 2xUSB 3.1, черный, 450 Вт (EX305132RUS)"
+    },
+    "e2e4:1424678": {
+      "clearance": true,
+      "fact": "ginzzu_b400",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Корпус Ginzzu B400, mATX, Mini-Tower, черный, без БП (B400) новый, пара незначительных замятий на углах"
+    },
+    "e2e4:596355": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX261447RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601, ATX, Midi-Tower, черный, без БП (EX261447RUS)"
+    },
+    "e2e4:596356": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX261448RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601, ATX, Midi-Tower, черный, 350 Вт (EX261448RUS)"
+    },
+    "e2e4:596357": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX261449RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601, ATX, Midi-Tower, черный, 400 Вт (EX261449RUS)"
+    },
+    "e2e4:596358": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX261450RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601, ATX, Midi-Tower, черный, 450 Вт (EX261450RUS)"
+    },
+    "e2e4:596359": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX261451RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-601, ATX, Midi-Tower, черный, 500 Вт (EX261451RUS)"
+    },
+    "e2e4:684940": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX277434RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X, mATX, Mini-Tower, 2xUSB 3.0, черный, 350 Вт (EX277434RUS)"
+    },
+    "e2e4:684941": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX277435RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X, mATX, Mini-Tower, 2xUSB 3.0, черный, 400 Вт (EX277435RUS)"
+    },
+    "e2e4:684942": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX277436RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X, mATX, Mini-Tower, 2xUSB 3.0, черный, 450 Вт (EX277436RUS)"
+    },
+    "e2e4:684953": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX277437RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X, mATX, Mini-Tower, 2xUSB 3.0, черный, 500 Вт (EX277437RUS)"
+    },
+    "e2e4:684954": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX277438RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X, mATX, Mini-Tower, 2xUSB 3.0, черный, 600 Вт (EX277438RUS)"
+    },
+    "e2e4:684955": {
+      "clearance": false,
+      "fact": "ex_ma-371x",
+      "pn": "EX277439RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-371X, mATX, Mini-Tower, 2xUSB 3.0, черный, без БП (EX277439RUS)"
+    },
+    "e2e4:696154": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX278390RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603, ATX, Midi-Tower, 2xUSB 3.0, черный, 350 Вт (EX278390RUS)"
+    },
+    "e2e4:696613": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX278392RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603, ATX, Midi-Tower, 2xUSB 3.0, черный, 450 Вт (EX278392RUS)"
+    },
+    "e2e4:696616": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX278391RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603, ATX, Midi-Tower, 2xUSB 3.0, черный, 400 Вт (EX278391RUS)"
+    },
+    "e2e4:696617": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX278393RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603, ATX, Midi-Tower, 2xUSB 3.0, черный, 500 Вт (EX278393RUS)"
+    },
+    "e2e4:696618": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX278394RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603, ATX, Midi-Tower, 2xUSB 3.0, черный, без БП (EX278394RUS)"
+    },
+    "e2e4:727066": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX280386RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604 350W Black, ATX, Midi-Tower, черный, 350 Вт (EX280386RUS)"
+    },
+    "e2e4:733501": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX280389RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604 500W Black, ATX, Midi-Tower, черный, 500 Вт (EX280389RUS)"
+    },
+    "e2e4:746653": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX283215RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB, ATX, Midi-Tower, 2xUSB 3.0, черный, 350 Вт (EX283215RUS)"
+    },
+    "e2e4:747104": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX280388RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604 450W Black, ATX, Midi-Tower, черный, 450 Вт (EX280388RUS)"
+    },
+    "e2e4:751246": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX283216RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB, ATX, Midi-Tower, 2xUSB 3.0, черный, 400 Вт (EX283216RUS)"
+    },
+    "e2e4:751260": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX283218RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB, ATX, Midi-Tower, 2xUSB 3.0, черный, 500 Вт (EX283218RUS)"
+    },
+    "e2e4:751264": {
+      "clearance": false,
+      "fact": "ex_cp-603ub",
+      "pn": "EX283214RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-603UB, ATX, Midi-Tower, 2xUSB 3.0, черный, без БП (EX283214RUS)"
+    },
+    "e2e4:751545": {
+      "clearance": false,
+      "fact": "ex_cp-604",
+      "pn": "EX280387RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate CP-604 400W Black, ATX, Midi-Tower, черный, 400 Вт (EX280387RUS)"
+    },
+    "e2e4:753239": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX283235RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX, mATX, Mini-Tower, 2xUSB 3.0, черный, 350 Вт (EX283235RUS)"
+    },
+    "e2e4:753242": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX283236RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX, mATX, Mini-Tower, 2xUSB 3.0, черный, 400 Вт (EX283236RUS)"
+    },
+    "e2e4:753248": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX283237RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX, mATX, Mini-Tower, 2xUSB 3.0, черный, 450 Вт (EX283237RUS)"
+    },
+    "e2e4:753255": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX283238RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX, mATX, Mini-Tower, 2xUSB 3.0, черный, 500 Вт (EX283238RUS)"
+    },
+    "e2e4:753271": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX283241RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X, mATX, Mini-Tower, черный, 350 Вт (EX283241RUS)"
+    },
+    "e2e4:753279": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX283242RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X, mATX, Mini-Tower, черный, 400 Вт (EX283242RUS)"
+    },
+    "e2e4:753283": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX283243RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X, mATX, Mini-Tower, черный, 450 Вт (EX283243RUS)"
+    },
+    "e2e4:753293": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX283244RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X, mATX, Mini-Tower, черный, 500 Вт (EX283244RUS)"
+    },
+    "e2e4:754277": {
+      "clearance": false,
+      "fact": "ex_mevo-9301",
+      "pn": "EX283749RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9301, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 500 Вт (EX283749RUS)"
+    },
+    "e2e4:762728": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX283239RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX, mATX, Mini-Tower, 2xUSB 3.0, черный, 600 Вт (EX283239RUS)"
+    },
+    "e2e4:762733": {
+      "clearance": false,
+      "fact": "ex_ma-372ux",
+      "pn": "EX283234RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-372UX, mATX, Mini-Tower, 2xUSB 3.0, черный, без БП (EX283234RUS)"
+    },
+    "e2e4:762745": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX283245RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X, mATX, Mini-Tower, черный, 600 Вт (EX283245RUS)"
+    },
+    "e2e4:762748": {
+      "clearance": false,
+      "fact": "ex_ma-373x",
+      "pn": "EX283240RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate MA-373X, mATX, Mini-Tower, черный, без БП (EX283240RUS)"
+    },
+    "e2e4:762763": {
+      "clearance": false,
+      "fact": "ex_mevo-9301",
+      "pn": "EX283752RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9301, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 600 Вт (EX283752RUS)"
+    },
+    "e2e4:762772": {
+      "clearance": false,
+      "fact": "ex_mevo-9301",
+      "pn": "EX283753RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9301, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, 700 Вт (EX283753RUS)"
+    },
+    "e2e4:762776": {
+      "clearance": false,
+      "fact": "ex_mevo-9301",
+      "pn": "EX283754RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9301, mATX, Mini-Tower, USB 3.0, RGB подсветка, черный, без БП (EX283754RUS)"
+    },
+    "e2e4:771941": {
+      "clearance": false,
+      "fact": "asus_b550ma",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата ASUS PRIME B550M-A, SocketAM4, AMD B550, 4xDDR4, PCI-Ex16, 4SATA3, 7.1-ch, GLAN, 8 USB 3.2, VGA, DVI, HDMI, mATX, Retail"
+    },
+    "e2e4:794121": {
+      "clearance": false,
+      "fact": "asrock_a520mhvs",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата ASRock A520M-HVS, SocketAM4, AMD A520, 2xDDR4, PCI-Ex16, 4SATA3, 7.1-ch, GLAN, 6 USB 3.2, VGA, HDMI, mATX, Retail"
+    },
+    "e2e4:843106": {
+      "clearance": false,
+      "fact": "ex_mevo-9302",
+      "pn": "EX287882RUS",
+      "pn_status": "title_suffix_unverified",
+      "title": "Корпус ExeGate mEVO-9302, mATX, Mini-Tower, USB 3.0, черный, без БП (EX287882RUS)"
+    },
+    "e2e4:850229": {
+      "clearance": false,
+      "fact": "msi_a520ma_pro",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Материнская плата MSI A520M-A PRO, SocketAM4, AMD A520, 2xDDR4, PCI-Ex16, 4SATA3, 7.1-ch, GLAN, 6 USB 3.2, DVI, HDMI, mATX, Retail"
+    },
+    "regard:1055214": {
+      "clearance": false,
+      "fact": "dc_cc560_argb_v3",
+      "pn": "R-CC560-BKAGA4-G-3",
+      "pn_status": "store_pn_column",
+      "title": "Корпус DeepCool CC560 ARGB V3 Black"
+    },
+    "regard:251712": {
+      "clearance": false,
+      "fact": "id_dk01s",
+      "pn": "DK-01S",
+      "pn_status": "store_pn_column",
+      "title": "Кулер ID-COOLING DK-01S"
+    },
+    "regard:274956": {
+      "clearance": false,
+      "fact": "ex_cp-601",
+      "pn": "EX261447RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate CP-601 Black"
+    },
+    "regard:321744": {
+      "clearance": false,
+      "fact": "ex_cp-603",
+      "pn": "EX278394RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate CP-603 Black"
+    },
+    "regard:356399": {
+      "clearance": false,
+      "fact": "asus_b550ma",
+      "pn": "PRIME B550M-A",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата ASUS PRIME B550M-A"
+    },
+    "regard:364363": {
+      "clearance": false,
+      "fact": "asrock_a520mhvs",
+      "pn": "A520M-HVS",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата ASRock A520M-HVS"
+    },
+    "regard:376712": {
+      "clearance": false,
+      "fact": "ex_mevo-9302",
+      "pn": "EX287882RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate mEVO-9302 Black"
+    },
+    "regard:379419": {
+      "clearance": false,
+      "fact": "msi_a520ma_pro",
+      "pn": "A520M-A PRO",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата MSI A520M-A PRO"
+    },
+    "regard:40639": {
+      "clearance": false,
+      "fact": "asrock_b760m_pg_d4",
+      "pn": "B760M PG Lightning/D4",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата ASRock B760M PG Lightning/D4"
+    },
+    "regard:418597": {
+      "clearance": false,
+      "fact": "dc_ag400",
+      "pn": "R-AG400-BKNNMN-G-1",
+      "pn_status": "store_pn_column",
+      "title": "Кулер DeepCool AG400"
+    },
+    "regard:440926": {
+      "clearance": false,
+      "fact": "ex_baa-114u2",
+      "pn": "EX292356RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate BAA-114U2 Black"
+    },
+    "regard:457119": {
+      "clearance": false,
+      "fact": "dc_ag300",
+      "pn": "R-AG300-BKNNMN-G",
+      "pn_status": "store_pn_column",
+      "title": "Кулер DeepCool AG300"
+    },
+    "regard:459382": {
+      "clearance": false,
+      "fact": "msi_b650p_wifi",
+      "pn": "PRO B650-P WIFI",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата MSI PRO B650-P WIFI"
+    },
+    "regard:462703": {
+      "clearance": false,
+      "fact": "asus_tuf_b650plus",
+      "pn": "TUF GAMING B650-PLUS",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата ASUS TUF GAMING B650-PLUS"
+    },
+    "regard:468432": {
+      "clearance": false,
+      "fact": "asus_tuf_b650plus_wifi",
+      "pn": "TUF GAMING B650-PLUS WIFI",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата ASUS TUF GAMING B650-PLUS WIFI"
+    },
+    "regard:475656": {
+      "clearance": false,
+      "fact": "msi_b760ma_wifi_d4",
+      "pn": "PRO B760M-A WIFI DDR4",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата MSI PRO B760M-A WIFI DDR4"
+    },
+    "regard:493607": {
+      "clearance": false,
+      "fact": "asus_5060ti_dual_o16g",
+      "pn": "DUAL-RTX5060TI-O16G",
+      "pn_status": "store_pn_column",
+      "title": "Видеокарта NVIDIA GeForce RTX 5060 Ti ASUS OC 16GB (DUAL-RTX5060TI-O16G)"
+    },
+    "regard:520379": {
+      "clearance": false,
+      "fact": "ex_baa-105-01",
+      "pn": "EX299174RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate BAA-105-01-UNS350 350W Black"
+    },
+    "regard:654703": {
+      "clearance": false,
+      "fact": "id_se214_basic",
+      "pn": "SE-214-XT BASIC",
+      "pn_status": "store_pn_column",
+      "title": "Кулер ID-COOLING SE-214-XT BASIC"
+    },
+    "regard:660758": {
+      "clearance": false,
+      "fact": "ex_mevo-7805",
+      "pn": "EX296165RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate mEVO-7805 Black"
+    },
+    "regard:667751": {
+      "clearance": false,
+      "fact": "msi_b650m_gamingplus",
+      "pn": "B650M GAMING PLUS WIFI",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата MSI B650M GAMING PLUS WIFI"
+    },
+    "regard:672530": {
+      "clearance": false,
+      "fact": "arctic_freezer36_black",
+      "pn": "ACFRE00123A",
+      "pn_status": "store_pn_column",
+      "title": "Кулер Arctic Freezer 36 Black (ACFRE00123A)"
+    },
+    "regard:700555": {
+      "clearance": false,
+      "fact": "ginzzu_b400",
+      "pn": null,
+      "pn_status": "unknown",
+      "title": "Корпус Ginzzu B400 Black"
+    },
+    "regard:719813": {
+      "clearance": false,
+      "fact": "ex_baa-303",
+      "pn": "EX297991RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate BAA-303 Black"
+    },
+    "regard:731381": {
+      "clearance": false,
+      "fact": "msi_5070_shadow2xoc",
+      "pn": "RTX 5070 12G SHADOW 2X OC",
+      "pn_status": "store_pn_column",
+      "title": "Видеокарта NVIDIA GeForce RTX 5070 MSI OC 12GB (RTX 5070 12G SHADOW 2X OC)"
+    },
+    "regard:733449": {
+      "clearance": false,
+      "fact": "ex_baa-408u",
+      "pn": "EX298155RUS",
+      "pn_status": "store_pn_column",
+      "title": "Корпус ExeGate BAA-408U Black"
+    },
+    "regard:769916": {
+      "clearance": false,
+      "fact": "sapphire_9060xt_pulse8",
+      "pn": "11350-05-20G",
+      "pn_status": "store_pn_column",
+      "title": "Видеокарта AMD Radeon RX 9060 XT Sapphire Pulse 8GB (11350-05-20G)"
+    },
+    "regard:778313": {
+      "clearance": false,
+      "fact": "dc_ag400_g2",
+      "pn": "R-AG400-BKNPMG2-G",
+      "pn_status": "store_pn_column",
+      "title": "Кулер DeepCool AG400 G2"
+    },
+    "regard:779141": {
+      "clearance": false,
+      "fact": "palit_5080_gamingpro_oc_v1",
+      "pn": "NE75080S19T2-GB2031Y",
+      "pn_status": "store_pn_column",
+      "title": "Видеокарта NVIDIA GeForce RTX 5080 Palit GamingPro OC V1 16GB (NE75080S19T2-GB2031Y)"
+    },
+    "regard:779302": {
+      "clearance": false,
+      "fact": "dc_ag300_g2",
+      "pn": "R-AG300-BKAMMG2",
+      "pn_status": "store_pn_column",
+      "title": "Кулер DeepCool AG300 G2"
+    },
+    "regard:786574": {
+      "clearance": false,
+      "fact": "dc_ag400_g2_argb",
+      "pn": "R-AG400-BKAMMG2-G",
+      "pn_status": "store_pn_column",
+      "title": "Кулер DeepCool AG400 G2 ARGB"
+    },
+    "regard:799204": {
+      "clearance": false,
+      "fact": "msi_h610ms_d4ii",
+      "pn": "PRO H610M-S DDR4 II",
+      "pn_status": "store_pn_column",
+      "title": "Материнская плата MSI PRO H610M-S DDR4 II"
+    }
+  },
+  "schema": "upgradelab-hardware-research-v1",
+  "version": "2026-12-09"
+}

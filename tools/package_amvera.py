@@ -4,7 +4,7 @@ from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 ROOT=Path(__file__).resolve().parents[1]
 SKIP={'.git','.venv','venv','node_modules','dist','build','coverage','__pycache__','.artifacts','.pytest_cache','storage','uploads','tests','price_data','fixtures'}
-EXT={'.db','.sqlite','.sqlite3','.xlsx','.xls','.ods','.log','.pyc','.zip','.pem','.key'}
+EXT={'.db','.sqlite','.sqlite3','.xlsx','.xls','.ods','.log','.pyc','.zip','.pem','.key','.p12','.pfx','.bak','.tmp','.7z','.rar'}
 BACKEND_FILES={'amvera.yml','Dockerfile','.dockerignore','requirements.txt','requirements-browser.txt','seed_data.json','price_data.json'}
 FRONTEND_FILES={'amvera.yml','package.json','package-lock.json','index.html','vite.config.js','postcss.config.js','tailwind.config.js'}
 BACKEND_GUIDE="""# Backend Amvera — текущий релиз
@@ -39,6 +39,8 @@ OPENROUTER_ALLOW_PAID_WEB=false
 
 Оставьте существующие `SOURCE_PERMISSIONS` и подтверждения доступа Регарда без изменений. Подготовьте `regard-schema.json` и `regard-rights.json` в `/data` для ручного импорта Регарда. Публичный показ требует подтверждённых прав. Загружайте актуальный XLSX через административную панель. Для существующей Data эти файлы и SQLite сохраняйте. Повторный SHA-256 обрабатывается идемпотентно.
 
+Ручная загрузка Регарда и e2e4 обновляет только комплектующие из файла. Позиции вне файла сохраняют прежнюю дату наблюдения и обычный срок актуальности.
+
 Для e2e4 и KNS backend создаёт отсутствующие схемы и права в `/data/catalog-import/e2e4/` и `/data/catalog-import/kns/`. Откройте в профиле «Загрузка прайсов» и выберите магазин. Для e2e4 укажите XLSX или ZIP с одним XLSX. Для KNS укажите XLS или ZIP с одним XLS. KNS импортирует цены в RUB/RUR. Лимит загрузки для этих двух магазинов составляет 32 МиБ. Прайсы публикуются после проверки без рестарта.
 
 Для CompDay и X-Com заранее разместите в Data backend-проекта `/data/catalog-import/<source>/schema.json` и `rights.json`. Затем загрузите прайс через ту же панель. В этой конфигурации прайсы обновляются вручную. Проверьте каталог по `/api/catalog/categories` и через поиск.
@@ -70,12 +72,15 @@ def files(kind):
         if not p.is_file() or p.is_symlink():continue
         if rel.parts[0] not in roots and not (len(rel.parts)==1 and p.name in singles):continue
         if any(part in SKIP for part in rel.parts[:-1]):continue
-        if p.name.startswith('.env') or p.suffix.lower() in EXT or p.name.endswith(('-wal','-shm','.test.js')):continue
+        if p.name.startswith('.env') or p.suffix.lower() in EXT or p.name.endswith(('-wal','-shm','-journal','.test.js')):continue
         if kind=='backend' and rel.parts[0]=='scripts' and p.suffix!='.py':continue
         yield p,rel.as_posix()
 
 def package(output):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=True)
+    version=json.loads((ROOT/'frontend/package.json').read_text(encoding='utf-8'))['version']
+    if f'version="{version}"' not in (ROOT/'backend/app/main.py').read_text(encoding='utf-8'):
+        raise RuntimeError('Backend and frontend versions differ')
     manifest=[]
     for kind in ('backend','frontend'):
         target=output/f'UpgradeLab-{kind.capitalize()}-Amvera-ready.zip'
@@ -87,9 +92,16 @@ def package(output):
             names=z.namelist()
             assert len(names)==len(set(names))
             assert z.testzip() is None
+            for path, name in entries:
+                with path.open('rb') as source, z.open(name) as packaged:
+                    if hashlib.file_digest(source, 'sha256').digest() != hashlib.file_digest(packaged, 'sha256').digest():
+                        raise RuntimeError(f'Archive differs from source: {name}')
             required=BACKEND_FILES if kind=='backend' else FRONTEND_FILES
             assert required.issubset(names),(kind,'missing root files')
             if kind=='backend':
+                assert {'app/data/manufacturer_specs_v1.json', 'app/data/gpu_memory_catalog_v1.json',
+                        'app/db/migrations.py', 'app/services/manufacturer_specs.py',
+                        'app/services/search_budget.py'}.issubset(names)
                 for n in ('app/api/shared_builds.py','app/services/target_selection.py','scripts/startup.py','app/services/steam_lifecycle.py','app/services/steam_http.py','app/services/steam_storage.py','app/services/steam_parser.py','app/api/steam_requirements.py','app/workers/steam_requirements_worker.py','app/data/steam_game_index.json','app/data/benchmarks/measurements.json','scripts/steam_linux_smoke.py','scripts/retire_optional_features.py'):assert n in names
             for n in names:
                 p=Path(n)
@@ -101,7 +113,7 @@ def package(output):
                     data=z.read(n)
                     if re.search(rb'sk-or-v1-[a-zA-Z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----',data):
                         raise RuntimeError('Possible secret in '+n)
-        manifest.append({'archive':target.name,'files':len(names),'bytes':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'nested_archives':0})
+            manifest.append({'archive':target.name,'version':version,'files':len(names),'bytes':target.stat().st_size,'sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'nested_archives':0,'source_files_verified':len(entries)})
     (output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(manifest,indent=2))
 if __name__=='__main__':

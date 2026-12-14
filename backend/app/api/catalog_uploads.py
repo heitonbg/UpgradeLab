@@ -83,7 +83,7 @@ def _replace_and_import(source, staged, schema_path, rights_path, canonical):
         if source == 'regard':
             result = synchronize(engine, schema_path, rights.model_dump(), file=staged,
                                  audience='public-noncommercial', require_public_candidates=True,
-                                 lock_held=True)
+                                 lock_held=True, update_only=True, min_products=1)
             receipt = result.get('receipt') or {}
         else:
             receipt = _apply_partner_file(engine, staged, schema_path, schema, rights)

@@ -334,7 +334,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 .choice-fps>strong{font-size:clamp(25px,2.5vw,36px)!important;white-space:nowrap}
 .choice-fps>span{min-width:0}
 
-/* Async feedback, build comparison and the short bottleneck lesson. */
+/* Async feedback and build comparison. */
 .loading-inline{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-secondary);line-height:1.5}
 .loading-ring{display:inline-block;width:19px;height:19px;border:2px solid rgb(var(--accent-rgb) / 0.208);border-top-color:var(--accent);border-radius:50%;flex-shrink:0;animation:loader-spin .85s linear infinite}
 button .loading-ring{width:15px;height:15px;margin-right:8px;border-color:currentColor;border-right-color:transparent}
@@ -394,33 +394,6 @@ button .loading-ring{width:15px;height:15px;margin-right:8px;border-color:curren
 .build-ready .field-hint{margin:6px 0 0}
 .build-ready button{flex-shrink:0}
 .result-reveal{animation:result-enter .35s ease-out both}
-.bottleneck-lesson{background:radial-gradient(ellipse at top left,rgb(var(--accent-rgb) / 0.043),transparent 75%),var(--surface);border-color:var(--accent)}
-.lesson-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
-.lesson-heading .eyebrow{font-size:12px;color:var(--text-secondary);margin:0 0 8px}
-.lesson-heading h2{font-size:20px;margin:0}
-.lesson-heading button,.lesson-actions>.text-btn,.lesson-complete .text-btn{font-size:12px;color:var(--accent-text);background:none;border:0;padding:5px;text-decoration:underline;text-underline-offset:3px}
-.lesson-progress{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;color:var(--accent);margin:23px 0 20px}
-.lesson-progress>div{display:flex;gap:5px}
-.lesson-progress i{display:block;width:22px;height:3px;border-radius:3px;background:var(--surface-hover)}
-.lesson-progress i.active{background:var(--accent)}
-.lesson-progress>small{font-size:12px;color:var(--accent);margin-left:auto}
-.lesson-question{border:0;margin:0;padding:0;min-width:0}
-.lesson-question legend{font-size:14px;line-height:1.6;margin-bottom:15px;color:var(--text-primary)}
-.lesson-answers{display:grid;gap:9px}
-.lesson-answers label{display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 16px;border:1px solid var(--border);border-radius:8px;color:var(--text-secondary);font-size:12px;line-height:1.6;transition:background .18s,border-color .18s,transform .18s}
-.lesson-answers label:hover{background:rgb(var(--text-primary-rgb) / 0.016);border-color:var(--accent)}
-.lesson-answers label.selected{border-color:var(--accent);background:rgb(var(--accent-rgb) / 0.039);color:var(--accent-text)}
-.lesson-answers label.correct{border-color:var(--border-strong);background:rgb(var(--surface-selected-rgb) / 0.047);color:var(--success)}
-.lesson-answers label.incorrect{border-color:var(--error);background:rgb(var(--surface-selected-rgb) / 0.043)}
-.lesson-answers input{accent-color:var(--accent-text);flex-shrink:0}
-.lesson-feedback{margin-top:16px;padding:16px 18px;border-left:2px solid var(--accent);background:rgb(var(--accent-rgb) / 0.027);font-size:12px;line-height:1.8}
-.lesson-feedback strong{color:var(--text-secondary)}
-.lesson-feedback p{margin:5px 0 0;color:var(--text-secondary)}
-.lesson-actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:20px}
-.lesson-complete{display:flex;align-items:flex-start;gap:18px;margin-top:24px}
-.lesson-complete>span{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;border:1px solid var(--border-strong);border-radius:50%;color:var(--success);background:rgb(var(--surface-selected-rgb) / 0.082)}
-.lesson-complete h3{font-size:16px;margin:0 0 10px;color:var(--text-primary)}
-.lesson-complete p{font-size:12px;line-height:1.8;color:var(--text-secondary);max-width:740px}
 @keyframes loader-spin{to{transform:rotate(360deg)}}
 @keyframes loader-travel{from{transform:translateX(-110%)}to{transform:translateX(390%)}}
 @keyframes loader-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
@@ -430,7 +403,7 @@ button .loading-ring{width:15px;height:15px;margin-right:8px;border-color:curren
 @keyframes choice-enter{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
 @keyframes result-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:900px){.build-choice-grid{gap:12px}.build-choice-card{padding:20px 15px}.build-choice-card h4{font-size:16px}.choice-price>strong{font-size:23px}}
-@media(max-width:700px){.build-choice-grid{grid-template-columns:1fr}.build-choice-card h4,.choice-summary,.choice-main-parts{min-height:0}.choice-pc{position:absolute;right:24px;top:66px;width:39px;height:48px;opacity:.5}.build-choice-card h4{padding-right:45px}.choice-summary{padding-right:42px}.loading-cards{grid-template-columns:1fr}.skeleton-card{min-height:110px}.skeleton-card:not(:first-child){display:none}.modal-wide{padding:20px 16px}.modal-wide>div:first-child h3{font-size:21px}.build-ready{align-items:stretch;flex-direction:column}.lesson-progress>small{width:100%;margin-left:0}.network-activity{bottom:10px;right:10px;left:10px;width:fit-content;max-width:calc(100% - 20px)}.lesson-actions{align-items:stretch;flex-direction:column}}
+@media(max-width:700px){.build-choice-grid{grid-template-columns:1fr}.build-choice-card h4,.choice-summary,.choice-main-parts{min-height:0}.choice-pc{position:absolute;right:24px;top:66px;width:39px;height:48px;opacity:.5}.build-choice-card h4{padding-right:45px}.choice-summary{padding-right:42px}.loading-cards{grid-template-columns:1fr}.skeleton-card{min-height:110px}.skeleton-card:not(:first-child){display:none}.modal-wide{padding:20px 16px}.modal-wide>div:first-child h3{font-size:21px}.build-ready{align-items:stretch;flex-direction:column}.network-activity{bottom:10px;right:10px;left:10px;width:fit-content;max-width:calc(100% - 20px)}}
 @media(prefers-reduced-motion:reduce){.build-choice-card:hover{transform:none}.modal-backdrop{backdrop-filter:none}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Grid gaps ignore hidden scenarios and keep independent panels apart. */

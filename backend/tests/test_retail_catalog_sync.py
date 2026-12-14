@@ -60,6 +60,33 @@ class RetailCatalogTests(unittest.TestCase):
                     f'<dcterms:created>{created}</dcterms:created></coreProperties>')
                 self.assertEqual(_e2e4_stamp('Прайс-лист на 26.11.2026 18:51:50', archive), expected)
 
+    def test_native_e2e4_is_visible_only_inside_closed_analysis(self):
+        from app.services.catalog_access import closed_catalog_analysis, visible_catalog_ids
+        from app.services.catalog_import import apply_import, prepare_import
+        from app.services.retail_catalog_sync import _default_pack
+
+        engine = create_engine('sqlite:///' + (self.root / 'offers.analysis.db').as_posix())
+        self.addCleanup(engine.dispose)
+        Base.metadata.create_all(engine)
+        with Session(engine) as db:
+            seed(db)
+        path = self.root / 'e2e4.xlsx'
+        path.write_bytes(b'PK test workbook')
+        mapping = self.root / 'e2e4.json'
+        mapping.write_text(json.dumps(_default_pack('e2e4')), encoding='utf-8')
+        product = dict(source_id='e2e4', external_product_id='101', sku='101', title='GeForce RTX 5060 8GB',
+                       category='GPU', price='20000', currency='RUB', availability='приход/заказ',
+                       product_url=PRODUCT_URLS['e2e4'], source_updated_at=NOW, description='')
+        permission = {**rights(), 'source': 'e2e4', 'public_display': False}
+        with patch('app.services.partner_feeds.read_e2e4_xlsx', return_value=[(6, product)]):
+            preview = prepare_import(engine, path, mapping)
+            receipt = apply_import(engine, path, mapping, preview, permission, analysis=True)
+        self.assertEqual((receipt['published'], receipt['materialized_offers']), (0, 1))
+        with Session(engine) as db:
+            self.assertEqual(list(visible_catalog_ids(db).values()), [False])
+            with closed_catalog_analysis(engine):
+                self.assertEqual(list(visible_catalog_ids(db).values()), [True])
+
     def test_extensionless_e2e4_file_is_imported_and_restored_to_normal_name(self):
         self.write_pack('e2e4', 20000)
         folder = self.root / 'e2e4'

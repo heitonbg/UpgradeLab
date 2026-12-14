@@ -22,3 +22,21 @@ test('comparable model gains, losses and zero baseline retain honest meaning',()
  assert.equal(gainPresentation({current_fps:0,upgraded_fps:90}).percent,null)
  assert.equal(gainPresentation({current_fps:100,upgraded_fps:null}).delta,null)
 })
+
+test('rounded FPS never overrides the server target verdict',()=>{
+ for(const [after,reached] of [[57,false],[59.4,false],[59.9,false],[60,true],[60.1,true]]){
+  const value=gainPresentation({current_fps:24,upgraded_fps:Math.round(after),target_fps:60,
+   target_reached:reached,fps_result:{current:{average_fps:24},after:{average_fps:after}}})
+  assert.equal(value.targetReached,reached)
+  assert.equal(value.shortfall,reached?null:Number((60-after).toFixed(2)))
+  assert.equal(value.delta,after-24)
+ }
+})
+
+test('a current-only forecast retains the gap to the target',()=>{
+ const value=gainPresentation({current_fps:55,target_fps:60,target_reached:false,
+  fps_result:{current:{average_fps:55},after:null}})
+ assert.equal(value.shortfall,5)
+ assert.equal(value.targetReached,false)
+ assert.equal(value.delta,null)
+})

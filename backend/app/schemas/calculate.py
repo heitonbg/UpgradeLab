@@ -52,6 +52,7 @@ class PlatformUpgradeSelection(BaseModel):
     cooler_offer_id: int | None = Field(default=None, gt=0)
     gpu_id: int | None = Field(default=None, gt=0)
     psu_offer_id: int | None = Field(default=None, gt=0)
+    case_offer_id: int | None = Field(default=None, gt=0)
 
 
 from app.schemas.geography import GeoQuery

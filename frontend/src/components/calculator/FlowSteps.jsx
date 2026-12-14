@@ -16,7 +16,7 @@ export function FlowSteps({ labels, step, onBack }) {
   return <nav className="flow-steps" aria-label="Шаги конфигуратора">
     {labels.map((label, index) => <button key={label} type="button"
       aria-current={index === step ? 'step' : undefined} disabled={index >= step}
-      onClick={() => onBack(index)}>{index + 1}. {label}</button>)}
+      onClick={() => onBack(index)}><span className="step-number">{index + 1}</span> {label}</button>)}
   </nav>
 }
 

@@ -63,10 +63,13 @@ def xml(data):
 
 def lname(element):return element.tag.rsplit('}',1)[-1]
 
-def read_table(data,schema):
+def read_table(data,schema,*,source_metadata=None):
     if schema.input_adapter=='regard-native-v1':
         from app.services.regard_feed import RegardFeedAdapter
-        return RegardFeedAdapter(schema.source_utc_offset_minutes).read(data).rows
+        result = RegardFeedAdapter(schema.source_utc_offset_minutes).read(data)
+        if source_metadata is not None:
+            source_metadata.update(result.metadata)
+        return result.rows
     if schema.input_adapter in NATIVE_PARTNER_ADAPTERS:
         if len(data)>MAX_PARTNER_BYTES:raise CatalogError('file_too_large')
         from app.services.partner_feeds import read_e2e4_xlsx,read_kns_xls

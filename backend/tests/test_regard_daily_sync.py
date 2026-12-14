@@ -55,7 +55,7 @@ class DailySyncTests(unittest.TestCase):
   self.sync()
   f=self.fixture
   f.file.write_bytes(xlsx(BASE[:-1]+[(25,{'A':'123','F':'AMD Ryzen 5 5600 OEM','G':'5100'})]))
-  with patch('app.services.regard_sync.prepare_import',return_value={'report':{'publishable':0,'preliminary_candidates':0}}),patch('app.services.regard_sync.apply_import') as apply:
+  with patch('app.services.regard_sync.prepare_import',return_value={'report':{'read':1,'publishable':0,'preliminary_candidates':0}}),patch('app.services.regard_sync.apply_import') as apply:
    with self.assertRaisesRegex(CatalogError,'no_public_candidates'):
     synchronize(f.engine,f.mapping,f.rights,file=f.file,analysis=True,min_products=1,require_public_candidates=True)
    apply.assert_not_called()

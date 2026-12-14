@@ -5,10 +5,11 @@ import secrets
 import re
 from datetime import datetime, timedelta
 from typing import Annotated
+from threading import BoundedSemaphore
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func, update
 from sqlalchemy.exc import IntegrityError
 from app.api.deps import DBSession
 from app.db.models import User, LoginSession, SavedBuild, PasswordReset
@@ -49,8 +50,21 @@ class Registration(Credentials):
         return value.strip()
 
 
+_password_slot = BoundedSemaphore(1)
+
+
 def password_hash(password, salt):
-    return hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=16384, r=8, p=1).hex()
+    versioned = salt.startswith('v2$')
+    raw_salt = salt[3:] if versioned else salt
+    with _password_slot:
+        return hashlib.scrypt(password.encode(), salt=bytes.fromhex(raw_salt),
+                              n=2**15 if versioned else 2**14, r=8, p=3 if versioned else 1,
+                              maxmem=64 * 1024**2).hex()
+
+
+def new_password_hash(password):
+    salt = 'v2$' + secrets.token_hex(16)
+    return salt + ':' + password_hash(password, salt)
 
 
 def require_write_origin(request: Request):
@@ -104,8 +118,7 @@ def register(payload: Registration, db: DBSession, response: Response, request: 
     auth_limits.enforce(db,[
         ('register-ip:'+auth_limits.client_ip(request),settings.auth_register_ip_limit,settings.auth_register_window_seconds),
         ('register-account:'+payload.email,settings.auth_register_account_limit,settings.auth_register_window_seconds)])
-    salt = secrets.token_hex(16)
-    user = User(email=payload.email, name=payload.name, password_hash=salt + ":" + password_hash(payload.password, salt))
+    user = User(email=payload.email, name=payload.name, password_hash=new_password_hash(payload.password))
     db.add(user)
     try:
         db.commit()
@@ -120,10 +133,20 @@ def login(payload: Credentials, db: DBSession, response: Response, request: Requ
     require_write_origin(request)
     auth_limits.login_attempt(db,request,payload.email,payload.challenge_token,payload.challenge_nonce)
     user = db.scalar(select(User).where(User.email == payload.email))
-    salt, expected = user.password_hash.split(":") if user else ("00" * 16, "00" * 64)
-    valid = hmac.compare_digest(password_hash(payload.password, salt), expected)
+    original = user.password_hash if user else 'v2$' + '00' * 16 + ':' + '00' * 64
+    salt, expected = original.split(':')
+    legacy = not salt.startswith('v2$')
+    candidate = password_hash(payload.password, salt)
+    upgraded = new_password_hash(payload.password) if legacy else None
+    valid = hmac.compare_digest(candidate, expected)
     if not user or not valid:
         raise HTTPException(401, "Неверный email или пароль")
+    if upgraded:
+        changed = db.execute(update(User).where(User.id == user.id, User.password_hash == original)
+                             .values(password_hash=upgraded))
+        if changed.rowcount != 1:
+            db.rollback()
+            raise HTTPException(401, "Неверный email или пароль")
     return sign_in(db, user, response, payload.remember_me)
 
 
@@ -159,8 +182,7 @@ def update_password(payload: PasswordUpdate, db: DBSession, user: AuthUser, resp
     salt, expected = user.password_hash.split(":")
     if not hmac.compare_digest(password_hash(payload.current_password, salt), expected):
         raise HTTPException(400, "Текущий пароль указан неверно")
-    salt = secrets.token_hex(16)
-    user.password_hash = salt + ":" + password_hash(payload.new_password, salt)
+    user.password_hash = new_password_hash(payload.new_password)
     db.execute(delete(LoginSession).where(LoginSession.user_id == user.id))
     db.execute(delete(PasswordReset).where(PasswordReset.user_id == user.id))
     return sign_in(db, user, response)
@@ -178,18 +200,72 @@ def logout(db: DBSession, user: AuthUser, response: Response, upgrade_session: s
 @router.get("/builds")
 def builds(db: DBSession, user: AuthUser, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    from app.services.saved_prices import saved_build_view
-    return [saved_build_view(db, b) for b in
-            db.scalars(select(SavedBuild).where(SavedBuild.user_id == user.id).order_by(SavedBuild.id.desc()))]
+    from app.services.saved_prices import saved_build_views
+    return saved_build_views(db, db.scalars(select(SavedBuild).where(
+        SavedBuild.user_id == user.id).order_by(SavedBuild.id.desc())))
+
+
+@router.get("/builds/page")
+def builds_page(db: DBSession, user: AuthUser, response: Response,
+                page: int = Query(1, ge=1, le=100000), size: int = Query(10, ge=1, le=100)):
+    from app.services.saved_prices import saved_build_views
+
+    response.headers["Cache-Control"] = "no-store"
+    owner = SavedBuild.user_id == user.id
+    total = db.scalar(select(func.count()).select_from(SavedBuild).where(owner))
+    rows = db.scalars(select(SavedBuild).where(owner).order_by(SavedBuild.id.desc()).offset((page - 1) * size).limit(size))
+    return {'items': saved_build_views(db, rows), 'total': total}
 
 
 @router.post("/builds", status_code=201)
 def save_build(payload: BuildRequest | CalculateRequest, db: DBSession, user: AuthUser):
-    from app.api.calculate import post_calculate
-    result = assemble(payload, db) if isinstance(payload, BuildRequest) else post_calculate(payload.model_copy(update={'refresh_avito_prices': False}), db).model_dump(mode="json")
+    from app.api.calculate import _direct_calculation, calculate_direct
+    result = (_direct_calculation(assemble, payload, db) if isinstance(payload, BuildRequest)
+              else calculate_direct(payload.model_copy(update={'refresh_avito_prices': False}), db).model_dump(mode="json"))
+    return persist_build(db, user, payload.model_dump(mode="json"), result)
+
+
+class SelectedBuild(BaseModel):
+    job_id: str = Field(pattern=r'^[a-f0-9]{48}$')
+    alternative: int | None = Field(default=None, ge=0)
+
+
+@router.post("/builds/selection", status_code=201)
+def save_selection(payload: SelectedBuild, db: DBSession, user: AuthUser, request: Request):
+    from app.api.search_jobs import job_owner
+    from app.db.models import SearchJob
+    from app.services.result_access import current_result_many
+
+    job = db.get(SearchJob, payload.job_id)
+    owners = (job_owner(request, user.id), job_owner(request))
+    if not job or job.owner_key not in owners or job.status != 'completed' or not job.result:
+        raise HTTPException(404, 'Результат подбора не найден')
+    if job.updated_at < db_now() - timedelta(days=1):
+        raise HTTPException(404, 'Срок хранения результата истёк')
+    result = json.loads(job.result)
+    config = json.loads(job.payload)
+    if job.kind == 'calculate_work':
+        options = result.get('options') or []
+        if payload.alternative is None or payload.alternative >= len(options):
+            raise HTTPException(422, 'Выберите деталь для рабочего апгрейда')
+        option = options[payload.alternative]
+        result = {'status': 'draft', 'parts': option.get('parts') or [option],
+                  'total_price': option['price']}
+        config['scenario'] = 'work_upgrade'
+    elif payload.alternative is not None:
+        alternatives = result.get('alternatives') or []
+        if job.kind != 'assemble' or payload.alternative >= len(alternatives):
+            raise HTTPException(422, 'Вариант сборки не найден')
+        result = alternatives[payload.alternative]
+    if not current_result_many(db, result, assembly=job.kind == 'assemble'):
+        raise HTTPException(409, 'Предложения или сведения о совместимости изменились. Повторите поиск.')
+    return persist_build(db, user, config, result)
+
+
+def persist_build(db, user, config, result):
     if result.get('status') == 'partial':
         raise HTTPException(400, 'Полная сборка пока не найдена. Для сохранения выберите готовую конфигурацию после подбора.')
-    config={**payload.model_dump(mode="json"),**result.get('actual_config',{})}
+    config = {**config, **result.get('actual_config', {})}
     from app.services.saved_prices import capture_snapshot
     build = SavedBuild(user_id=user.id, created_at=db_now(), data=json.dumps({"config": config, "result": result,
         "price_snapshot": capture_snapshot(db, result)}, ensure_ascii=False, default=str))

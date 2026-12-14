@@ -15,6 +15,32 @@ from app.services.performance import cpu_capacity
 
 
 class PlatformUpgradeTests(unittest.TestCase):
+    def test_graphics_upgrade_can_replace_only_gpu_and_power_supply(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from app.services.upgrade_platforms import platform_choices
+
+        old_cpu, old_gpu = (self.db.get(Hardware, item) for item in (1, 3))
+        new_gpu = Hardware(id=5, type='GPU', name='GeForce RTX 4060', raw_score=19500, normalized_score=50, vram=8)
+        self.db.add(new_gpu)
+        installed = self.db.get(StoreOffer, 12)
+        installed.category = 'psu'
+        self.db.commit()
+        supply = SimpleNamespace(id=30, category='psu', name='Test PSU', price_rub=5000,
+                                 condition='new', source='regard', url='https://www.regard.ru/psu-test',
+                                 observed_at=datetime.utcnow(), origin='feed', attributes='{}', hardware_id=None)
+        quote = SimpleNamespace(price_rub=20000, market='retail_ru', source='regard',
+                                observed_at=datetime.utcnow(), source_url='https://www.regard.ru/gpu-test',
+                                offer_id=99, sample_count=1)
+        request = CalculateRequest(**{**self.payload, 'budget': 25000, 'current_psu_offer_id': 12})
+        with patch('app.services.technical_evidence.psu_status',
+                   side_effect=lambda row, *_: {'status': 'compatible' if row.id == supply.id else 'incompatible'}):
+            options = platform_choices(request, self.db, [], {new_gpu.id: quote}, old_cpu, old_gpu, 45, 25000,
+                                       lambda _: {'average_fps': 70}, replacement_gpu=new_gpu, market_rows=[supply])
+        self.assertEqual(options[0]['platform_selection']['cpu_id'], old_cpu.id)
+        self.assertEqual(options[0]['price'], 25000)
+        self.assertEqual([item['type'] for item in options[0]['parts']], ['GPU', 'psu'])
+
     def setUp(self):
         self.engine=create_engine('sqlite://')
         Base.metadata.create_all(self.engine)

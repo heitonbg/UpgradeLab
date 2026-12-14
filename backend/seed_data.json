@@ -2,7 +2,7 @@
   "cpus": [
     {
       "name": "AMD Ryzen 9 9950X3D",
-      "score": 80624,
+      "score": 70108,
       "category": "Desktop",
       "cores": 16,
       "socket": "AM5"
@@ -23,14 +23,14 @@
     },
     {
       "name": "AMD Ryzen 9 7950X3D",
-      "score": 71643,
+      "score": 62299,
       "category": "Desktop",
       "cores": 16,
       "socket": "AM5"
     },
     {
       "name": "AMD Ryzen 9 PRO 9965X3D",
-      "score": 70827,
+      "score": 61589,
       "category": "Desktop",
       "cores": 16,
       "socket": null
@@ -46,14 +46,14 @@
       "name": "Intel Core Ultra 7 270K Plus",
       "score": 68512,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core Ultra 9 285K",
       "score": 67229,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1851"
     },
     {
@@ -72,7 +72,7 @@
     },
     {
       "name": "AMD Ryzen 9 9900X3D",
-      "score": 64445,
+      "score": 56040,
       "category": "Desktop",
       "cores": 12,
       "socket": "AM5"
@@ -88,21 +88,21 @@
       "name": "Intel Core Ultra 9 290K Plus",
       "score": 60860,
       "category": "Desktop",
-      "cores": 8,
+      "cores": null,
       "socket": null
     },
     {
       "name": "Intel Core i9-13900KS",
       "score": 60376,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-14900KS",
       "score": 59827,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
@@ -116,56 +116,56 @@
       "name": "Intel Core Ultra 7 265K",
       "score": 58571,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core Ultra 7 265KF",
       "score": 58446,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core i9-14900K",
       "score": 58172,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-14900KF",
       "score": 58067,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-13900K",
       "score": 58041,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core Ultra 9 285",
       "score": 57915,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1851"
     },
     {
       "name": "AMD Ryzen 9 7900X3D",
-      "score": 57724,
+      "score": 50195,
       "category": "Desktop",
       "cores": 12,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "Intel Core i9-13900KF",
       "score": 57401,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
@@ -186,21 +186,21 @@
       "name": "Intel Core i7-14700KF",
       "score": 51926,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i7-14700K",
       "score": 51907,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core Ultra 5 250K Plus",
       "score": 51377,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 18,
       "socket": "LGA1851"
     },
     {
@@ -214,7 +214,7 @@
       "name": "Intel Core Ultra 5 250KF Plus",
       "score": 51110,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 18,
       "socket": "LGA1851"
     },
     {
@@ -228,7 +228,7 @@
       "name": "Intel Core Ultra 7 265F",
       "score": 49503,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1851"
     },
     {
@@ -242,14 +242,14 @@
       "name": "Intel Core Ultra 7 265",
       "score": 48406,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core i9-13900F",
       "score": 48069,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
@@ -261,7 +261,7 @@
     },
     {
       "name": "AMD Ryzen 7 9850X3D",
-      "score": 47484,
+      "score": 41291,
       "category": "Desktop",
       "cores": 8,
       "socket": "AM5"
@@ -270,19 +270,19 @@
       "name": "Intel Core i9-14900F",
       "score": 46395,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
       "name": "AMD Ryzen 7 PRO 9755X3D",
-      "score": 46134,
+      "score": 40117,
       "category": "Desktop",
       "cores": 8,
       "socket": "AM5"
     },
     {
       "name": "AMD Ryzen 7 9800X3D",
-      "score": 45899,
+      "score": 39913,
       "category": "Desktop",
       "cores": 8,
       "socket": "AM5"
@@ -291,14 +291,14 @@
       "name": "Intel Core i7-13700K",
       "score": 45583,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i7-13700KF",
       "score": 45501,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
@@ -312,14 +312,14 @@
       "name": "Intel Core i9-14900",
       "score": 44525,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-13900",
       "score": 44494,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
@@ -333,35 +333,35 @@
       "name": "Intel Core i9-12900KS",
       "score": 43372,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core Ultra 5 245KF",
       "score": 43044,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core Ultra 5 245K",
       "score": 42994,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core i9-13900T",
       "score": 42839,
       "category": "Desktop",
-      "cores": 8,
+      "cores": null,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i7-13790F",
       "score": 41951,
       "category": "Desktop",
-      "cores": 8,
+      "cores": null,
       "socket": "LGA1700"
     },
     {
@@ -375,47 +375,47 @@
       "name": "Intel Core i7-14700F",
       "score": 41235,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-12900K",
       "score": 41096,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i7-14790F",
       "score": 40535,
       "category": "Desktop",
-      "cores": 8,
+      "cores": null,
       "socket": null
     },
     {
       "name": "Intel Core i9-12900KF",
       "score": 40437,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i7-14700",
       "score": 40196,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core Ultra 9 285T",
       "score": 39497,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1851"
     },
     {
       "name": "AMD Ryzen 7 7800X3D",
-      "score": 39419,
+      "score": 34282,
       "category": "Desktop",
       "cores": 8,
       "socket": "AM5"
@@ -424,7 +424,7 @@
       "name": "Intel Core Ultra 5 245",
       "score": 39164,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
@@ -439,13 +439,13 @@
       "score": 38751,
       "category": "Desktop",
       "cores": 8,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "Intel Core Ultra 5 235A",
       "score": 38392,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
@@ -459,49 +459,49 @@
       "name": "Intel Core i5-14600K",
       "score": 38351,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i5-14600KF",
       "score": 38217,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i7-13700F",
       "score": 37728,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
       "name": "AMD Ryzen 7 7700X3D",
-      "score": 37664,
+      "score": 32752,
       "category": "Desktop",
       "cores": 8,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "Intel Core i5-13600K",
       "score": 37432,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i5-13600KF",
       "score": 37298,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core Ultra 7 265T",
       "score": 37130,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1851"
     },
     {
@@ -522,14 +522,14 @@
       "name": "Intel Core Ultra 5 235",
       "score": 36363,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core i9-14900T",
       "score": 36239,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 24,
       "socket": "LGA1700"
     },
     {
@@ -543,21 +543,21 @@
       "name": "Intel Core i7-13700",
       "score": 35842,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i5-14600",
       "score": 35779,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-12900F",
       "score": 35764,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
@@ -585,7 +585,7 @@
       "name": "Intel Core i7-12700K",
       "score": 34230,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 12,
       "socket": "LGA1700"
     },
     {
@@ -599,14 +599,14 @@
       "name": "Intel Core i7-12700KF",
       "score": 33896,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 12,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i9-12900",
       "score": 33613,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
@@ -618,7 +618,7 @@
     },
     {
       "name": "AMD Ryzen 7 5800X3D",
-      "score": 32528,
+      "score": 28292,
       "category": "Desktop",
       "cores": 8,
       "socket": "AM4"
@@ -641,7 +641,7 @@
       "name": "Intel Core Ultra 5 230F",
       "score": 32306,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1851"
     },
     {
@@ -683,14 +683,14 @@
       "name": "Intel Core i5-13600",
       "score": 31017,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core Ultra 5 225F",
       "score": 30912,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1851"
     },
     {
@@ -704,7 +704,7 @@
       "name": "Intel Core i7-14700T",
       "score": 30797,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 20,
       "socket": "LGA1700"
     },
     {
@@ -718,14 +718,14 @@
       "name": "Intel Core Ultra 5 235T",
       "score": 30762,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
       "name": "Intel Core i5-13500",
       "score": 30665,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
@@ -746,7 +746,7 @@
       "name": "Intel Core i5-14500",
       "score": 30460,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
@@ -760,12 +760,12 @@
       "name": "Intel Core Ultra 5 225",
       "score": 30331,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1851"
     },
     {
       "name": "AMD Ryzen 7 5700X3D",
-      "score": 30255,
+      "score": 26307,
       "category": "Desktop",
       "cores": 8,
       "socket": "AM4"
@@ -781,7 +781,7 @@
       "name": "Intel Core i7-12700F",
       "score": 30137,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 12,
       "socket": "LGA1700"
     },
     {
@@ -795,12 +795,12 @@
       "name": "Intel Core Ultra 5 245T",
       "score": 29890,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1851"
     },
     {
       "name": "AMD Ryzen 5 7600X3D",
-      "score": 29747,
+      "score": 25867,
       "category": "Desktop",
       "cores": 6,
       "socket": "AM5"
@@ -809,7 +809,7 @@
       "name": "Intel Core i7-12700",
       "score": 29738,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 12,
       "socket": "LGA1700"
     },
     {
@@ -842,7 +842,7 @@
     },
     {
       "name": "AMD Ryzen 5 7500X3D",
-      "score": 28753,
+      "score": 25003,
       "category": "Desktop",
       "cores": 6,
       "socket": "AM5"
@@ -851,7 +851,7 @@
       "name": "Intel Core i9-12900T",
       "score": 28450,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
@@ -893,7 +893,7 @@
       "name": "Intel Core i5-13600T",
       "score": 27683,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
@@ -928,14 +928,14 @@
       "name": "Intel Core i5-12600KF",
       "score": 27498,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i5-12600K",
       "score": 27497,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -949,7 +949,7 @@
       "name": "Intel Core i7-13700T",
       "score": 27216,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 16,
       "socket": "LGA1700"
     },
     {
@@ -957,20 +957,20 @@
       "score": 26962,
       "category": "Desktop",
       "cores": 6,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "AMD Ryzen 5 7500",
       "score": 26882,
       "category": "Desktop",
       "cores": 6,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "Intel Core i5-13490F",
       "score": 26788,
       "category": "Desktop",
-      "cores": 6,
+      "cores": null,
       "socket": "LGA1700"
     },
     {
@@ -985,25 +985,25 @@
       "score": 26506,
       "category": "Desktop",
       "cores": 6,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "Intel Core i5-14490F",
       "score": 26493,
       "category": "Desktop",
-      "cores": 6,
+      "cores": null,
       "socket": "LGA1700"
     },
     {
       "name": "Intel Core i5-14600T",
       "score": 26457,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
       "name": "AMD Ryzen 5 5600X3D",
-      "score": 26320,
+      "score": 22003,
       "category": "Desktop",
       "cores": 6,
       "socket": "AM4"
@@ -1012,7 +1012,7 @@
       "name": "Intel Core Ultra 3 205",
       "score": 26082,
       "category": "Desktop",
-      "cores": 4,
+      "cores": null,
       "socket": "LGA1851"
     },
     {
@@ -1033,7 +1033,7 @@
       "name": "Intel Core Ultra 5 225T",
       "score": 26017,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1851"
     },
     {
@@ -1055,13 +1055,13 @@
       "score": 25642,
       "category": "Desktop",
       "cores": 6,
-      "socket": null
+      "socket": "AM5"
     },
     {
       "name": "Intel Core i5-14400F",
       "score": 25394,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -1089,7 +1089,7 @@
       "name": "Intel Core i5-14400",
       "score": 24996,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -1110,7 +1110,7 @@
       "name": "Intel Core i5-13400F",
       "score": 24870,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -1122,7 +1122,7 @@
     },
     {
       "name": "AMD Ryzen 5 5500X3D",
-      "score": 24396,
+      "score": 20330,
       "category": "Desktop",
       "cores": 6,
       "socket": "AM4"
@@ -1159,7 +1159,7 @@
       "name": "Intel Core i5-13400",
       "score": 23888,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -1222,7 +1222,7 @@
       "name": "Intel Core i5-14500T",
       "score": 22839,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
@@ -1250,7 +1250,7 @@
       "name": "Intel Core i5-13500T",
       "score": 22425,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 14,
       "socket": "LGA1700"
     },
     {
@@ -1411,7 +1411,7 @@
       "name": "Intel Core i7-12700T",
       "score": 21143,
       "category": "Desktop",
-      "cores": 8,
+      "cores": 12,
       "socket": "LGA1700"
     },
     {
@@ -1481,7 +1481,7 @@
       "name": "Intel Core i5-14400T",
       "score": 20393,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -1537,7 +1537,7 @@
       "name": "Intel Core i5-13400T",
       "score": 20057,
       "category": "Desktop",
-      "cores": 6,
+      "cores": 10,
       "socket": "LGA1700"
     },
     {
@@ -10037,13 +10037,13 @@
       "name": "GeForce RTX 5090 D",
       "score": 42260,
       "category": "Desktop",
-      "vram": 28
+      "vram": 32
     },
     {
       "name": "GeForce RTX 5090",
       "score": 38986,
       "category": "Desktop",
-      "vram": 28
+      "vram": 32
     },
     {
       "name": "GeForce RTX 4090",
@@ -10055,7 +10055,7 @@
       "name": "RTX PRO 6000 Blackwell Workstation Edition",
       "score": 37565,
       "category": "Desktop",
-      "vram": 2
+      "vram": 96
     },
     {
       "name": "GeForce RTX 5080",
@@ -10067,7 +10067,7 @@
       "name": "GeForce RTX 4080",
       "score": 34441,
       "category": "Desktop",
-      "vram": 12
+      "vram": 16
     },
     {
       "name": "GeForce RTX 4080 SUPER",
@@ -10079,49 +10079,52 @@
       "name": "GeForce RTX 5090 D v2",
       "score": 34159,
       "category": "Desktop",
-      "vram": 28
+      "vram": 24
     },
     {
       "name": "RTX PRO 4500 Blackwell",
       "score": 33318,
       "category": "Desktop",
-      "vram": 4
+      "vram": 32
     },
     {
       "name": "nVidia L40-48Q",
       "score": 33270,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "nVidia L40-4Q",
       "score": 32601,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX PRO 6000 Blackwell Max-Q Workstation Edition",
       "score": 32382,
       "category": "Desktop",
-      "vram": 2
+      "vram": 96
     },
     {
       "name": "GeForce RTX 5070 Ti",
       "score": 32326,
       "category": "Desktop",
-      "vram": 12
+      "vram": 16
     },
     {
       "name": "RTX PRO 5000 Blackwell",
       "score": 32265,
       "category": "Desktop",
-      "vram": 2
+      "vram": null
     },
     {
       "name": "Insignia USB3.0 to dual HDMI Adapter",
       "score": 31963,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 4070 Ti SUPER",
@@ -10145,7 +10148,7 @@
       "name": "RTX PRO 6000 Blackwell Server Edition",
       "score": 31099,
       "category": "Desktop",
-      "vram": 2
+      "vram": 96
     },
     {
       "name": "GeForce RTX 4070 SUPER",
@@ -10157,7 +10160,8 @@
       "name": "Radeon AI PRO R9700S",
       "score": 29707,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3090 Ti",
@@ -10181,7 +10185,7 @@
       "name": "Radeon RX 6950 XT",
       "score": 28073,
       "category": "Desktop",
-      "vram": 2
+      "vram": 16
     },
     {
       "name": "Radeon RX 7900 GRE",
@@ -10193,19 +10197,19 @@
       "name": "Radeon AI PRO R9700",
       "score": 27453,
       "category": "Desktop",
-      "vram": 2
+      "vram": 32
     },
     {
       "name": "RTX PRO 4000 Blackwell",
       "score": 27256,
       "category": "Desktop",
-      "vram": 2
+      "vram": 24
     },
     {
       "name": "Radeon RX 9070 XT",
       "score": 26925,
       "category": "Desktop",
-      "vram": 2
+      "vram": 16
     },
     {
       "name": "GeForce RTX 4070",
@@ -10223,7 +10227,7 @@
       "name": "GeForce RTX 3080 Ti",
       "score": 26728,
       "category": "Desktop",
-      "vram": 16
+      "vram": 12
     },
     {
       "name": "Radeon RX 6900 XT",
@@ -10241,7 +10245,8 @@
       "name": "Radeon Pro V620",
       "score": 26519,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3090",
@@ -10253,13 +10258,14 @@
       "name": "TURZX Display",
       "score": 25497,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 9070",
       "score": 25393,
       "category": "Desktop",
-      "vram": 2
+      "vram": 16
     },
     {
       "name": "Radeon RX 6800 XT",
@@ -10271,13 +10277,15 @@
       "name": "AicUsbDisplay Device",
       "score": 25109,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX 5880 Ada Generation",
       "score": 25096,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3080",
@@ -10289,13 +10297,15 @@
       "name": "MrIdd Device",
       "score": 24961,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX PRO 5000 Blackwell Generation Laptop GPU",
       "score": 24589,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 7800 XT",
@@ -10307,31 +10317,34 @@
       "name": "L20-8Q",
       "score": 24277,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX PRO 4000 Blackwell SFF Edition",
       "score": 23638,
       "category": "Desktop",
-      "vram": 2
+      "vram": 24
     },
     {
       "name": "LIANLI USB Display-60hz",
       "score": 23557,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 9070 GRE",
       "score": 23384,
       "category": "Desktop",
-      "vram": 2
+      "vram": 12
     },
     {
       "name": "RTX6000-Ada-6Q",
       "score": 23236,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3070 Ti",
@@ -10343,7 +10356,8 @@
       "name": "RTX 3500 Ada Generation Embedded GPU",
       "score": 23052,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX 5000 Ada Generation Embedded GPU",
@@ -10361,7 +10375,8 @@
       "name": "RTX PRO 4000 Blackwell Generation Laptop GPU",
       "score": 22750,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 5060 Ti 16GB",
@@ -10397,7 +10412,8 @@
       "name": "GRID RTX6000-6Q",
       "score": 21987,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 5060 Ti 8GB",
@@ -10415,13 +10431,14 @@
       "name": "Net Control 2 Video Hook Driver VHM",
       "score": 20785,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 6750 XT",
       "score": 20697,
       "category": "Desktop",
-      "vram": 2
+      "vram": 12
     },
     {
       "name": "GeForce RTX 5060",
@@ -10439,7 +10456,7 @@
       "name": "RTX PRO 2000 Blackwell",
       "score": 20288,
       "category": "Desktop",
-      "vram": 2
+      "vram": 16
     },
     {
       "name": "GeForce RTX 3060 Ti",
@@ -10475,13 +10492,15 @@
       "name": "SMI USB Display",
       "score": 19462,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon 8065S",
       "score": 19456,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 2080 SUPER",
@@ -10493,13 +10512,15 @@
       "name": "TITAN V",
       "score": 19347,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 9060 XT LP",
       "score": 19061,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 6700",
@@ -10511,7 +10532,8 @@
       "name": "NVIDIA TITAN Xp",
       "score": 18757,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1080 Ti",
@@ -10523,7 +10545,7 @@
       "name": "Intel Arc Pro B70",
       "score": 18583,
       "category": "Desktop",
-      "vram": 2
+      "vram": 32
     },
     {
       "name": "GeForce RTX 2080",
@@ -10535,7 +10557,8 @@
       "name": "TITAN Xp COLLECTORS EDITION",
       "score": 18527,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 2070 SUPER",
@@ -10547,19 +10570,22 @@
       "name": "Radeon RX 7650 GRE",
       "score": 18056,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon 8060S",
       "score": 18050,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 9060",
       "score": 17720,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX PRO 4500 Blackwell Server Edition",
@@ -10577,31 +10603,34 @@
       "name": "Radeon RX 7600 XT",
       "score": 17365,
       "category": "Desktop",
-      "vram": 8
+      "vram": 16
     },
     {
       "name": "Barco MXRV-7100",
       "score": 17147,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 6650 XT",
       "score": 17101,
       "category": "Desktop",
-      "vram": 2
+      "vram": 8
     },
     {
       "name": "EIZO Quadro MED-XN92",
       "score": 17036,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "TITAN V CEO Edition",
       "score": 16988,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3060",
@@ -10613,25 +10642,28 @@
       "name": "RTX Spark N1X",
       "score": 16866,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX6000-Ada-3A",
       "score": 16841,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX A4000H",
       "score": 16768,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 5050",
       "score": 16738,
       "category": "Desktop",
-      "vram": 2
+      "vram": 8
     },
     {
       "name": "GeForce RTX 3060 12GB",
@@ -10655,7 +10687,8 @@
       "name": "Radeon 8050S",
       "score": 16468,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 2060 SUPER",
@@ -10679,19 +10712,21 @@
       "name": "RTX PRO 2000 Blackwell Embedded GPU",
       "score": 16242,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon VII",
       "score": 16173,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc B580",
       "score": 16109,
       "category": "Desktop",
-      "vram": 2
+      "vram": 12
     },
     {
       "name": "GeForce RTX 2070",
@@ -10715,13 +10750,20 @@
       "name": "A10-24Q",
       "score": 15746,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1080",
       "score": 15605,
       "category": "Desktop",
       "vram": 8
+    },
+    {
+      "name": "RTX 2000 Ada Generation",
+      "score": 16973,
+      "category": "Desktop",
+      "vram": 16
     },
     {
       "name": "RTX 2000E Ada Generation",
@@ -10733,7 +10775,8 @@
       "name": "MPro Driver Device",
       "score": 15274,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3060 8GB",
@@ -10751,19 +10794,22 @@
       "name": "Radeon Pro V620 MxGPU",
       "score": 15016,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Instinct MI60",
       "score": 14923,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "SQExtFramebufferUmode Device",
       "score": 14745,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Pro W6800X Duo",
@@ -10781,13 +10827,14 @@
       "name": "Intel Arc Pro B60",
       "score": 14584,
       "category": "Desktop",
-      "vram": 2
+      "vram": 24
     },
     {
       "name": "JMJWOA-Generic-GPU",
       "score": 14338,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5700",
@@ -10805,7 +10852,7 @@
       "name": "Intel Arc B570",
       "score": 14110,
       "category": "Desktop",
-      "vram": 2
+      "vram": 10
     },
     {
       "name": "GeForce RTX 2060",
@@ -10817,31 +10864,36 @@
       "name": "Radeon RX Vega 64",
       "score": 13830,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Racer-Tech USB Display Device",
       "score": 13692,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "NVIDIA TITAN X",
       "score": 13660,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 980 Ti",
       "score": 13615,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A10G",
       "score": 13598,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1070",
@@ -10853,7 +10905,8 @@
       "name": "AnyViewerIddDriver Device",
       "score": 13464,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX 2000 Ada Generation Embedded GPU",
@@ -10865,7 +10918,8 @@
       "name": "nVidia L20",
       "score": 13430,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5600 XT",
@@ -10889,31 +10943,34 @@
       "name": "CXDisplay Device",
       "score": 13304,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTXA6000-1B",
       "score": 13260,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon PRO W7900 Dual Slot",
       "score": 13182,
       "category": "Desktop",
-      "vram": 16
+      "vram": 48
     },
     {
       "name": "Radeon RX Vega 56",
       "score": 12913,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc Pro B50",
       "score": 12746,
       "category": "Desktop",
-      "vram": 2
+      "vram": 16
     },
     {
       "name": "GeForce GTX 1660 SUPER",
@@ -10925,7 +10982,8 @@
       "name": "Radeon Vega Frontier Edition",
       "score": 12656,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc A750",
@@ -10937,7 +10995,8 @@
       "name": "GRID RTX6000-1Q",
       "score": 12617,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1660 Ti",
@@ -10949,13 +11008,15 @@
       "name": "GeForce GTX TITAN X",
       "score": 12496,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Pro WX 8200",
       "score": 12474,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3050 8GB",
@@ -10979,31 +11040,36 @@
       "name": "Radeon Pro Vega 56",
       "score": 12060,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 7400",
       "score": 11897,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3050 OEM",
       "score": 11860,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "EIZO Quadro MED-XN91",
       "score": 11748,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Pro WX 9100",
       "score": 11712,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1660",
@@ -11015,7 +11081,8 @@
       "name": "Radeon RX 9050",
       "score": 11565,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5600",
@@ -11033,13 +11100,15 @@
       "name": "RTX A2000 Embedded GPU",
       "score": 11175,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 980",
       "score": 11071,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce RTX 3050 6GB",
@@ -11051,19 +11120,21 @@
       "name": "RTX A1000",
       "score": 10721,
       "category": "Desktop",
-      "vram": 2
+      "vram": 8
     },
     {
       "name": "Radeon 8040S",
       "score": 10578,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon V520 MxGPU",
       "score": 10474,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1650 SUPER",
@@ -11075,7 +11146,8 @@
       "name": "GeForce GTX 1060",
       "score": 10016,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1060 3GB",
@@ -11087,19 +11159,22 @@
       "name": "Radeon R9 Fury + Fury X",
       "score": 9741,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc Pro B390 GPU",
       "score": 9681,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 970",
       "score": 9637,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 6500 XT",
@@ -11117,19 +11192,22 @@
       "name": "GeForce GTX 780 Ti",
       "score": 9475,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc GPU",
       "score": 9446,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 590",
       "score": 9274,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1060 5GB",
@@ -11141,37 +11219,43 @@
       "name": "A10-12Q",
       "score": 9192,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 390X",
       "score": 9190,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX TITAN Black",
       "score": 9186,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX PRO 500 Blackwell Embedded GPU",
       "score": 9131,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc Pro B370 GPU",
       "score": 9118,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Inspiration CG620 MxGPU",
       "score": 9106,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5500 XT",
@@ -11183,13 +11267,15 @@
       "name": "EIZO Quadro MED-XN72",
       "score": 9037,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc B390 GPU",
       "score": 9004,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Pro W5500",
@@ -11201,13 +11287,15 @@
       "name": "Intel Arc B390 GPU RI",
       "score": 8902,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX TITAN Z",
       "score": 8897,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5500",
@@ -11219,85 +11307,99 @@
       "name": "Radeon R9 295X2",
       "score": 8816,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 580",
       "score": 8782,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 390",
       "score": 8746,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-12Q",
       "score": 8601,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 480",
       "score": 8525,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc B370 GPU",
       "score": 8483,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Pro Duo",
       "score": 8462,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 290X / 390X",
       "score": 8380,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX590 GME",
       "score": 8273,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX Titan",
       "score": 8209,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 290 / 390",
       "score": 8150,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 780",
       "score": 7974,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 470/570",
       "score": 7906,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40-8Q",
       "score": 7900,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1650",
@@ -11309,25 +11411,28 @@
       "name": "Radeon RX 6400",
       "score": 7756,
       "category": "Desktop",
-      "vram": 2
+      "vram": 4
     },
     {
       "name": "nVidia L40S-4Q",
       "score": 7687,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno X2-90 GPU",
       "score": 7666,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 580 2048SP",
       "score": 7610,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5300",
@@ -11339,85 +11444,99 @@
       "name": "EPSON Projector Support Driver for UD",
       "score": 7579,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Pro 580X",
       "score": 7540,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "MacroSilicon USB Display",
       "score": 7460,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 580X",
       "score": 7427,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon PRO V710 MxGPU",
       "score": 7298,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "EIZO Quadro MED-XN71",
       "score": 7245,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-8Q",
       "score": 7114,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-16Q",
       "score": 6769,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-2B",
       "score": 6711,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-6Q",
       "score": 6588,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc 140T GPU",
       "score": 6586,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc Pro 140T GPU",
       "score": 6585,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX6000-24Q",
       "score": 6521,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1050 Ti",
       "score": 6368,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc A380",
@@ -11435,145 +11554,168 @@
       "name": "GeForce GTX 960",
       "score": 6150,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 380X",
       "score": 6131,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc Pro 130T GPU",
       "score": 6127,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc 130T GPU",
       "score": 6102,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX A500 Embedded GPU",
       "score": 6099,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 280X",
       "score": 6066,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX A400",
       "score": 5971,
       "category": "Desktop",
-      "vram": 2
+      "vram": 4
     },
     {
       "name": "GeForce GTX 770",
       "score": 5963,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 380",
       "score": 5956,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 6810U",
       "score": 5937,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A40-8Q",
       "score": 5793,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc Pro",
       "score": 5783,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon E9550",
       "score": 5693,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc 140T",
       "score": 5635,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000544-40_Y",
       "score": 5630,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 680",
       "score": 5617,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno X2-85 GPU",
       "score": 5609,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Barco MXRV-3100",
       "score": 5599,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon TM",
       "score": 5569,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7990",
       "score": 5566,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 285 / 380",
       "score": 5550,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 280",
       "score": 5533,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 690",
       "score": 5492,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L2",
       "score": 5467,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc A310",
@@ -11585,61 +11727,71 @@
       "name": "GeForce GTX 670",
       "score": 5369,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 950",
       "score": 5356,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DameWare Development Mirror Driver 64-bit Ryzen 7",
       "score": 5350,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 760 Ti",
       "score": 5307,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX5000-Ada-4Q",
       "score": 5298,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-8Q",
       "score": 5288,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7970 / R9 280X",
       "score": 5248,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 8990",
       "score": 5214,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX8000P-4Q",
       "score": 5174,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc 140V GPU",
       "score": 5146,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1050 3GB",
@@ -11651,55 +11803,63 @@
       "name": "GeForce GTX 1050",
       "score": 5054,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-3A",
       "score": 5054,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "EIZO MED-XN44",
       "score": 5049,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A40-12Q",
       "score": 5025,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX Pro 6000 Blackwell DC-24Q",
       "score": 4988,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A40",
       "score": 4973,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 1630",
       "score": 4972,
       "category": "Desktop",
-      "vram": 2
+      "vram": 4
     },
     {
       "name": "RTXA5000-8Q",
       "score": 4916,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc 130V GPU RI",
       "score": 4882,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc A310 LP",
@@ -11711,13 +11871,15 @@
       "name": "Radeon R9 270X",
       "score": 4868,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40-3Q",
       "score": 4858,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 9 6900HX",
@@ -11729,109 +11891,127 @@
       "name": "Intel Arc 140V GPU RI",
       "score": 4832,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 760",
       "score": 4825,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 7735HS",
       "score": 4803,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTXA5000-24Q",
       "score": 4803,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-24Q",
       "score": 4767,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7950 / R9 280",
       "score": 4765,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen Z2 Go",
       "score": 4733,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-4Q",
       "score": 4728,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 370",
       "score": 4722,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40-6Q",
       "score": 4718,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40-16Q",
       "score": 4683,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTXA5000-12Q",
       "score": 4681,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX6000-Ada-4Q",
       "score": 4678,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 580",
       "score": 4630,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7870",
       "score": 4569,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Arc 130V GPU",
       "score": 4516,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX6000-8Q",
       "score": 4514,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 370",
       "score": 4483,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 6800H",
@@ -11843,115 +12023,134 @@
       "name": "L4-2Q",
       "score": 4435,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A2-4Q",
       "score": 4423,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 660 Ti",
       "score": 4416,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 PRO 6850U",
       "score": 4381,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-3Q",
       "score": 4365,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000536-40_Y",
       "score": 4347,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A16-8A",
       "score": 4342,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID V100DX-8Q",
       "score": 4276,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 270 / R7 370",
       "score": 4260,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-6Q",
       "score": 4148,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Winsta0\\\\Default",
       "score": 4125,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 460",
       "score": 4097,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7870 XT",
       "score": 4082,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 480",
       "score": 4078,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 170",
       "score": 4067,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 660",
       "score": 4043,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A40-4Q",
       "score": 3978,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000263-50_Y",
       "score": 3975,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 570",
       "score": 3954,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "MacroSilicon USB Display Ryzen 7 6800U",
@@ -11963,55 +12162,64 @@
       "name": "Radeon HD 7850",
       "score": 3906,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 750 Ti",
       "score": 3900,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A16-16Q",
       "score": 3873,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "nVidia L40S-48Q",
       "score": 3869,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "P102-100",
       "score": 3855,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A16-4Q",
       "score": 3854,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "EIZO MED-XN43",
       "score": 3843,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P40-1Q",
       "score": 3839,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P40-1B",
       "score": 3690,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 560",
@@ -12023,7 +12231,8 @@
       "name": "L40S-12A",
       "score": 3660,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 560X",
@@ -12035,139 +12244,162 @@
       "name": "VMware Horizon Indirect Display Driver",
       "score": 3565,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-12Q",
       "score": 3544,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno X2-45 GPU",
       "score": 3515,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A16-1Q",
       "score": 3431,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 650 Ti BOOST",
       "score": 3423,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX6000P-2B",
       "score": 3343,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 590",
       "score": 3341,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A2-2Q",
       "score": 3331,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 7533HS",
       "score": 3321,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P4-2A",
       "score": 3307,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000546-40_Y",
       "score": 3307,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "SMI USB Display Ryzen 7 7735HS",
       "score": 3307,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 750",
       "score": 3281,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-24Q",
       "score": 3257,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Snapdragon X Elite - X1E001DE - Qualcomm Adreno GP",
       "score": 3250,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P4-4A",
       "score": 3240,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 150",
       "score": 3220,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 260X",
       "score": 3205,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Custom GPU 0932",
       "score": 3194,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 470",
       "score": 3175,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 360",
       "score": 3122,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6990",
       "score": 3118,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7790",
       "score": 3090,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 560 Ti",
@@ -12179,43 +12411,50 @@
       "name": "Qualcomm Adreno X1-85 GPU",
       "score": 3076,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 5800H",
       "score": 3071,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-2A",
       "score": 3063,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 670",
       "score": 3040,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 360",
       "score": 3032,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Snapdragon X Elite - X1E84100 - Qualcomm Adreno GP",
       "score": 2981,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 PRO 5800H",
       "score": 2945,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Mirage Driver Ryzen 5 5500GT",
@@ -12227,43 +12466,50 @@
       "name": "Radeon RX Vega Ryzen 7 5825U",
       "score": 2916,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P40-1A",
       "score": 2894,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A10-4Q",
       "score": 2893,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 260",
       "score": 2892,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 PRO 5755G",
       "score": 2886,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 8950",
       "score": 2852,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6970",
       "score": 2829,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 560",
@@ -12275,7 +12521,8 @@
       "name": "GRID P4-2B4",
       "score": 2754,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Renoir D1 Ryzen 5 5500U",
@@ -12287,121 +12534,141 @@
       "name": "A16-1B",
       "score": 2723,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 550",
       "score": 2699,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX Pro 6000 Blackwell DC-12Q",
       "score": 2685,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 Pro 7735U",
       "score": 2678,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 465",
       "score": 2645,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000285-30_Y",
       "score": 2640,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 130",
       "score": 2629,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 160",
       "score": 2628,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Snapdragon X Plus - X1P64100 - Qualcomm Adreno GPU",
       "score": 2607,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Snapdragon X Elite - X1E80100 - Qualcomm Adreno GP",
       "score": 2603,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6950",
       "score": 2592,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 5825U",
       "score": 2589,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000295-40_Y",
       "score": 2588,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Snapdragon X Elite - X1E78100 - Qualcomm Adreno GP",
       "score": 2577,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 3 PRO 5355G",
       "score": 2544,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 650 Ti",
       "score": 2537,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX Vega 10 Ryzen 3 3200G",
       "score": 2520,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 5 Pro 7535U",
       "score": 2493,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID M60-4A",
       "score": 2450,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Moore Threads MTT S80",
       "score": 2442,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Mirage Driver Ryzen 5 5600G",
@@ -12413,13 +12680,15 @@
       "name": "Radeon Eng Sample: 100-000000252-50_Y",
       "score": 2411,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DameWare Development Mirror Driver 64-bit Ryzen 3",
       "score": 2401,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 1030",
@@ -12431,31 +12700,36 @@
       "name": "A16-16A",
       "score": 2374,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000263-21_41-34_N",
       "score": 2374,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 550X",
       "score": 2325,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5970",
       "score": 2290,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX Pro 6000 Blackwell DC-3Q",
       "score": 2286,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "VNC Mirror Driver Ryzen 5 5600G",
@@ -12467,49 +12741,57 @@
       "name": "Radeon Ryzen 5 PRO 4400G",
       "score": 2273,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 250X",
       "score": 2269,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 460",
       "score": 2268,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6870",
       "score": 2195,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5870",
       "score": 2179,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7770",
       "score": 2179,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 540",
       "score": 2160,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A16-2B",
       "score": 2151,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 PRO 4700G",
@@ -12521,31 +12803,36 @@
       "name": "Radeon Ryzen 3 7335U",
       "score": 2147,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 9 3950H Edition",
       "score": 2142,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 PRO 5755GE",
       "score": 2120,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 745",
       "score": 2118,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 4650U Mobile",
       "score": 2116,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Sharing Monitor Ryzen 7 5700U",
@@ -12557,91 +12844,106 @@
       "name": "Radeon Ryzen 5 PRO 5655G",
       "score": 2105,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 7430U",
       "score": 2100,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Eng Sample: 100-000000288-40_Y",
       "score": 2091,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX Vega 11",
       "score": 2085,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 460 v2",
       "score": 2049,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-1Q",
       "score": 2046,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 350",
       "score": 2011,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX Vega 11 Ryzen 5 3350GE",
       "score": 2001,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Moore Threads S3000 MTvGPU-1132",
       "score": 1997,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 460 SE",
       "score": 1991,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 3 PRO 5355GE",
       "score": 1952,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5850",
       "score": 1944,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno 8cx Gen 3 GPU",
       "score": 1933,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6850",
       "score": 1928,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 570X",
       "score": 1923,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 5700U",
@@ -12653,13 +12955,15 @@
       "name": "Moore Threads MTT S70",
       "score": 1915,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno X1-45 GPU",
       "score": 1905,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 560 SE",
@@ -12671,121 +12975,141 @@
       "name": "GeForce GTX 645",
       "score": 1874,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 450",
       "score": 1874,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 7500",
       "score": 1873,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon x86",
       "score": 1849,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Vivi Display Adapter Ryzen 5 7530U",
       "score": 1838,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Sharing Monitor",
       "score": 1823,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "ICE DISPLAY WDDM DRIVER",
       "score": 1805,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DameWare Development Mirror Driver 64-bit Ryzen 5",
       "score": 1770,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 3 Mobile Ryzen 5 3500U",
       "score": 1764,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel UHD 770#0x1c005d839205d7e9#",
       "score": 1759,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 650",
       "score": 1757,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 PRO 5655GE",
       "score": 1740,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5830",
       "score": 1738,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel Iris P555",
       "score": 1717,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7750",
       "score": 1702,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 8 Ryzen 3 3200G",
       "score": 1692,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-2B",
       "score": 1675,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 7500 6-Core",
       "score": 1668,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4584PX 16-Core",
       "score": 1662,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "EIZO Quadro MED-XN31LP",
       "score": 1648,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "VRVD5 Ryzen 5 5600U",
@@ -12797,31 +13121,36 @@
       "name": "RTX Pro 6000 Blackwell DC-8Q",
       "score": 1637,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 8 Ryzen 5 3580U",
       "score": 1621,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4484PX 12-Core",
       "score": 1620,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 7 3750H",
       "score": 1605,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 555",
       "score": 1602,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX 5700m 8GB 256 bit Ryzen 5 5600U",
@@ -12833,13 +13162,15 @@
       "name": "Radeon Ryzen 5 PRO 7445 6-Core",
       "score": 1592,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6790",
       "score": 1589,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 7600X3D 6-Core",
@@ -12851,67 +13182,78 @@
       "name": "GeForce GTX 550 Ti",
       "score": 1557,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4890",
       "score": 1546,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 5 3550H",
       "score": 1538,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTXA5000-6Q",
       "score": 1522,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 7400 6-Core",
       "score": 1506,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "A40-2Q",
       "score": 1503,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 8 Ryzen 5 3500C",
       "score": 1499,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "OrayIddDriver Device Ryzen 5 3400G",
       "score": 1478,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 285",
       "score": 1450,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4344P 8-Core",
       "score": 1449,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen Embedded V2546",
       "score": 1435,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX Vega Ryzen 5 5600H",
@@ -12923,175 +13265,204 @@
       "name": "GeForce GT 740",
       "score": 1417,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R9 255",
       "score": 1391,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4870",
       "score": 1386,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4464P 12-Core",
       "score": 1384,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 8 Ryzen 5 3501U",
       "score": 1382,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 7500X3D 6-Core",
       "score": 1367,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel UHD 770",
       "score": 1357,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTS 450",
       "score": 1355,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5770",
       "score": 1346,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 275",
       "score": 1345,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 3 Athlon Silver PRO 3125GE with",
       "score": 1313,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4870 X2",
       "score": 1309,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 280",
       "score": 1294,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "MS Idd Device",
       "score": 1277,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6770",
       "score": 1274,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID V100-16Q",
       "score": 1272,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L4-1B",
       "score": 1264,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4124P 4-Core",
       "score": 1260,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4564P 16-Core",
       "score": 1247,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 5 3550H",
       "score": 1240,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P4-2B",
       "score": 1239,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 295",
       "score": 1221,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTX 260",
       "score": 1198,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4244P 6-Core",
       "score": 1197,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5750",
       "score": 1176,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7730",
       "score": 1169,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX Vega 10 Ryzen 7 3700C",
       "score": 1166,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 640",
       "score": 1162,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID T4-1B",
       "score": 1160,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 7 7700X3D 8-Core",
@@ -13103,199 +13474,232 @@
       "name": "Radeon HD 4850 X2",
       "score": 1132,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel UHD 730",
       "score": 1100,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 3 3300U",
       "score": 1093,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 A12-9800",
       "score": 1072,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX8000P-1B",
       "score": 1054,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 250",
       "score": 1049,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel UHD Graphics 620",
       "score": 1038,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6750",
       "score": 1032,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Glenfly Arise-GT-10C0",
       "score": 1007,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "DisplayLink USB Device Ryzen 5 5625U",
       "score": 988,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4850",
       "score": 947,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 3 Ryzen Embedded R1606G",
       "score": 941,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 8570",
       "score": 938,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 A10-7850K",
       "score": 920,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4770",
       "score": 909,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 3 Athlon 300GE",
       "score": 901,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 240",
       "score": 897,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 A10-9700",
       "score": 895,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 A8-9600",
       "score": 868,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4830",
       "score": 866,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 3 Athlon Gold PRO 3150G",
       "score": 837,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3850 X2",
       "score": 822,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 730",
       "score": 820,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon EPYC 4364P 8-Core",
       "score": 806,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5670",
       "score": 803,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 3 3500U",
       "score": 803,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 3 3200U",
       "score": 802,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7670",
       "score": 794,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4810",
       "score": 775,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9800 GTX",
       "score": 769,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 440",
       "score": 768,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno GPU",
       "score": 761,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno 8c Gen 3",
       "score": 760,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 A8-7600",
@@ -13307,97 +13711,113 @@
       "name": "RadeonT Athlon Silver 3050e",
       "score": 742,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 340",
       "score": 738,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6670",
       "score": 734,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RadeonT Ryzen 3 3250C 15W",
       "score": 732,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID P4-1Q",
       "score": 730,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel UHD 630",
       "score": 721,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen 3 3100U",
       "score": 707,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 630",
       "score": 684,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Ryzen Embedded R2312",
       "score": 684,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "XDX Computing Technology",
       "score": 680,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Qualcomm Adreno 640 GPU",
       "score": 674,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 720",
       "score": 661,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R5 PRO A6-8580 R5, 8 COMPUTE CORES 2C+6G",
       "score": 661,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 2900 XT",
       "score": 660,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 140",
       "score": 658,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX6000-2Q",
       "score": 656,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel HD 4600 manual-gen9_2015-134121",
@@ -13409,19 +13829,22 @@
       "name": "GeForce GT 530",
       "score": 652,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Mirage Driver Athlon Gold 3150U",
       "score": 650,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8800 Ultra",
       "score": 643,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel HD 4600",
@@ -13433,7 +13856,8 @@
       "name": "Radeon HD 2900 PRO",
       "score": 628,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 710",
@@ -13445,169 +13869,197 @@
       "name": "GeForce 9800 GX2",
       "score": 613,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7570",
       "score": 608,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 430",
       "score": 594,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 A10-8780P",
       "score": 589,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3870 X2",
       "score": 587,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "XiaoMi 9 Adreno 640 GPU",
       "score": 585,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RadeonT Ryzen 3 3250U",
       "score": 582,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Moore Threads MTT S30",
       "score": 580,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTS 250",
       "score": 563,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R5 240",
       "score": 562,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8800 GTX",
       "score": 556,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3870",
       "score": 552,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6570",
       "score": 552,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8800 GTS 512",
       "score": 550,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R7 + R5 M435 Dual A8-9600 RADEON",
       "score": 550,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R5 330",
       "score": 526,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7660D",
       "score": 515,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon Vega 3 Athlon Gold 3150C",
       "score": 514,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GTS 240",
       "score": 510,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GRID RTX6000-4Q",
       "score": 509,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon RX Vega 10 Athlon 300U",
       "score": 506,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9800 GTX+",
       "score": 500,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5570",
       "score": 473,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX Pro 6000 Blackwell DC-2B",
       "score": 473,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 240",
       "score": 472,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9600 GT",
       "score": 469,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 320",
       "score": 463,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8800 GT",
       "score": 452,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7560D",
@@ -13619,73 +14071,85 @@
       "name": "Redmi K20 Pro Adreno 640 GPU",
       "score": 442,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9800 GT",
       "score": 438,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 420",
       "score": 436,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3850 AGP",
       "score": 432,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 710A",
       "score": 427,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Sangfor TitanGPU controller",
       "score": 426,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Microsoft Basic Display Adapter Ryzen 3 7330U",
       "score": 417,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon 3015Ce",
       "score": 414,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3850",
       "score": 401,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6550D",
       "score": 400,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8800 GTS",
       "score": 398,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 620",
       "score": 398,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7900 GTX",
@@ -13697,151 +14161,176 @@
       "name": "GRID RTX6000-1A",
       "score": 388,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 625",
       "score": 385,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5550",
       "score": 383,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 130",
       "score": 381,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4670",
       "score": 381,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "L40S-2Q",
       "score": 375,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 705",
       "score": 372,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7950 GT",
       "score": 345,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 610",
       "score": 342,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6530D",
       "score": 337,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R5 235",
       "score": 336,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7540D",
       "score": 333,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8800 GS",
       "score": 330,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9600 GSO 512",
       "score": 330,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "ZX C-1190",
       "score": 329,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 520",
       "score": 328,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9600 GSO",
       "score": 320,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Beijing Fantasy Technology Fantasy II-M",
       "score": 303,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 510",
       "score": 292,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 2900 GT",
       "score": 292,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7470",
       "score": 289,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 2600 XT",
       "score": 283,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9600 GS",
       "score": 282,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7480D",
       "score": 281,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R5 235X",
       "score": 277,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7800 GTX",
@@ -13853,19 +14342,22 @@
       "name": "GeForce 7950 GX2",
       "score": 267,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Glenfly Arise1020",
       "score": 265,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 8490",
       "score": 264,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7900 GS",
@@ -13877,7 +14369,8 @@
       "name": "L4-1Q",
       "score": 259,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7900 GT",
@@ -13889,13 +14382,15 @@
       "name": "Radeon HD 6370D",
       "score": 255,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4650",
       "score": 249,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7900 GT/GTO",
@@ -13907,7 +14402,8 @@
       "name": "Radeon HD 8470",
       "score": 247,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7800 GT",
@@ -13925,55 +14421,64 @@
       "name": "Radeon HD 6410D",
       "score": 237,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4550",
       "score": 236,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7450",
       "score": 224,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce GT 220",
       "score": 222,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 2600 PRO",
       "score": 211,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 6450",
       "score": 198,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9400 GT",
       "score": 197,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 315",
       "score": 196,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9500 GT",
       "score": 196,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6800 GS",
@@ -13985,25 +14490,29 @@
       "name": "GeForce GT 120",
       "score": 187,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8600 GTS",
       "score": 185,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3450",
       "score": 182,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8600 GS",
       "score": 179,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7800 GS",
@@ -14015,13 +14524,15 @@
       "name": "GeForce 8500 GT",
       "score": 177,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8400 GS",
       "score": 171,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7600 GS",
@@ -14033,61 +14544,71 @@
       "name": "Radeon HD 4350",
       "score": 166,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 7350",
       "score": 165,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 8350",
       "score": 163,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8600 GT",
       "score": 153,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel G45/G43 Express Chipset",
       "score": 151,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1950 CrossFire Edition",
       "score": 151,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon R5 220",
       "score": 150,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 210",
       "score": 146,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1900 GT",
       "score": 146,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 310",
       "score": 144,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6600 GT",
@@ -14105,19 +14626,22 @@
       "name": "Radeon HD 4290",
       "score": 141,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON HD 6350",
       "score": 141,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1800 GTO",
       "score": 141,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6800 Ultra",
@@ -14129,43 +14653,50 @@
       "name": "Radeon X1900 CrossFire Edition",
       "score": 137,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 5450",
       "score": 136,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RTX5000-Ada-1B",
       "score": 131,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 SE",
       "score": 130,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 205",
       "score": 126,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4250",
       "score": 123,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7300 GT",
       "score": 122,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6800 XT",
@@ -14177,43 +14708,50 @@
       "name": "Radeon HD 2400 XT",
       "score": 119,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 3470",
       "score": 117,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1600 XT",
       "score": 116,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 8300 GS",
       "score": 115,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 9300 GE",
       "score": 115,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 GTO",
       "score": 115,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 2400 Pro",
       "score": 114,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6800",
@@ -14225,13 +14763,15 @@
       "name": "Radeon X1950 Pro",
       "score": 113,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 4200",
       "score": 112,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6800 LE",
@@ -14243,7 +14783,8 @@
       "name": "Radeon X1950 GT",
       "score": 106,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6800 GS/XT",
@@ -14255,25 +14796,29 @@
       "name": "GeForce 9300 GS",
       "score": 102,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1600 Pro",
       "score": 99,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 XT",
       "score": 98,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7500 LE",
       "score": 91,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6600",
@@ -14291,151 +14836,176 @@
       "name": "RADEON X800 GT",
       "score": 84,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7300 LE",
       "score": 82,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X850 XT Platinum Edition",
       "score": 82,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "ZX C-960",
       "score": 82,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 XT Platinum Edition",
       "score": 81,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X850 XT",
       "score": 81,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7300 GS",
       "score": 80,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon HD 2350",
       "score": 77,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X700 PRO",
       "score": 76,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X700",
       "score": 73,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 PRO/GTO",
       "score": 73,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X850 PRO",
       "score": 73,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X700 SE",
       "score": 71,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 XL",
       "score": 69,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1550",
       "score": 67,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X800 PRO",
       "score": 65,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "ZX C960 GPU",
       "score": 64,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5950 Ultra",
       "score": 59,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9800 PRO",
       "score": 59,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Horizon Indirect Display Driver",
       "score": 58,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9800",
       "score": 58,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1300",
       "score": 58,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9800 XT",
       "score": 57,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X600 256MB HyperMemory",
       "score": 57,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9700 PRO",
       "score": 54,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6600 LE",
@@ -14447,31 +15017,36 @@
       "name": "GeForce 7100 GS",
       "score": 51,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON X550",
       "score": 51,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Radeon X1050",
       "score": 49,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7100 / nForce 630i",
       "score": 44,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9600 PRO",
       "score": 43,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5700",
@@ -14483,19 +15058,22 @@
       "name": "GeForce FX 5900 Ultra",
       "score": 41,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5900XT",
       "score": 40,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7300 SE",
       "score": 39,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6500",
@@ -14507,43 +15085,50 @@
       "name": "GeForce 6200",
       "score": 37,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9500",
       "score": 36,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5900",
       "score": 35,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce PCX 5750",
       "score": 35,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel 1st Generation Intel HD",
       "score": 35,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9550",
       "score": 35,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9600 XT",
       "score": 35,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5700 Ultra",
@@ -14555,13 +15140,15 @@
       "name": "GeForce PCX 5900",
       "score": 34,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6200 LE",
       "score": 33,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5700VE",
@@ -14573,19 +15160,22 @@
       "name": "GeForce FX 5900ZT",
       "score": 33,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6200 A-LE",
       "score": 32,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "Intel G33/G31 Express",
       "score": 31,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5700LE",
@@ -14597,13 +15187,15 @@
       "name": "RADEON 9800 SE",
       "score": 24,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 7200 GS",
       "score": 23,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5600 Ultra",
@@ -14621,19 +15213,22 @@
       "name": "GeForce FX 5200 Ultra",
       "score": 12,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "VIA C9-HD IGP",
       "score": 12,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5200",
       "score": 8,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce FX 5500",
@@ -14651,7 +15246,8 @@
       "name": "GeForce2 Ultra",
       "score": 6,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce4 Ti 4600",
@@ -14663,79 +15259,92 @@
       "name": "GeForce2 Ti",
       "score": 5,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce3",
       "score": 5,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce4 MX 420",
       "score": 5,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce4 MX 440",
       "score": 5,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce4 MX 440 with AGP8X",
       "score": 5,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9000",
       "score": 5,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce 6200A",
       "score": 4,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce4 MX 460",
       "score": 4,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9200",
       "score": 4,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "GeForce2 MX",
       "score": 3,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 7500",
       "score": 3,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9200 SE",
       "score": 3,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     },
     {
       "name": "RADEON 9250",
       "score": 3,
       "category": "Desktop",
-      "vram": 2
+      "vram": null,
+      "vram_status": "unknown_legacy_default"
     }
   ],
   "ram": [

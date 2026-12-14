@@ -20,6 +20,7 @@ test('saved legacy results can still be rendered without range metadata', () => 
 
 test('upgrade targets use the central prediction even when a range crosses the goal', () => {
   assert.match(upgradeTargetText(420,550),/не хватает 130 FPS/)
+  assert.match(upgradeTargetText(56.05,60),/не хватает около 4 FPS/)
   assert.match(upgradeTargetText(550,550),/Цель достигнута/)
   assert.match(upgradeTargetText(600,550),/600 FPS/)
 })

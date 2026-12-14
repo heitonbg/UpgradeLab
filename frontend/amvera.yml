@@ -2,7 +2,7 @@ meta:
   environment: node
   toolchain:
     name: browser
-    version: 20
+    version: 22
 
 build:
   # Amvera project variables are unavailable during build; this public URL

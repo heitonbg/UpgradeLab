@@ -8,6 +8,7 @@ from app.core.stores import PARTNER_CATALOG_SOURCES
 from app.core.price_time import as_utc
 from app.core import price_time
 _analysis=ContextVar('closed_catalog_analysis',default=None)
+CLOSED_ANALYSIS_SOURCES = frozenset({'regard', 'e2e4'})
 
 def analysis_database(engine):
     from pathlib import Path
@@ -64,7 +65,8 @@ def visible_catalog_ids(db, offer_ids=None):
         allowed=rights is not None and rights.source==item.source and item.source!='avito' and (
             bool(access.public_enabled) and rights.public_display and not access.fixture or
             bool(access.fixture) and _fixture.get())
-        closed=bool(rights and rights.source==item.source and not access.fixture and item.source=='regard' and private_analysis)
+        closed=bool(rights and rights.source==item.source and not access.fixture
+                    and item.source in CLOSED_ANALYSIS_SOURCES and private_analysis)
         states[item.offer_id]=bool(not payload.get('missing_from_feed') and (
             allowed and (payload.get('eligible') or payload.get('preliminary_eligible')) and payload.get('availability')!='out_of_stock' or
             closed and payload.get('analysis_eligible') and payload.get('availability')!='out_of_stock'))

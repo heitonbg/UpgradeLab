@@ -1,10 +1,11 @@
 """Conservative ad screening; thresholds are sanity rules, not market valuations."""
 import re
-import json
 from bisect import bisect_left
 from collections import defaultdict
 from functools import lru_cache
 from statistics import median
+from app.services.selection_cache import read_offer_attributes
+from app.services.search_budget import checkpoint
 
 
 UNSUITABLE = re.compile(
@@ -14,6 +15,13 @@ UNSUITABLE = re.compile(
     r"из\s+ремонта|после\s+ремонта|восстановленн|\brefurbished\b|"
     r"не проверен|непроверен|без проверки|не тестирован|не тестировал|прогрев|нет изображения|"
     r"цена (?:условная|договорная|за креплен)|только коробка|коробка без", re.I)
+HIGH_PRICE_RATIO = 3
+
+
+@lru_cache(maxsize=8192)
+def unsuitable_text(name, description):
+    title = re.sub(r'без обмена|обмен не (?:интересует|нужен)|обмена нет', '', name + ' ' + description, flags=re.I)
+    return bool(UNSUITABLE.search(title))
 
 
 def peer_median(prices, excluded_price, minimum):
@@ -48,29 +56,30 @@ def safe_offers(rows, hardware, *, check_anomalies=True):
     low and never substitutes for an actual fetched price.
     """
     candidates = []
-    for row in rows:
-        from app.services.offers import title_category
-        category = title_category(row.name)
-        if category and category != row.category:
+    from app.services.offers import component_listing, offer_model_signatures, consistent_hardware_title, title_category
+    from app.services.gaming_selection import is_case_offer
+
+    for index, row in enumerate(rows):
+        if index % 256 == 0:
+            checkpoint()
+        name, kind = row.name, row.category
+        category = title_category(name)
+        if category and category != kind:
             continue
-        if row.category == 'case':
-            from app.services.gaming_selection import is_case_offer
-            if not is_case_offer(row):
-                continue
+        if kind == 'case' and not is_case_offer(row):
+            continue
         if getattr(row, 'source', None) not in ('avito','upgradelab') and getattr(row, 'condition', None) == 'new' and re.search(
-                r'\bб\s*/\s*у\b|бывш\w*\s+в\s+употреб|\brefurbished\b', row.name, re.I):
+                r'\bб\s*/\s*у\b|бывш\w*\s+в\s+употреб|\brefurbished\b', name, re.I):
             continue  # A discounted used retail item must not masquerade as new.
-        description = json.loads(getattr(row, 'attributes', '{}')).get('description', '')
-        title = re.sub(r'без обмена|обмен не (?:интересует|нужен)|обмена нет', '', row.name + ' ' + str(description), flags=re.I)
-        if UNSUITABLE.search(title):
+        description = read_offer_attributes(getattr(row, 'attributes', '{}')).get('description', '')
+        if unsuitable_text(name, str(description)):
             continue
         model = hardware.get(row.hardware_id)
-        if row.category in ('CPU', 'GPU'):
-            from app.services.offers import component_listing, offer_model_signatures, consistent_hardware_title
-            if (not component_listing(row.name) or len(offer_model_signatures(row)) > 1
-                    or model and not consistent_hardware_title(row.name, model, row.category)):
+        if kind in ('CPU', 'GPU'):
+            if (not component_listing(name) or len(offer_model_signatures(row)) > 1
+                    or model and not consistent_hardware_title(name, model, kind)):
                 continue
-        if row.category == 'GPU':
+        if kind == 'GPU':
             score = model.raw_score if model else 0
             floor = 5000 if score >= 20000 else 2500 if score >= 10000 else 1
             placeholder = row.price_rub <= 2000 and (row.price_rub in (1, 10, 100, 123, 1234)
@@ -110,7 +119,9 @@ def safe_offers(rows, hardware, *, check_anomalies=True):
             retail_mid = median(retail) if len(retail) >= 2 else None
             used_mid = median(used) if len(used) >= 3 else None
         if ((retail_mid is not None and row.price_rub < retail_mid * .2)
-                or (used_mid is not None and row.price_rub < used_mid * .35)):
+                or (used_mid is not None and row.price_rub < used_mid * .35)
+                or (retail_mid is not None and row.price_rub > retail_mid * HIGH_PRICE_RATIO)
+                or (row.condition == 'used' and used_mid is not None and row.price_rub > used_mid * HIGH_PRICE_RATIO)):
             continue
         result.append(row)
     return result

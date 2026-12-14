@@ -13,7 +13,8 @@ export function targetText(outlook, target, reached = false) {
 
 export function upgradeTargetText(estimate, target) {
   if(!Number.isFinite(estimate))return 'Недостаточно данных для FPS'
+  const gap = Math.round(target - estimate)
   return estimate >= target
-    ? `Цель достигнута по прогнозу (${estimate} FPS)`
-    : `До цели по прогнозу не хватает ${target - estimate} FPS`
+    ? `Цель достигнута по прогнозу (${Math.round(estimate)} FPS)`
+    : `До цели по прогнозу не хватает ${gap ? (gap === target - estimate ? '' : 'около ') + gap : 'менее 1'} FPS`
 }

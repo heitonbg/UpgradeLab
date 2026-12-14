@@ -20,6 +20,31 @@ from app.core.config import settings
 
 
 class UpgradeRecommendationsTests(unittest.TestCase):
+    def test_no_upgrade_uses_the_same_central_forecast_as_the_chart(self):
+        prediction = {'average_fps': 55, 'technical_details': {},
+                      'limiting_component': 'GPU', 'result_type': 'estimated_system_fps'}
+        payload = self.payload.model_copy(update={'target_fps': 60, 'budget': 0})
+        with patch('app.services.adaptive_fps.predict_adaptive_fps', return_value=prediction):
+            result = post_calculate(payload, self.db)
+        self.assertEqual(result.current_fps, result.fps_result['current']['average_fps'])
+        self.assertIs(result.target_reached, False)
+        self.assertIn('55 FPS', result.recommendation)
+        self.assertIn('60 FPS', result.recommendation)
+
+    def test_unlimited_upgrade_prefers_rational_price_gain_and_keeps_goal_option(self):
+        from app.services.calculator import rank_unlimited_upgrades
+
+        def option(ident, fps, price):
+            return {'id': ident, 'name': f'GeForce RTX {ident}', 'component': 'GPU',
+                    'price_quote': {'avg_price': price, 'is_purchase_quote': True},
+                    'fps_result': {'after': {'average_fps': fps}}}
+
+        efficient = option(5080, 114, 226090)
+        expensive = option(4090, 128, 763940)
+        shown, chosen = rank_unlimited_upgrades([expensive, efficient], 47)
+        self.assertIs(chosen, efficient)
+        self.assertIn(expensive, shown)
+
     def test_unlimited_upgrade_uses_displayed_fps_and_ignores_weak_or_unpriced_recommendations(self):
         from app.schemas.calculate import CalculateResponse
 

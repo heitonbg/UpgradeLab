@@ -131,10 +131,10 @@ export function CalculatorForm({ cpus, gpus, onSubmit, loading, onExit }) {
 
       </div><div className="builder-step" hidden={step!==1}>
       <fieldset><legend>Что хотите улучшить</legend><div className="form-grid"><label className="checkbox-label"><input type="checkbox" checked={gaming} onChange={e=>setGaming(e.target.checked)}/>Игры</label>
-      <label className="workload-description">Задачи и программы<textarea rows={5} maxLength={1000} value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="Например, Blender, локальные нейросети или Docker"/></label>
+      <label className="workload-description">{gaming?'Рабочие задачи, если есть':'Задачи и программы'}<textarea rows={gaming?2:3} maxLength={1000} value={taskDescription} onChange={e=>setTaskDescription(e.target.value)} placeholder="Например, Blender, локальные нейросети или Docker"/></label>
       {gaming&&<><GamePicker value={game} onChange={setGame}/><label>Разрешение и графика<Select value={mode} onChange={e=>setMode(e.target.value)}>{MODES.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</Select></label></>}
-      <label>Бюджет из собственных средств, ₽<input type="number" min="0" max="10000000" placeholder="Без ограничения" value={budget} onChange={e=>setBudget(e.target.value)}/><small>Продажу старых деталей можно учесть после расчёта.</small></label></div></fieldset>
-      {gaming&&<TargetFps value={targetFps} onChange={setTargetFps}/>}
+      <div className="upgrade-target-row"><label>Бюджет из собственных средств, ₽<input type="number" min="0" max="10000000" placeholder="Без ограничения" value={budget} onChange={e=>setBudget(e.target.value)}/><small>Продажу старых деталей можно учесть после расчёта.</small></label>
+      {gaming&&<TargetFps value={targetFps} onChange={setTargetFps}/>}</div></div></fieldset>
       </div><div className="builder-step upgrade-purchase" hidden={step!==2}><h3>Где покупать</h3>
       <div className="purchase-controls"><GeoControls value={{...geo,price_sources:priceSources}} onChange={setGeo} compact/></div>
 

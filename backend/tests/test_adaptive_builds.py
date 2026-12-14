@@ -58,23 +58,22 @@ class AdaptiveBuildTests(unittest.TestCase):
         self.assertFalse(office_apu(Obj(name='AMD Ryzen 5 8400F', socket='AM5')))
         self.assertFalse(office_apu(Obj(name='AMD Ryzen 5 8600G', socket='FP7')))
 
-    def test_gaming_request_at_50000_prefers_office_even_with_an_affordable_gpu(self):
+    def test_gaming_request_at_50000_keeps_an_affordable_gpu(self):
         self.db.add(Hardware(id=4, type='CPU', name='AMD Ryzen 5 5600G',
                              socket='AM4', raw_score=19000, normalized_score=48))
         self.add('CPU', 'AMD Ryzen 5 5600G', 6500, 4)
         self.db.commit()
 
         budget_build = self.build(budget=50000)
-        self.assertTrue(budget_build['integrated_graphics'])
-        self.assertEqual(budget_build['workload'], 'cpu_work')
-        self.assertIsNone(budget_build['fps'])
-        self.assertFalse(any(part['type'] == 'GPU' for part in budget_build['parts']))
+        self.assertFalse(budget_build.get('integrated_graphics'))
+        self.assertEqual(budget_build['workload'], 'gaming')
+        self.assertTrue(any(part['type'] == 'GPU' for part in budget_build['parts']))
 
         above_threshold = self.build(budget=50001)
         self.assertFalse(above_threshold.get('integrated_graphics'))
         self.assertTrue(any(part['type'] == 'GPU' for part in above_threshold['parts']))
 
-    def test_budget_build_uses_an_apu_without_buying_a_placeholder_gpu(self):
+    def test_gaming_without_a_gpu_remains_partial(self):
         self.db.execute(delete(StoreOffer).where(StoreOffer.category == 'GPU'))
         self.db.add(Hardware(id=4, type='CPU', name='AMD Ryzen 5 5600G', socket='AM4',
                              raw_score=19000, normalized_score=48))
@@ -84,13 +83,12 @@ class AdaptiveBuildTests(unittest.TestCase):
 
         result = self.build(budget=40000)
 
-        self.assertTrue(result['integrated_graphics'])
-        self.assertEqual(result['workload'], 'cpu_work')
-        self.assertTrue(result['gaming_fallback'])
-        self.assertEqual(len(result['parts']), 7)
-        self.assertFalse(any(part['type'] == 'GPU' for part in result['parts']))
-        self.assertIsNone(result['fps'])
-        self.assertLessEqual(result['total_price'], 40000)
+        self.assertFalse(result['integrated_graphics'])
+        self.assertFalse(result['gaming_fallback'])
+        self.assertEqual(result['status'], 'partial')
+        self.assertIn('GPU', [part['type'] for part in result['missing_parts']])
+        self.assertIsNone(result.get('fps'))
+        self.assertLessEqual(sum(p['price'] for p in result['parts']), 40000)
         graphics = self.build(budget=40000, workload='cpu_work', task_description='DaVinci Resolve')
         self.assertFalse(graphics.get('integrated_graphics'))
 
@@ -104,6 +102,13 @@ class AdaptiveBuildTests(unittest.TestCase):
         self.assertIsNone(result['fps_result']['average_fps'])
         self.assertIsNone(result['fps_result']['gpu_oriented_fps'])
         self.assertEqual(len(result['parts']), 8)
+
+    def test_profile_build_exposes_only_its_own_model_range(self):
+        result = self.build(budget=65000, selection_policy='target_fps', include_stretch=False)
+        self.assertEqual(result['fps_result']['technical_details']['status'], 'legacy_profile_estimate')
+        self.assertLess(result['fps_outlook']['minimum'], result['fps_result']['average_fps'])
+        self.assertGreater(result['fps_outlook']['maximum'], result['fps_result']['average_fps'])
+        self.assertIsNone(result['target_reached'])
 
     def test_cheaper_gpu_frees_budget_for_complete_cpu_board_and_memory(self):
         self.add('GPU','GeForce RTX 4060',30000,3);self.db.commit()
@@ -188,6 +193,24 @@ class AdaptiveBuildTests(unittest.TestCase):
         result=memory_shortlist(offers)
         self.assertTrue(all(memory_configuration(item)['modules']==1 for item in result))
 
+    def test_equal_memory_offers_do_not_require_quadratic_price_comparisons(self):
+        class Offer:
+            reads = 0
+            name = 'DDR4 2x8GB 3200MHz KIT'
+            attributes = '{}'
+
+            def __init__(self, number):
+                self.id = number
+
+            @property
+            def price_rub(self):
+                Offer.reads += 1
+                return 6000
+
+        offers = [Offer(index) for index in range(512)]
+        self.assertEqual(memory_shortlist(offers, limit=32), offers[:32])
+        self.assertLess(Offer.reads, len(offers) * 12)
+
     def test_two_sticks_are_offered_only_when_catalog_confirms_quantity(self):
         from types import SimpleNamespace
         confirmed=SimpleNamespace(id=77,source='regard',url='https://www.regard.ru/product/77/x',
@@ -257,14 +280,13 @@ if __name__=='__main__':unittest.main()
 
 
 class UnlockedIntelBoardTests(unittest.TestCase):
-    def test_new_pair_requires_supported_z_chipset_for_unlocked_intel_cpu(self):
+    def test_unlocked_intel_cpu_is_not_restricted_to_z_chipsets(self):
         from types import SimpleNamespace
         cpu = SimpleNamespace(name='Intel Core i5-12600KF', socket='LGA1700')
-        for name in ('MSI PRO H610M-E DDR4', 'MSI B760M', 'LGA1700 DDR4'):
+        for name in ('MSI PRO H610M-E DDR4', 'MSI B760M', 'LGA1700 DDR4',
+                     'MSI Z690-A DDR4', 'ASUS Z790-I'):
             board = SimpleNamespace(name=name)
             self.assertTrue(cpu_board_matches(cpu, board))
-            self.assertFalse(cpu_board_matches(cpu, board, for_new_pair=True))
-        for name in ('MSI Z690-A DDR4', 'ASUS Z790-I'):
-            self.assertTrue(cpu_board_matches(cpu, SimpleNamespace(name=name), for_new_pair=True))
+            self.assertTrue(cpu_board_matches(cpu, board, for_new_pair=True))
         cpu.name = 'Intel Core i5-12400F'
         self.assertTrue(cpu_board_matches(cpu, SimpleNamespace(name='MSI H610M'), for_new_pair=True))

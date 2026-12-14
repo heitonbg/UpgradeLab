@@ -32,6 +32,36 @@ class SteamFixture(unittest.TestCase):
     def enqueue(self,game=GAME,now=None):
         with Session(self.engine) as db:return request_requirements(db,game,now=now)
 class SteamQueueTests(SteamFixture):
+    def test_existing_cache_recovers_memory_and_quoted_preset_without_download(self):
+        self.enqueue()
+        data = fixture()
+        data['pc_requirements']['recommended'] = (
+            '<b>Memory:</b> 16 GB RAM <b>Additional Notes:</b> "Balanced" preset: 1080p/60 fps.')
+        finish_task(self.engine, claim(self.engine, 'test'), 'test', data, 1903340)
+        with Session(self.engine) as db:
+            row = db.get(SteamRequirements, self.gid)
+            parsed = json.loads(row.parsed_json)
+            parsed['parser_version'] = row.parser_version = 'steam_requirements_v1'
+            parsed['recommended'].pop('ram_gb')
+            parsed['recommended']['target_preset'] = None
+            parsed['official_target']['preset'] = None
+            row.parsed_json = json.dumps(parsed)
+            db.commit()
+            state = read_status(db, GAME)
+            self.assertEqual(state['requirements']['recommended']['ram_gb'], 16)
+            self.assertEqual(state['requirements']['official_target']['preset'], 'balanced')
+            self.assertFalse(state['refresh_pending'])
+
+    def test_minimum_only_refresh_cannot_replace_resolved_recommended(self):
+        for days, level in [(0, 'recommended'), (31, 'minimum')]:
+            now = NOW + timedelta(days=days)
+            self.enqueue(now=now)
+            data = fixture()
+            data['pc_requirements'] = {level: data['pc_requirements']['recommended']}
+            finish_task(self.engine, claim(self.engine, 'test', now), 'test', data, 1903340, now)
+        with Session(self.engine) as db:
+            self.assertTrue(read_status(db, GAME)['requirements']['recommended']['fully_resolved'])
+
     def test_revision_clears_requirements_once_and_preserves_hardware(self):
         from app.services.steam_storage import reset_requirements_cache_once
 

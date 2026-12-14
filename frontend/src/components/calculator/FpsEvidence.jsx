@@ -1,12 +1,18 @@
 export function AdaptiveFpsDetails({ result, inline = false }) {
   if (!result) return null
   const current = result.after || result.current || result
+  const cpuReference = current.technical_details?.cpu_reference || current.cpu_reference
   const sources = [...new Map((current.sources || []).map(source => [source.url || source.title, source])).values()]
   const content = <>
     <p className="field-hint">Расчётный FPS зависит от сцены и настроек игры.</p>
     <p>{current.game}{current.settings && ` · ${current.settings.resolution} · ${current.settings.preset}`}</p>
     {current.settings && <p>Трассировка: {current.settings.rt ? 'включена' : 'выключена'} · масштабирование: {current.settings.upscaling === 'off' ? 'выключено' : current.settings.upscaling} · генерация кадров: {current.settings.frame_generation ? 'включена' : 'выключена'}</p>}
     {current.technical_details?.status && <p>Источник оценки: {current.source_name || current.result_label || 'модель'}.</p>}
+    {cpuReference && <p><a href={cpuReference.url} target="_blank" rel="noopener noreferrer">
+      {cpuReference.kind === 'related_cpu' ? 'Приближённая CPU-опора по родственной модели' : 'CPU-опора по замеру этой модели'}
+    </a>. Условия тестового стенда отличаются от условий прогноза.</p>}
+    {!cpuReference && current.game === 'CS2' && current.technical_details?.cpu_basis === 'cpu_mark_fallback' &&
+      <p>CPU оценён по резервной модели на основе CPU Mark.</p>}
     {current.requirements_enrichment?.source_type === 'steam_developer_requirements' && current.requirements_enrichment.source_url && <p><a href={current.requirements_enrichment.source_url} target="_blank" rel="noopener noreferrer">Системные требования · Steam</a></p>}
     {sources.map((source,index)=><p key={source.url || index}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.publisher || source.title || 'Источник'}</a>{source.license && ` · ${source.license}`}</p>)}
   </>
@@ -101,7 +107,7 @@ export function FpsV4Evidence({ evidence }) {
     {current.average_fps != null && <p>Центральная оценка системы: <strong>{current.average_fps} FPS</strong>{current.one_percent_low != null && ` · 1% Low: ${current.one_percent_low} FPS`}</p>}
     {current.gpu_oriented_fps != null && <p>{current.result_label || 'Ориентир видеокарты'}: <strong>~{current.gpu_oriented_fps} FPS</strong>{current.source_settings?.resolution && ` · ${current.source_settings.resolution} ${current.source_settings.preset || ''}`}. Это не FPS полной системы; CPU и сцена могут изменить результат.</p>}
     {current.gpu_reference_alternative?.gpu_oriented_fps != null && <p>Дополнительная опора {current.gpu_reference_alternative.source_name || 'GPU'}: около {current.gpu_reference_alternative.gpu_oriented_fps} FPS{current.gpu_reference_alternative.source_settings?.resolution && ` · ${current.gpu_reference_alternative.source_settings.resolution} ${current.gpu_reference_alternative.source_settings.preset || ''}`}. Сверяйте настройки: GPU-only опора не заменяет прогноз всей системы.</p>}
-    {after?.average_fps != null && <p>После апгрейда: <strong>{after.average_fps} FPS</strong>{evidence.gain_fps != null && ` · ${evidence.gain_fps > 0 ? '+' : ''}${evidence.gain_fps} FPS`}.</p>}
+    {after?.average_fps != null && <p>После апгрейда: <strong>{Math.round(after.average_fps)} FPS</strong>{evidence.gain_fps != null && ` · ${evidence.gain_fps > 0 ? '+' : ''}${Math.round(evidence.gain_fps)} FPS`}.</p>}
     {after?.gpu_oriented_fps != null && <p>GPU-only оценка после апгрейда: ~{after.gpu_oriented_fps} FPS{evidence.gpu_oriented_gain_fps != null && ` · ${evidence.gpu_oriented_gain_fps > 0 ? '+' : ''}${evidence.gpu_oriented_gain_fps} FPS к оценке видеокарты`}.</p>}
     {evidence.cpu_adequacy_change && <p>Индекс CPU относительно требований: {evidence.cpu_adequacy_change.before_index}% → {evidence.cpu_adequacy_change.after_index}% ({evidence.cpu_adequacy_change.change_points > 0 ? '+' : ''}{evidence.cpu_adequacy_change.change_points} п.); это не прирост FPS.</p>}
     {cpuAdequacy && <div className="fps-adequacy">

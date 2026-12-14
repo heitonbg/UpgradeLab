@@ -209,7 +209,7 @@ class UnifiedGeoTests(unittest.TestCase):
   s=self.root/'schema.json';s.write_text(json.dumps(config),encoding='utf-8')
   permission=rights();permission['confirmed_at']=NOW.isoformat()
   apply_import(self.engine,f,s,prepare_import(self.engine,f,s),permission,fixture=True)
- def test_50000_local_plan_reallocates_gtx_750_budget_to_apu_and_dual_channel_ram(self):
+ def test_50000_local_plan_retains_gpu_slot_for_gaming(self):
   self.db.add(Hardware(id=6, type='GPU', name='GeForce GTX 750', raw_score=3200, normalized_score=10, vram=2))
   self.db.add(Hardware(id=7, type='CPU', name='AMD Ryzen 3 3200G', socket='AM4', raw_score=7100, normalized_score=15))
   self.db.commit()
@@ -232,14 +232,14 @@ class UnifiedGeoTests(unittest.TestCase):
    result = assemble(request, self.db)
    editing = assemble(request.model_copy(update={'task_description': 'DaVinci Resolve'}), self.db)
   self.assertEqual(result['status'], 'partial')
-  self.assertTrue(result['integrated_graphics'])
-  self.assertTrue(result['gaming_fallback'])
+  self.assertFalse(result['integrated_graphics'])
+  self.assertFalse(result['gaming_fallback'])
   self.assertEqual(result['parts'], [])
   gaps = {part['type']: part for part in result['missing_parts']}
-  self.assertEqual(len(gaps), 7)
-  self.assertNotIn('GPU', gaps)
-  self.assertIn('5600G', gaps['CPU']['query'])
-  self.assertIn('3200MHz 2x8GB', gaps['memory']['query'])
+  self.assertEqual(len(gaps), 8)
+  self.assertIn('GPU', gaps)
+  self.assertIn('memory', gaps)
+  self.assertIn('CPU', gaps)
   self.assertLessEqual(result['budget_plan']['reserved_for_missing'], 50000)
   self.assertFalse(editing.get('integrated_graphics'))
   self.socket.assert_not_called()
@@ -346,11 +346,21 @@ class UnifiedGeoTests(unittest.TestCase):
   with fixture_catalog():
    for row in self.db.scalars(select(StoreOffer)):
     attrs=json.loads(row.attributes);attrs['price_verification']={'status':'verified','checked_at':NOW.isoformat()}
-    dimensions={'motherboard':{'form_factor':'mATX'},'GPU':{'length_mm':250},'case':{'board_formats':['mATX'],'psu_formats':['ATX'],'max_gpu_length_mm':400,'max_cooler_height_mm':200},'psu':{'form_factor':'ATX'},'cooler':{'height_mm':150}}
+    dimensions={'motherboard':{'form_factor':'mATX'},
+        'GPU':{'length_mm':250,'height_mm':115,'thickness_mm':40},
+        'case':{'board_formats':['mATX'],'psu_formats':['ATX'],'max_gpu_length_mm':400,'max_cooler_height_mm':200,
+                'gpu_height_clearance_mm':160,'gpu_thickness_clearance_mm':65},
+        'psu':{'form_factor':'ATX'},'cooler':{'height_mm':150}}
     attrs.update(dimensions.get(row.category,{}));row.attributes=json.dumps(attrs);row.origin='product_page'
    self.db.commit()
    request=BuildRequest(scenario='build',auto_parts=True,budget=80000,game='Red Dead Redemption 2',mode='1080p_high',socket='AM4',ram_type='DDR4',ram_capacity_gb=16,price_sources=['regard'],city_id=KEM,geo_mode='local',allow_store_fallback=False,allow_platform_change=False)
    r=assemble(request,self.db);self.assertEqual(r['status'],'complete');self.assertTrue(r['purchase_ready'])
+   gpu=self.db.scalar(select(StoreOffer).where(StoreOffer.category=='GPU'))
+   original=gpu.attributes
+   attrs=json.loads(original);attrs.pop('height_mm');gpu.attributes=json.dumps(attrs);self.db.commit()
+   r=assemble(request,self.db);self.assertEqual(r['status'],'draft');self.assertFalse(r['purchase_ready'])
+   self.assertIn('case_gpu_height',r['physical_compatibility']['missing'])
+   gpu.attributes=original
    supply=self.db.scalar(select(StoreOffer).where(StoreOffer.category=='psu'));attrs=json.loads(supply.attributes);attrs.pop('power_connectors');supply.attributes=json.dumps(attrs);self.db.commit()
    r=assemble(request,self.db);self.assertEqual(r['status'],'draft');self.assertFalse(r['purchase_ready']);self.assertEqual(r['compatibility_status'],'unknown')
  def test_psu_power_and_connector_incompatibility_are_explicit(self):

@@ -47,6 +47,7 @@ def useful_build_alternative(current, baseline):
 
 
 def describe_build_choice(variant, baseline, details, target):
+    from app.services.assembly_value import forecast_margin
     from app.services.target_selection import FPS_DECISION_MARGIN
 
     platform = details.get('platform') or {}
@@ -57,6 +58,54 @@ def describe_build_choice(variant, baseline, details, target):
     delta = comparison.get('fps_delta')
     extra_cost = comparison.get('extra_price')
     fps = details.get('fps')
+    role = variant.get('build_role')
+    if variant.get('gaming_fallback'):
+        return None
+    if details.get('game_requirements'):
+        if details.get('reference_status') == 'unknown':
+            return 'Подбор по доступной части рекомендованных требований. Полное соответствие не подтверждено.'
+        if details['below_recommended_reference']:
+            return 'По части характеристик сборка ниже ориентира из рекомендованных требований игры.'
+        return 'При выборе CPU и видеокарты учтены рекомендованные требования игры и полная цена сборки.'
+    if role and variant is baseline:
+        if role == 'balanced' and fps is not None and not variant.get('work_assessment'):
+            reason = (f'Цель {target} FPS достигнута по прогнозу. Учтены цена и запас CPU или RAM.'
+                      if fps >= target else 'Учтены цена и запас CPU или RAM при сопоставимом прогнозе FPS.')
+            if details.get('modeled_limiting_component') == 'GPU':
+                reason += ' По игровой модели результат ограничивает видеокарта.'
+            return reason
+        if role == 'performance' and fps is not None:
+            return 'Приоритет у производительности в выбранной игре в пределах доступных предложений.'
+        if fps is None:
+            return ('Учтены ресурсы для заявленных задач и полная цена.' if variant.get('work_assessment')
+                    else 'Состав подобран по доступным ценам и совместимости.')
+        if fps >= target:
+            return ('Учтены рабочие задачи и стоимость достижения цели.' if variant.get('work_assessment')
+                    else f'Цель {target} FPS по прогнозу при низкой полной стоимости.')
+        peak = variant.get('best_comparable_fps')
+        if peak is not None and peak >= fps + forecast_margin(fps):
+            return 'Доплата за более быстрые варианты велика относительно прироста FPS.'
+        return f'До цели по прогнозу около {max(1, round(target - fps))} FPS.'
+    if role == 'future':
+        resources = variant.get('_selection_resources') or {}
+        base_resources = baseline.get('_selection_resources') or {}
+        if (resources.get('ram_gb') or 0) >= (base_resources.get('ram_gb') or 0) + 16:
+            return 'У этой платформы в найденном комплекте больше RAM.'
+        return 'Для этой платы рассмотрен комплект с процессором с более высоким CPU Mark. Сверьте BIOS и питание перед апгрейдом.'
+    if role == 'work':
+        work, base_work = variant.get('work_assessment') or {}, baseline.get('work_assessment') or {}
+        changes = [label for key, label in (('vram_gb', 'больше видеопамяти'), ('cpu_cores', 'больше ядер'),
+                                            ('ram_gb', 'больше RAM'), ('storage_gb', 'больше места на SSD'))
+                   if work.get(key) and base_work.get(key) and work[key] > base_work[key]]
+        return 'Для рабочих задач • ' + ', '.join(changes) + '.' if changes else 'Выше приоритет для заявленной рабочей нагрузки.'
+    if role == 'environment':
+        backend = (variant.get('work_assessment') or {}).get('backend')
+        return f'Вариант для {backend}. Проверьте поддержку GPU, драйвера и версии программы.' if backend else None
+    if role == 'economy' and variant.get('work_assessment'):
+        work, base_work = variant['work_assessment'], baseline.get('work_assessment') or {}
+        if work.get('vram_gb') and base_work.get('vram_gb') and work['vram_gb'] < base_work['vram_gb']:
+            return f"Меньше затрат. Видеопамять {work['vram_gb']} ГБ ограничивает размер проекта."
+        return 'Меньше затрат при близких возможностях для заявленной нагрузки.'
     if variant is baseline:
         if details.get('basis') != 'target_fps_value_in_budget':
             return None
@@ -84,13 +133,25 @@ def describe_build_choice(variant, baseline, details, target):
 
 def compare_builds(current, baseline):
     from app.services.adaptive_fps import compare_adaptive_results
+    from app.services.assembly_value import forecast_margin
     from app.services.target_selection import FPS_DECISION_MARGIN
 
     price, base_price = current.get('total_price'), baseline.get('total_price')
     fps, base_fps = current.get('fps_result') or {}, baseline.get('fps_result') or {}
     delta = compare_adaptive_results(base_fps, fps)['gain_fps']
+    if current.get('build_role') and 'fps_difference' in current and current.get('game_forecasts'):
+        # Multi-game comparisons use the minimum across the same game set.
+        delta = current['fps_difference']
+    margin = forecast_margin(base_fps.get('average_fps') or 0) if current.get('build_role') else FPS_DECISION_MARGIN
+    def capacity(build):
+        return next(((part.get('quality') or {}).get('capacity_gb')
+                     for part in build.get('parts', []) if part.get('type') == 'storage'), None)
+
+    storage, base_storage = capacity(current), capacity(baseline)
     return {'extra_price': price - base_price if price is not None and base_price is not None else None,
-            'fps_delta': delta, 'fps_kind': fps.get('result_type') if delta is not None else None,
-            'fps_close': delta is not None and abs(delta) <= FPS_DECISION_MARGIN,
+            'fps_delta': round(delta) if delta is not None and current.get('build_role') else delta,
+            'fps_kind': fps.get('result_type') if delta is not None else None,
+            'fps_close': delta is not None and abs(delta) < margin,
+            'storage_gb': storage, 'base_storage_gb': base_storage,
             'socket': (current.get('actual_config') or {}).get('socket'),
             'base_socket': (baseline.get('actual_config') or {}).get('socket')}

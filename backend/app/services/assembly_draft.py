@@ -34,7 +34,7 @@ def observed_rows(db,sources):
             if row.origin=='feed' or row.price_rub>300]
 
 
-def draft_build(payload,db,preferred_source=None):
+def draft_build(payload,db,preferred_source=None,*,search_diagnostics=None):
     rows=observed_rows(db,payload.price_sources)
     from app.services.planning_prices import inventory_scope
     lookup={row.id:row for row in rows}
@@ -62,7 +62,8 @@ def draft_build(payload,db,preferred_source=None):
         if not ids:continue
         try:
             with inventory_scope(rows):
-                result=solve_profiles(payload,db,ids,preferred_source=preferred_source,observed=True)
+                result=solve_profiles(payload,db,ids,preferred_source=preferred_source,observed=True,
+                                      inventory_rows=rows,search_diagnostics=search_diagnostics)
         except HTTPException as error:
             if error.status_code!=400:raise
             continue

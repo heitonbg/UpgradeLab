@@ -179,7 +179,9 @@ class AuthLimitTests(unittest.TestCase):
             self.assertEqual(self.login(self.peer('203.0.113.2')).status_code,401)
             response=self.login(self.peer('203.0.113.3'))
             self.assertEqual(response.status_code,429)
-            self.assertEqual(hash_password.call_count,2)
+            # Each admitted legacy attempt verifies the old hash and performs
+            # the current work factor. The throttled request hashes nothing.
+            self.assertEqual(hash_password.call_count,4)
             self.assertEqual(response.json()['detail']['challenge']['bits'],8)
 
     def test_account_burst_does_not_lock_a_correct_login_from_new_ip(self):
@@ -348,6 +350,24 @@ class AuthLimitTests(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=4) as executor:
             statuses=list(executor.map(attempt,range(4)))
         self.assertEqual(sorted(statuses),[202,202,202,429])
+
+    def test_quota_keeps_charges_when_requests_take_write_lock_out_of_clock_order(self):
+        from datetime import datetime, timedelta
+        from fastapi import HTTPException
+        from app.services import auth_limits
+
+        current = datetime(2026, 12, 8, 12)
+        rule = [('test-recovery-quota', 3, 60)]
+        for offset in (3, 2, 1):
+            with self.sessions() as db, patch.object(auth_limits, 'now', return_value=current + timedelta(seconds=offset)):
+                auth_limits.enforce(db, rule)
+        with self.sessions() as db, patch.object(auth_limits, 'now', return_value=current):
+            with self.assertRaises(HTTPException) as error:
+                auth_limits.enforce(db, rule)
+        self.assertEqual(error.exception.status_code, 429)
+
+        with self.sessions() as db, patch.object(auth_limits, 'now', return_value=current + timedelta(seconds=63)):
+            auth_limits.enforce(db, rule)
 
     def test_reset_token_guessing_is_limited_before_password_update(self):
         replies=[self.client.post('/api/auth/reset-password',json={

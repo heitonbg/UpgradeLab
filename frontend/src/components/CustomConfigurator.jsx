@@ -17,6 +17,11 @@ const inspectionLabels = {
   ram_slots:'Количество слотов памяти', max_ram_gb:'Максимальный объём памяти', cooler_mount:'Крепление кулера',
   case_cooler_height:'Высота кулера и зазор корпуса', case_board_format:'Форм-фактор платы',
   case_psu_format:'Форм-фактор БП', case_gpu_length:'Длина видеокарты',
+  case_gpu_height:'Высота видеокарты', case_gpu_thickness:'Толщина видеокарты',
+  case_gpu_slots:'Слоты видеокарты', case_psu_length:'Длина БП',
+  case_gpu_opposite_drive:'Зазор между диском и видеокартой',
+  case_psu_opposite_drive:'Зазор между диском и БП',
+  case_gpu_power_cable_clearance:'Запас под кабель питания видеокарты',
   psu_insufficient_power:'Мощность блока питания', psu_connectors_insufficient:'Разъёмы питания',
   psu_model_unknown:'Модель БП', psu_revision_unknown:'Ревизия БП',
   psu_connectors_unknown:'Разъёмы БП', gpu_connector_requirements_unknown:'Разъёмы видеокарты',
@@ -81,7 +86,10 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
   useEffect(() => {
     if (!seed) return
     if (seed.build) {
-      setGame(seed.build.game || seed.build.fps_prediction?.game || '')
+      const {build} = seed
+      setGame(build.config?.game || build.game || build.fps_prediction?.game || '')
+      setMode(build.config?.mode || build.mode || '1080p_high')
+      setTarget(build.config?.target_fps ?? build.target_fps ?? '')
       updateParts(seed.build.parts.map(part => ({
         category: categories[categoryIds.indexOf(part.type)] || 'Другое',
         name: part.name,
@@ -172,6 +180,12 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
     setPicker(null)
     setMessage('Деталь добавлена в список покупок.')
   }
+  async function saveManual(){
+    try {
+      await request('/api/assemble/manual-save', {method:'POST', body:JSON.parse(checkKey)})
+      setMessage('Сборка сохранена в аккаунте.')
+    } catch(error) { setMessage(error.message) }
+  }
   async function share(){
     const snapshot = parts.map(({category,name,price,url,image_url,quantity}, index)=>({category,name,price:inspection ? inspection.prices[index]?.unit_price : price,url,image_url,quantity:quantity || 1}))
     try { await saveAndShareBuild({v:1,parts:snapshot, ...(inspection ? {game:game.slice(0,100) || null, fps:inspection.prediction?.average_fps ?? null} : {})});setMessage('Сборка сохранена. Ссылка скопирована.') }
@@ -231,15 +245,16 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
         {checkKey&&check?.key!==checkKey&&<p className="field-hint" role="status">Пересчитываем сборку…</p>}
         {checkKey&&check?.key===checkKey&&check.error&&<p role="status">Серверная проверка недоступна.</p>}
         {inspection&&<div aria-live="polite">
-          <p>{inspection.compatibility==='incompatible' ? 'Обнаружена несовместимость' :
-            inspection.compatibility==='compatible' ? 'Известные проверки пройдены' : 'Совместимость требует уточнения'}</p>
+          {inspection.compatibility==='incompatible' && <p>Обнаружена несовместимость</p>}
+          {inspection.compatibility==='compatible' && <p>Известные проверки пройдены</p>}
           {!!inspection.issues.length&&<details open={inspection.compatibility==='incompatible'}>
             <summary>Проверки комплектующих</summary>
-            <ul>{inspection.issues.map(({code,status})=><li key={code}>{inspectionLabel(code)} · {status==='incompatible'?'несовместимо':'уточнить'}</li>)}</ul>
+            <ul>{inspection.issues.map(({code,status,facts})=><li key={code}>
+              {inspectionLabel(code)} · {status==='incompatible'?'несовместимо':'уточнить'}
+              {facts?.limit_mm!=null&&` · деталь ${facts.actual_mm} мм, предел ${facts.limit_mm} мм`}
+            </li>)}</ul>
           </details>}
-          {inspection.missing.length===0&&<p className="field-hint">
-            {inspection.purchase_ready ? 'Сборка готова к покупке' : 'Перед покупкой уточните цены, наличие и совместимость.'}
-          </p>}
+          {inspection.purchase_ready&&<p className="field-hint">Сборка готова к покупке</p>}
           {inspection.power?.required_watts!=null&&<p>Минимальный ориентир для БП · {inspection.power.required_watts} Вт</p>}
           {game&&<p>{inspection.prediction?.average_fps!=null
             ? inspection.prediction.result_label+' · '+inspection.prediction.average_fps+' FPS'
@@ -259,7 +274,7 @@ export function CustomConfigurator({ seed, onSeedConsumed }) {
         </details>}
         <label className="custom-progress">Заполнено {filledSlots} из 8 категорий<progress max="8" value={filledSlots}/></label>
     {message&&<p role="status" className="field-hint">{message}</p>}
-      {shared&&<p className="field-hint">Снимок от {new Date(shared.created_at).toLocaleString('ru-RU')}{shared.snapshot.game?` · ${shared.snapshot.game}`:''}{shared.snapshot.fps!=null?` · прогноз ${shared.snapshot.current_fps!=null?shared.snapshot.current_fps+' → ':''}${shared.snapshot.fps} FPS`:''}. Данные пользователя, не подтверждённые предложения.</p>}<div className="result-actions"><button type="button" className="secondary-btn" disabled={!parts.length || Boolean(checkKey && !inspection)} onClick={share}>Поделиться сборкой</button><button type="button" className="text-btn" disabled={!parts.length} onClick={()=>{updateParts([]);setMessage('Сборка очищена.')}}>Очистить</button></div>
+      {shared&&<p className="field-hint">Снимок от {new Date(shared.created_at).toLocaleString('ru-RU')}{shared.snapshot.game?` · ${shared.snapshot.game}`:''}{shared.snapshot.fps!=null?` · прогноз ${shared.snapshot.current_fps!=null?shared.snapshot.current_fps+' → ':''}${shared.snapshot.fps} FPS`:''}. Данные пользователя, не подтверждённые предложения.</p>}<div className="result-actions"><button type="button" className="secondary-btn" disabled={!parts.length || Boolean(checkKey && !inspection)} onClick={share}>Поделиться сборкой</button>{!shared&&checkKey&&<button type="button" className="secondary-btn" disabled={!inspection} onClick={saveManual}>Сохранить в аккаунте</button>}<button type="button" className="text-btn" disabled={!parts.length} onClick={()=>{updateParts([]);setMessage('Сборка очищена.')}}>Очистить</button></div>
       {!!parts.length&&<details className="shopping-checklist">
         <summary>Список покупок по магазинам</summary>
         {groups.map(({ source,items })=><div key={source}><h3>{source}</h3><ul>{items.map((part,index)=><li key={index}>{part.name}{partQuantity(part)>1&&` × ${partQuantity(part)}`} · {partPriceKnown(part.price)?money(part.price*partQuantity(part)):'цена не указана'}</li>)}</ul></div>)}

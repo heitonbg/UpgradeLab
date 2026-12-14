@@ -4,12 +4,6 @@ import { Icon } from '../ui/Icon'
 import { Button } from '../ui/Button'
 
 const storeNames = Object.fromEntries(STORES)
-const slots = [
-  ['CPU','Процессор','chip'], ['GPU','Видеокарта','gpu'],
-  ['motherboard','Материнская плата','chip'], ['memory','Оперативная память','chip'],
-  ['storage','SSD','drive'], ['psu','Блок питания','shield'],
-  ['case','Корпус','box'], ['cooler','Кулер','fan'],
-]
 const rub = value => `${Number(value || 0).toLocaleString('ru-RU')} ₽`
 
 export function AssemblyPriceNotice({ draft, note }) {
@@ -46,31 +40,48 @@ export function AssemblySearchSummary({ report }) {
   </details>
 }
 
-export function AssemblyPartialResult({ data, onRetry, onEdit }) {
-  const parts = Object.fromEntries((data.parts || []).map(part => [part.type, part]))
-  const missing = Object.fromEntries((data.missing_parts || []).map(part => [part.type, part]))
-  const count = data.parts?.length || 0
+const partialReasons = {
+  insufficient_budget: 'Даже сумма самых дешёвых подходящих позиций превышает ваш бюджет.',
+  insufficient_offers: 'Для части обязательных деталей нет актуальных предложений на выбранных площадках.',
+  insufficient_characteristics: 'В предложениях не хватает характеристик для проверки совместимости.',
+  insufficient_local_catalog: 'В доступных каталогах недостаточно сведений для полной сборки.',
+  request_filters: 'Некоторые подходящие предложения не проходят выбранные ограничения.',
+  search_limited: 'Поиск достиг лимита времени или числа кандидатов. Другие совместимые варианты возможны.',
+  compatible_build_not_found: 'Среди проверенных предложений пока не найден полный совместимый комплект.',
+}
+
+export function AssemblyPartialResult({ data, onRetry, onEdit, showFullShortfall = true }) {
+  const parts = data.parts || []
+  const missing = data.missing_parts || []
   const plan = data.budget_plan
-  const visibleSlots = data.integrated_graphics ? slots.filter(([type]) => type !== 'GPU') : slots
-  const totalSlots = visibleSlots.length
+  const reason = partialReasons[data.reason_code || data.reason] || partialReasons.compatible_build_not_found
   return <section className="panel assembly-partial result-reveal" aria-labelledby="partial-build-title">
-    <header><span className="section-icon"><Icon name="box" size={23}/></span><div><p className="eyebrow">Ваш план сборки</p><h2 id="partial-build-title">{data.integrated_graphics ? 'ПК для учёбы и повседневной работы' : count ? 'Нашли часть комплектующих' : 'Пока недостаточно предложений'}</h2></div><span className="assembly-count"><strong>{count}</strong> / {totalSlots} категорий</span></header>
-    {data.integrated_graphics && <p className="field-hint">{data.gaming_fallback && 'В этом бюджете предлагаем ПК для базовых задач. '}Для браузера, документов, видеосвязи и программирования. Отдельную видеокарту покупать не нужно.</p>}
-    <div className="assembly-progress" role="progressbar" aria-label="Категории с найденными предложениями" aria-valuemin={0} aria-valuemax={totalSlots} aria-valuenow={count}><span style={{width:`${count / totalSlots * 100}%`}}/></div>
-    {plan&&<div className="assembly-budget-overview"><div><span>На весь системный блок</span><strong>{rub(plan.budget)}</strong></div><div><span>Найденные детали</span><strong>{rub(plan.known_parts_subtotal)}</strong></div><div><span>Остаётся на поиск</span><strong>{rub(plan.budget_remaining)}</strong></div></div>}
-    {Object.values(data.catalog_states || {}).includes('historical')&&<p className="field-hint">У части магазинов прайс устарел. Эти цены не участвуют в подборе.</p>}
-    <p>Полная совместимая сборка пока не подтверждена. Найденные предложения сохранены ниже; недостающие детали можно поискать в Regard или на бирже. Справочные цены вместо предложений не подставляются.</p>
-    {plan&&<p className="field-hint">Бюджеты пустых категорий — план расходов, а не цены товаров. Их сумма вместе с найденными деталями учитывается в общем бюджете. Доставка оплачивается отдельно; доступность товара в вашем городе и возможность доставки не подтверждены.</p>}
-    <div className="assembly-slot-grid">{visibleSlots.map(([type,label,icon],index)=>{
-      const part = parts[type]
-      const gap = missing[type]
-      return <article className={`assembly-slot ${part?'has-offer':'needs-offer'}`} key={type}>
-        <header><span className="slot-icon"><Icon name={icon} size={19}/></span><div><small>{String(index+1).padStart(2,'0')}</small><h3>{label}</h3></div><span className="slot-state">{part?'Предложение':'Нужно найти'}</span></header>
-        {part?<><strong className="slot-model">{part.name}</strong><div className="slot-price">{rub(part.price)}<small>{part.price_source}</small></div><PartPriceEvidence part={part}/><a className="slot-primary-link" href={part.price_url} target="_blank" rel="noopener noreferrer">Открыть предложение <Icon name="arrow" size={14}/></a></>:<><strong className="slot-model">{gap?.query || 'Подходящая модель ещё не найдена'}</strong><p className="slot-hint">{gap?.observed_min_price ? `Есть наблюдения от ${rub(gap.observed_min_price)}. ` : ''}{missingPartNotice(gap)}{gap?.delivery_reference_price_rub > 0 && <> Ориентир по предложениям с доставкой: {rub(gap.delivery_reference_price_rub)}.{gap.delivery_cost_unknown && ' Стоимость доставки неизвестна.'}</>}</p>{gap?.planning_reserve_rub>0&&<div className="slot-price">Плановый резерв: {rub(gap.planning_reserve_rub)}<small>бюджет категории, не цена товара</small></div>}{gap?.planning_advice&&<p className="slot-hint">{gap.planning_advice}</p>}{Boolean(gap?.links?.length)&&<details className="slot-store-links"><summary>Где можно поискать</summary><div>{gap.links.filter(link=>STORES.some(([id])=>id===link.source)).map(link=><a key={link.source} href={link.url} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}</div></details>}</>}
-      </article>
-    })}</div>
+    <header>
+      <span className="section-icon"><Icon name="box" size={23}/></span>
+      <h2 id="partial-build-title">{parts.length ? 'Нашли часть комплектующих' : 'Полная сборка пока не найдена'}</h2>
+    </header>
+    <p>{reason}</p>
+    {showFullShortfall&&data.found_full_build_shortfall_rub>0&&<p>Для найденного полного варианта нужно добавить {rub(data.found_full_build_shortfall_rub)}.</p>}
+    {Object.values(data.catalog_states || {}).includes('historical')&&<p className="field-hint">У части магазинов прайс устарел.</p>}
+    {parts.length>0?<><div className="assembly-budget-overview">
+      {plan&&<div><span>Найденные детали</span><strong>{rub(plan.known_parts_subtotal)}</strong></div>}
+      {plan&&<div><span>Остаётся на поиск</span><strong>{rub(plan.budget_remaining)}</strong></div>}
+    </div>
+    <ul className="assembly-found-parts">{parts.map(part=><li key={part.type}>
+      <strong>{part.name}</strong><span>{rub(part.price)} · {part.price_source}</span>
+      <PartPriceEvidence part={part}/>
+      {part.price_url&&<a href={part.price_url} target="_blank" rel="noopener noreferrer">Открыть предложение ↗</a>}
+    </li>)}</ul></>:<p className="field-hint">
+      {data.reason_code==='insufficient_budget'?'Увеличьте бюджет или смягчите требования к сборке.':'Попробуйте другие площадки или измените параметры поиска.'}
+    </p>}
+    {missing.length>0&&<details className="field-hint assembly-reason">
+      <summary>Каких деталей не хватает</summary>
+      <ul>{missing.map(gap=><li key={gap.type}><strong>{gap.label || gap.type}.</strong> {missingPartNotice(gap)}
+        {gap.observed_min_price>0&&<span> Предложения от {rub(gap.observed_min_price)}.</span>}
+        {gap.delivery_reference_price_rub>0&&<span> Ориентир с доставкой — {rub(gap.delivery_reference_price_rub)}.{gap.delivery_cost_unknown?' Стоимость доставки неизвестна.':''}</span>}
+      </li>)}</ul>
+    </details>}
     <AssemblySearchSummary report={data.search_report}/>
-    <details className="field-hint assembly-reason"><summary>Что осталось проверить</summary><p>{data.reason}</p><p>{data.note}</p></details>
     <div className="result-actions"><Button type="button" onClick={onRetry}><Icon name="refresh" size={16}/>Повторить поиск</Button><Button type="button" variant="secondary" onClick={onEdit}>Изменить параметры</Button></div>
   </section>
 }

@@ -17,6 +17,7 @@ from app.services.cpu_requirements import resolve_cpu_requirement
 from app.services.external_fps_model import package
 from app.services.hardware_matching import model_key
 from app.services.performance import FRAME_TIME_OVERLAP_COST, combined_frame_rate
+from app.services.selection_cache import memoized_check
 
 MODEL_VERSION = "requirements_anchored_v2_experimental"
 DEFAULT_ALPHA = 0.25
@@ -68,6 +69,7 @@ def _explicit_vram(name: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
+@memoized_check
 def resolve_gpu_requirement(text: str | None, gpu_catalog: Iterable[Any]) -> dict[str, Any]:
     """Resolve every listed GPU alternative to an exact local model.
 

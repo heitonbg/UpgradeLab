@@ -21,6 +21,14 @@ class PerformanceFrontierTests(unittest.TestCase):
         ],120)
         self.assertEqual(result[0]["key"],"fast")
         self.assertNotIn("platform-gpu",[row["key"] for row in result])
+        self.assertNotIn("overspend", [row["key"] for row in result])
+
+    def test_platform_upgrade_keeps_meaningful_gain_above_target(self):
+        from app.services.upgrade_platforms import rational_platform_options
+
+        candidates = [dict(key=key, price=price, fps=fps, gain=fps-70, selection_allowed=True)
+                      for key, price, fps in [('base', 38000, 120), ('higher', 47000, 144)]]
+        self.assertEqual([row['key'] for row in rational_platform_options(candidates, 120)], ['base', 'higher'])
 
     def test_source_priority_is_independent_of_input_order(self):
         from app.services.upgrade_platforms import rational_platform_options

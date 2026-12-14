@@ -1,20 +1,21 @@
-import { request } from '../../api/client'
 import { useRequirementsRefresh } from '../../hooks/useSteamRequirements'
 import { useState } from 'react'
 import { calculateUpgrade } from '../../api/calculate'
+import { runSearch } from '../../api/searchJobs'
+import { useSearchJob } from '../../hooks/useSearchJob'
 import { Spinner } from '../ui/Spinner'
 import { CalculatorForm } from './CalculatorForm'
 import { CalculatorResult } from './CalculatorResult'
 import { AdditionalUpgrades } from './AdditionalUpgrades'
 import { LoadingPanel } from '../ui/LoadingPanel'
-import { BottleneckLesson } from './BottleneckLesson'
 import { UpgradeChoices } from './UpgradeChoices'
+import { offerLink } from '../../lib/shoppingList'
 
 export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnMarketplace, onSaveBuild, onExit, active = true }) {
   const [result, setResult] = useState(null)
   const [workResult,setWorkResult]=useState(null)
   const [loading, setLoading] = useState(false)
-  const searchProgress = 'Проверяем доступные варианты под выбранные задачи.'
+  const search = useSearchJob()
   const [error, setError] = useState(null)
   const [choicesOpen, setChoicesOpen] = useState(false)
   const [resaleMode, setResaleMode] = useState('component')
@@ -101,9 +102,10 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
       }
       if (workPurpose) {
         try {
-          setWorkResult(await request('/api/calculate/work',{method:'POST',body:{...payload,purpose:workPurpose,task_description:taskDescription}}))
+          setWorkResult(await search.run(options=>runSearch('calculate_work',
+            {...payload,purpose:workPurpose,task_description:taskDescription},{...options,withSelection:true})))
         } catch (error) {
-          if (!gaming) throw error
+          if (!gaming || ['AbortError','SearchCancelled'].includes(error.name)) throw error
           setWorkResult({error:error.message})
         }
       }
@@ -112,7 +114,7 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
         setResult(null)
         return true
       }
-      const data = await calculateUpgrade(payload)
+      const data = await search.run(options=>calculateUpgrade(payload,options))
       const cpu = cpus.find((c) => c.id === finalCpuId)
       const gpu = gpus.find((g) => g.id === finalGpuId)
       const ram = rams.find((r) => r.id === Number(ramId))
@@ -129,7 +131,7 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
         game,
         graphicsMode: mode,
       })
-      setChoicesOpen(Boolean(data.alternatives?.length) && data.current_fps < targetFps)
+      setChoicesOpen((data.alternatives?.length || 0) > 1 && data.current_fps < targetFps)
       return true
     } catch (e) {
       setError(e.message ?? 'Не удалось рассчитать')
@@ -147,7 +149,7 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
       const config = { ...result.config, refresh_avito_prices: false,
         selected_upgrade_id: choice.kind === 'platform' ? null : choice.id,
         selected_platform: choice.kind === 'platform' ? choice.platform_selection : null }
-      const data = await calculateUpgrade(config)
+      const data = await search.run(options=>calculateUpgrade(config,options))
       setResult(previous => ({ ...previous, ...data, config,
         price_search_status: previous.price_search_status,
         price_search_summary: previous.price_search_summary }))
@@ -165,7 +167,7 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
       const config={...result.config, sell_mode:platform?'budget_only':'budget_plus_sell', expected_sale_price:platform?null:price,
         refresh_avito_prices:false, selected_upgrade_id:null, selected_platform:null}
       config.expected_platform_sale_price=platform?price:null
-      const data=await calculateUpgrade(config)
+      const data=await search.run(options=>calculateUpgrade(config,options))
       setResult(previous=>({...previous,...data,config,
         price_search_status:previous.price_search_status,
         price_search_summary:previous.price_search_summary}))
@@ -196,15 +198,21 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
         </div>
       )}
 
-      {loading && <LoadingPanel title="Рассчитываем апгрейд" description={searchProgress}/>}
+      {loading && <LoadingPanel title="Рассчитываем апгрейд" description={search.progress}
+        onCancel={search.canCancel?search.cancel:null} cancelError={search.cancelError}/>}
       {workResult && !loading && <section className="panel builder-step">
         <h2>Апгрейд для работы</h2>
         {workResult.error ? <p role="alert">{workResult.error}</p> : <>
           {workResult.detected_workloads?.length > 0 && <p className="field-hint">Учтённые задачи · {workResult.detected_workloads.join(', ')}</p>}
-          {workResult.options.length ? <ul>{workResult.options.map(item=><li key={item.type}>
-            <strong>{item.name}</strong> · {item.price.toLocaleString('ru-RU')} ₽ ({item.price_source}) · +{item.gain_percent}% по {item.type==='CPU'?'CPU Mark':'G3D Mark'}
-          </li>)}</ul> : <p>В выбранных источниках нет более производительной детали в этом бюджете.</p>}
-          {workResult.options.length>0 && <p className="field-hint">Это отдельные варианты замены. Перед покупкой проверьте плату, BIOS, охлаждение и питание. Баллы отражают синтетический тест.</p>}
+          {workResult.options.length ? <div className="upgrade-choice-grid">{workResult.options.map((item,index)=><article className="upgrade-choice-card" key={`${item.type}-${item.offer_id||item.name}`}>
+            <p className="eyebrow">{item.type==='bundle'?'Комплект модернизации':item.type==='memory'?'Память':item.type==='CPU'?'Процессор':'Видеокарта'}</p>
+            <h3>{item.name}</h3><div className="upgrade-choice-price"><strong>{item.price.toLocaleString('ru-RU')} ₽</strong></div>
+            <p>{item.benefit || `Аппаратный балл выше примерно на ${item.gain_percent}%. Скорость конкретных программ не измерялась.`}</p>
+            {item.parts?.length>1&&<ul>{item.parts.map(part=><li key={part.type}>{part.name} · {part.price.toLocaleString('ru-RU')} ₽</li>)}</ul>}
+            {offerLink(item.price_url)&&<a href={offerLink(item.price_url)} target="_blank" rel="noopener noreferrer">Открыть предложение ↗</a>}
+            <div className="result-actions"><button type="button" className="secondary-btn" onClick={()=>onSaveBuild({selection:{...workResult.selection,alternative:index}})}>Сохранить вариант</button></div>
+          </article>)}</div> : <p>В выбранных источниках нет подходящего предложения в этом бюджете.</p>}
+          {workResult.options.length>0 && <p className="field-hint">Перед покупкой проверьте совместимость, наличие и цену выбранных деталей.</p>}
           {workResult.memory_hint && <p>{workResult.memory_hint}</p>}
         </>}
       </section>}
@@ -225,7 +233,6 @@ export function CalculatorSection({ cpus, gpus, rams, hardwareLoading, onFindOnM
             revealParts={revealUpgradeParts}
             onPartsRevealed={() => setRevealUpgradeParts(false)}
           />
-          <BottleneckLesson result={result}/>
           <UpgradeChoices open={choicesOpen} choices={result.alternatives || []} targetFps={result.target_fps} currentFps={result.current_fps} onSelect={selectChoice} onClose={() => setChoicesOpen(false)} resaleNotice={result.resale_notice} onResolveResale={editResale}/>
           
           {/* Дополнительные улучшения */}

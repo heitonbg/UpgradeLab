@@ -52,11 +52,12 @@ def storage_status(board,drive):
     return {'status':'unknown','reason':'storage_slot_evidence_missing'}
 
 @memoized_check
-def psu_status(offer, cpu=None, gpu=None):
+def psu_status(offer, cpu=None, gpu=None, *, gpu_offer=None):
     from app.services.component_quality import quality_check
     from app.services.assembly_policy import psu_requirement
+    from app.services.physical_fit import manufacturer_fit_spec
 
-    required = psu_requirement(cpu, gpu) if cpu is not None and gpu is not None else None
+    required = psu_requirement(cpu, gpu, gpu_offer=gpu_offer) if cpu is not None and gpu is not None else None
     result = {'required_watts': required} if required is not None else {}
     quality, reason = quality_check(offer)
     if not quality:
@@ -67,10 +68,25 @@ def psu_status(offer, cpu=None, gpu=None):
     if required is not None and quality['watts'] < required:
         return {**result, 'status': 'incompatible', 'reason': 'psu_insufficient_power'}
 
+    from app.services.gpu_specs import card_specs
+    card = card_specs(getattr(gpu_offer, 'name', ''))
+    # MSI's A650BN specification lists two PCI-E 6+2 plugs and no native 16-pin.
+    if quality['model'] == 'MSI MAG A650BN' and card.get('adapter_8pin_count', 0) > 2:
+        return {**result, 'status': 'incompatible', 'reason': 'psu_connectors_insufficient'}
     attributes = json.loads(offer.attributes)
     try:
         connectors = Connectors.model_validate(attributes.get('power_connectors'))
     except (ValueError, TypeError):
+        connectors = None
+    gpu_fact = manufacturer_fit_spec(gpu_offer, 'gpu') if gpu_offer is not None else None
+    gpu_connectors = (gpu_fact or {}).get('values', {}).get('power_connectors')
+    if connectors is None and gpu_connectors:
+        supply_fact = manufacturer_fit_spec(offer, 'psu')
+        supply = (supply_fact or {}).get('values', {})
+        pcie = gpu_connectors.get('pcie_8pin')
+        if type(pcie) is int and type(supply.get('pcie_6plus2_count')) is int and supply['pcie_6plus2_count'] < pcie:
+            return {**result, 'status': 'incompatible', 'reason': 'psu_connectors_insufficient'}
+    if connectors is None:
         return {**result, 'status': 'unknown', 'reason': 'psu_connectors_unknown'}
     if ' '.join(connectors.applies_to.casefold().split()) != ' '.join(offer.name.casefold().split()):
         return {**result, 'status': 'unknown', 'reason': 'psu_connector_profile_model_mismatch'}
@@ -78,6 +94,11 @@ def psu_status(offer, cpu=None, gpu=None):
         return {**result, 'status': 'incompatible', 'reason': 'psu_connectors_insufficient'}
 
     requirements = attributes.get('system_connector_requirements')
+    if card.get('native_16pin') or gpu_connectors and '16pin' in gpu_connectors:
+        return {**result, 'status': 'unknown', 'reason': 'gpu_16pin_cable_requires_check'}
+    if gpu_connectors and 'pcie_8pin' in gpu_connectors:
+        if connectors.pcie_6plus2 < gpu_connectors['pcie_8pin']:
+            return {**result, 'status': 'incompatible', 'reason': 'psu_connectors_insufficient'}
     if not isinstance(requirements, dict) or not requirements.get('basis'):
         return {**result, 'status': 'unknown', 'reason': 'gpu_connector_requirements_unknown'}
     if gpu is not None and (requirements.get('gpu_model') != gpu.name

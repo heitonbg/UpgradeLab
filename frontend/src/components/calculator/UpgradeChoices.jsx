@@ -4,6 +4,9 @@ import { Button } from '../ui/Button'
 import { upgradeTargetText } from '../../lib/performance'
 import { AdaptiveFpsDetails } from './FpsEvidence'
 
+const partLabels = { CPU: 'Процессор', GPU: 'Видеокарта', motherboard: 'Материнская плата',
+  memory: 'Оперативная память', psu: 'Блок питания', cooler: 'Кулер', case: 'Корпус' }
+
 export function PriceEvidence({ quote, hideLink = false, compact = false }) {
   if (!quote?.avg_price) return <small>Цена пока не найдена.</small>
   const count = quote.sample_count || 1
@@ -44,7 +47,7 @@ export function UpgradeChoices({ open, choices, targetFps, currentFps, onSelect,
       {choice.no_local_offers && <p className="field-hint">В вашем городе подходящих предложений не найдено.{choice.delivery_reference_price_rub > 0 && <> Ориентир по предложениям с доставкой: {Number(choice.delivery_reference_price_rub).toLocaleString('ru-RU')} ₽. Уточните стоимость доставки.</>}</p>}
       {choice.platform_only && <p className="field-hint">Видеокарта остаётся. По прогнозу заметного прироста FPS в этой игре не ожидается.</p>}
       {!choice.no_local_offers && <div className="upgrade-choice-price">{(choice.upgrade_price?.avg_price || choice.avg_price || choice.price) > 0 ? <><strong>{Number(choice.upgrade_price?.avg_price || choice.avg_price || choice.price).toLocaleString('ru-RU')} ₽</strong>{choice.kind === 'platform' ? <small>Сумма за комплект</small> : <PriceEvidence quote={choice.upgrade_price || choice.price_quote || {avg_price:choice.avg_price || choice.price,price_source:'Предварительная оценка'}} hideLink compact/>}</> : <small>Цена неизвестна — стоимость и соответствие бюджету не подтверждены.</small>}</div>}
-      {choice.kind === 'platform' && <details className="upgrade-package"><summary>Состав комплекта</summary><ul className="upgrade-package-parts">{choice.parts.filter(part=>part.type!=='CPU'||part.name!==choice.name).map(part=><li key={part.type}><span>{part.type === 'CPU' ? 'Процессор' : part.type === 'motherboard' ? 'Материнская плата' : part.type === 'memory' ? 'Оперативная память' : part.type === 'GPU' ? 'Видеокарта' : part.type === 'psu' ? 'Блок питания' : 'Кулер'}</span><strong>{part.name}</strong></li>)}</ul>
+      {choice.kind === 'platform' && <details className="upgrade-package"><summary>Состав комплекта</summary><ul className="upgrade-package-parts">{choice.parts.filter(part=>part.type!=='CPU'||part.name!==choice.name).map(part=><li key={part.type}><span>{partLabels[part.type] || part.type}</span><strong>{part.name}</strong></li>)}</ul>
         {choice.retained_parts?.length > 0 && <p className="field-hint">Остаются {choice.retained_parts.map(part=>part.name).join(', ')}.</p>}
         <p className="field-hint">Перед покупкой проверьте BIOS{choice.compatibility_checks?.physical?.status !== 'compatible' && ', габариты корпуса'}{choice.compatibility_checks?.power?.status !== 'compatible' && ', характеристики БП'}.</p>
       </details>}

@@ -89,6 +89,71 @@ class FpsGateTests(unittest.TestCase):
         weak_cpu=predict(Obj(name='Unknown CPU',raw_score=1000),self.gpu,'CS2',preset='low')
         weak_gpu=predict(self.cpu,Obj(name='Unknown GPU',raw_score=100,vram=None),'CS2',preset='low')
         self.assertEqual(weak_cpu['limiting_component'],'CPU');self.assertEqual(weak_gpu['limiting_component'],'GPU')
+
+    def test_cs2_fallback_cpu_mark_uses_the_measured_reference_cpu(self):
+        import json
+        from pathlib import Path
+        from app.schemas.calculate import CalcMode, GameName
+        from app.services.performance import cpu_capacity
+
+        seed_path = Path(__file__).resolve().parents[1] / 'seed_data.json'
+        seed = json.loads(seed_path.read_text(encoding='utf-8'))
+        reference_mark = next(row['score'] for row in seed['cpus']
+                              if row['name'] == 'AMD Ryzen 5 5600')
+        measured_reference = cpu_capacity(reference_mark, 'AMD Ryzen 5 5600',
+                                          GameName.CS2, CalcMode.MODE_1080P_LOW)
+        fallback_at_reference_mark = cpu_capacity(reference_mark, 'Unlisted CPU',
+                                                  GameName.CS2, CalcMode.MODE_1080P_LOW)
+        self.assertAlmostEqual(fallback_at_reference_mark, measured_reference)
+
+    def test_cs2_real_cpu_marks_use_one_gpu_and_the_same_profile(self):
+        import json
+        from pathlib import Path
+        from app.schemas.calculate import CalcMode, GameName
+        from app.services.performance import estimate_profile_fps
+
+        seed_path = Path(__file__).resolve().parents[1] / 'seed_data.json'
+        seed = json.loads(seed_path.read_text(encoding='utf-8'))
+        cpus = {row['name']: row for row in seed['cpus']}
+        gpu = next(row for row in seed['gpus'] if row['name'] == 'GeForce RTX 5060')
+        estimates = {
+            name: estimate_profile_fps(cpus[name]['score'], gpu['score'], gpu['name'],
+                                       GameName.CS2, CalcMode.MODE_1080P_LOW, name)
+            for name in ('Intel Core i5-12400F', 'Intel Core i5-13600K')
+        }
+        self.assertEqual(estimates, {'Intel Core i5-12400F': 368, 'Intel Core i5-13600K': 412})
+        self.assertLess(estimates['Intel Core i5-12400F'], estimates['Intel Core i5-13600K'])
+
+    def test_cs2_cpu_references_keep_tested_and_borrowed_models_separate(self):
+        from app.services.performance import cs2_cpu_reference
+
+        for name, anchor, fps, kind in (
+            ('Intel Core i5-13600K', 'i513600k', 670.9, 'same_cpu'),
+            ('Intel Core i5-14400F', 'i514400f', 455.3, 'same_cpu'),
+            ('Intel Core i5-12600KF', 'i512600k', 512.4, 'related_cpu'),
+            ('AMD Ryzen 9 5900X', 'ryzen95950x', 614.9, 'related_cpu'),
+            ('AMD Ryzen 9 5950X', 'ryzen95950x', 614.9, 'same_cpu'),
+        ):
+            with self.subTest(cpu=name):
+                result = cs2_cpu_reference(name)
+                self.assertEqual((result['anchor'], result['source_fps'], result['kind']),
+                                 (anchor, fps, kind))
+        self.assertIsNone(cs2_cpu_reference('Intel Core i5-12400F'))
+
+    def test_fallback_cpu_mark_curve_is_monotone_for_all_game_profiles(self):
+        from app.core.constants import GAME_PROFILES
+        from app.services.performance import estimate_profile_fps
+
+        scores = (1000, 5000, 10000, 19512, 21488, 37425, 60000, 100000)
+        for game, modes in GAME_PROFILES.items():
+            for mode in modes:
+                with self.subTest(game=game, mode=mode):
+                    estimates = [estimate_profile_fps(
+                        score, 10_000_000, 'Unknown audit GPU', game, mode, 'Unknown audit CPU')
+                        for score in scores]
+                    self.assertTrue(all(left <= right for left, right in zip(estimates, estimates[1:])),
+                                    (game, mode, estimates))
+
     def test_no_cpu_or_gpu_score_no_prediction(self):
         self.assertIsNone(predict(Obj(name='Unknown',raw_score=0),self.gpu,'CS2')['average_fps'])
 

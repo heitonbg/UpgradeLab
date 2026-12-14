@@ -40,6 +40,29 @@ class CatalogImportTests(unittest.TestCase):
       if fixture:
        with fixture_catalog():return list(available_offers(db))
       return list(available_offers(db))
+ def test_components_update_keeps_rows_absent_from_smaller_sheet(self):
+    config = {**schema('csv'), 'complete': True}
+    self.write(config=config)
+    self.apply()
+    self.write(values=rows()[:1], config=config)
+    with self.assertRaisesRegex(CatalogError, 'suspicious_assortment_shrink'):
+      self.apply()
+    self.apply(update_only=True)
+    with Session(self.engine) as db:
+      products = list(db.scalars(select(CatalogProduct)))
+      self.assertEqual(len(products), 8)
+      self.assertFalse(any(json.loads(item.payload).get('missing_from_feed') for item in products))
+
+ def test_server_reuses_its_plan_only_if_file_is_unchanged(self):
+    plan = self.prepare()
+    original = self.file.read_bytes()
+    self.file.write_bytes(original + b'\n')
+    with self.assertRaisesRegex(CatalogError, 'prepared_input_changed'):
+      self.apply(plan, _reuse_prepared=True)
+    self.file.write_bytes(original)
+    with patch('app.services.catalog_import.read_table', side_effect=AssertionError('Already parsed')):
+      self.assertEqual(self.apply(plan, _reuse_prepared=True)['materialized_offers'], 8)
+
  def test_csv_preview_is_readonly_and_apply_finds_gpu(self):
     plan=self.prepare();self.assertEqual(plan['report']['accepted'],8);self.assertEqual(plan['report']['publishable'],8)
     self.assertEqual(self.offers(),[])
@@ -108,6 +131,48 @@ class CatalogImportTests(unittest.TestCase):
     for decimal,thousands,value,expected in [(',',' ','12 345,00','12345.00'),(',','.','12.345,67','12345.67'),('.',',','12,345.67','12345.67')]:
       config=schema();config.update(decimal_separator=decimal,thousands_separator=thousands)
       self.assertEqual(str(parse_money(value,CatalogSchema(**config))),expected)
+ def test_ruble_symbol_keeps_price_in_rubles(self):
+    values=rows();values[0][4]='₽';self.write(values)
+    self.assertEqual(self.prepare()['report']['publishable'],8)
+
+ def test_gpu_with_conflicting_structured_vram_is_ambiguous(self):
+    from app.services.catalog_import import model_match
+    from types import SimpleNamespace
+    hardware=[SimpleNamespace(id=1,type='GPU',name='GeForce RTX 5060 Ti 8GB',vram=8),
+              SimpleNamespace(id=2,type='GPU',name='GeForce RTX 5060 Ti 16GB',vram=16)]
+    row={'category':'GPU','title':'Видеокарта GeForce RTX 5060 Ti 16 ГБ',
+         'attributes':{'vram_gb':8}}
+    self.assertEqual(model_match(hardware,row),(None,'ambiguous'))
+
+ def test_gpu_unknown_capacity_allows_unique_model_link_without_overwriting_specs(self):
+    from app.services.catalog_import import model_match
+    from types import SimpleNamespace
+
+    hardware = [SimpleNamespace(id=1, type='GPU', name='GeForce GT 730', vram=None)]
+    row = {'category': 'GPU', 'title': 'Видеокарта GeForce GT 730 2 ГБ',
+           'attributes': {'vram_gb': 2}}
+    self.assertEqual(model_match(hardware, row), (1, 'matched'))
+    self.assertIsNone(hardware[0].vram)
+    hardware[0].vram = 4
+    self.assertEqual(model_match(hardware, row), (None, 'unmatched'))
+
+ def test_radeon_gre_suffix_does_not_match_the_base_gpu(self):
+    from app.services.catalog_import import model_match
+    from types import SimpleNamespace
+
+    hardware = [SimpleNamespace(id=1, type='GPU', name='Radeon RX 9070', vram=16),
+                SimpleNamespace(id=2, type='GPU', name='Radeon RX 9070 GRE', vram=12)]
+    row = {'category': 'GPU', 'title': 'Видеокарта Radeon RX 9070 GRE'}
+    self.assertEqual(model_match(hardware, row), (2, 'matched'))
+
+ def test_discrete_rtx_2000_offer_never_matches_the_embedded_gpu(self):
+    from app.services.builds import desktop_gpu
+    from app.services.catalog_import import model_match
+    from types import SimpleNamespace
+    embedded=SimpleNamespace(id=1,type='GPU',name='RTX 2000 Ada Generation Embedded GPU',vram=16)
+    row={'category':'GPU','title':'Видеокарта NVIDIA RTX 2000 Ada 16 ГБ'}
+    self.assertEqual(model_match([embedded],row),(None,'unmatched'))
+    self.assertFalse(desktop_gpu(embedded.name))
  def test_missing_invalid_negative_unknown_currency(self):
     for column,value in [(3,''),(3,'NaN'),(3,'-1'),(3,'1e9'),(3,'123 / month'),(4,'USD'),(3,'1 23,00')]:
       with self.subTest(value=value):

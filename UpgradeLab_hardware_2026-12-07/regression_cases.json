@@ -1,0 +1,14 @@
+{
+  "purpose": "Fixtures to adapt to actual backend API and common validator. Only named checks are asserted, not entire compatibility.",
+  "checks": [
+    {"id":"production_20261209_cooler_conflict","case_offer":"regard:719813","cooler_offer":"regard:654703","gpu_offer":"regard:769916","expected":{"cooler_height_check":"incompatible","gpu_length_check":"pass","overall":"incompatible"},"reason":"150 mm > 140 mm"},
+    {"id":"baa308m_arctic","case_fact":"ex_baa-308m","cooler_fact":"arctic_freezer36_black","expected":{"cooler_height_check":"incompatible","overall":"incompatible"},"reason":"159 mm > 140 mm"},
+    {"id":"baa308m_palit5080","case_fact":"ex_baa-308m","gpu_fact":"palit_5080_gamingpro_oc_v1","expected":{"gpu_length_check":"incompatible","overall":"incompatible"},"reason":"331.9 mm > 240 mm"},
+    {"id":"cc560_arctic","case_fact":"dc_cc560_argb_v3","cooler_fact":"arctic_freezer36_black","expected":{"cooler_height_check":"pass"},"reason":"159 mm <= 165 mm; other constraints independent"},
+    {"id":"baa403_distinct","case_fact":"ex_baa-403","expected":{"max_gpu_length_mm":250,"max_cpu_cooler_height_mm":140}},
+    {"id":"unknown_cbr_vrm","motherboard_offer":"regard:1057734","expected":{"vrm_power_design":"unknown_if_no_other_verified_evidence"}},
+    {"id":"fps_target_consistency","scenario":{"cpu":"Ryzen 5 5600","gpu_before":"GTX 1660 SUPER","gpu_after":"RTX 5060 Ti 8 GB","game":"Cyberpunk 2077","settings":"1440p High","budget_rub":65000,"target_fps":60},"fixture":{"before_fps":24,"after_fps":57,"expected_target_reached":false,"expected_gain_percent":137.5},"note":"Fixture values from prior report; current rerun may differ. Assert consistency of computed value and text, not frozen FPS for all prices/models."},
+    {"id":"vr14_cuda","required_dedicated_vram_gb":14,"gpu_vram_gb":12,"expected":"not_confirmed_sufficient"},
+    {"id":"job_deadline","expected":"terminal or explicitly partial bounded result; cancelled jobs release compute slot; known hard conflicts never returned"}
+  ]
+}

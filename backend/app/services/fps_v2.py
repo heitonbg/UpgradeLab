@@ -5,7 +5,7 @@ Unknown features and unsupported settings produce no invented v2 FPS.
 from app.schemas.calculate import GameName,CalcMode
 from app.services.performance import (
     PROFILE_FRAME_TIME_METHOD, estimate_profile_fps as estimate_fps, fps_outlook,
-    cpu_capacity, gpu_capacity, cs2_cpu_basis,
+    cpu_capacity, gpu_capacity, cs2_cpu_reference,
 )
 from app.core.constants import GAME_PROFILES
 from app.services.benchmark_model_v2 import predict_pair
@@ -30,7 +30,12 @@ def predict(cpu,gpu,game,resolution='1080p',preset='high',ram_type=None,ram_chan
     gc=gpu_capacity(gpu.raw_score,gpu.name,game,mode)*scale
     outlook=fps_outlook(value,gpu.name,game,mode)
     warnings=['Расчёт времени кадра по игровому профилю ещё не прошёл независимую валидацию.']
-    if 'x3d' in cpu.name.lower() and cs2_cpu_basis(cpu.name) is None:
+    cpu_reference = cs2_cpu_reference(cpu.name) if game == GameName.CS2 else None
+    if game == GameName.CS2 and cpu_reference is None:
+        warnings.append('Для этого CPU используется резервная оценка по CPU Mark.')
+    elif cpu_reference and cpu_reference['kind'] == 'related_cpu':
+        warnings.append('Приближённая CPU-опора взята у родственной модели. Собственного замера этого CPU в серии нет.')
+    if 'x3d' in cpu.name.lower() and cpu_reference is None:
         warnings.append('Для этой X3D-модели нет игровой CPU-опоры; преимущество кеша не подтверждено и отдельный бонус не применяется.')
     warnings.append('Single Thread Rating, архитектура, частоты и L3 отсутствуют в текущем Hardware; отдельные коэффициенты не подставлены.')
     if ram_capacity_gb is None:warnings.append('Объём RAM неизвестен.')
@@ -43,7 +48,9 @@ def predict(cpu,gpu,game,resolution='1080p',preset='high',ram_type=None,ram_chan
         'method':(outlook['method'] if game == GameName.CS2 and mode == CalcMode.MODE_1080P_LOW
                   else PROFILE_FRAME_TIME_METHOD),
         'confidence':'heuristic','cpu_ceiling':cc,'gpu_ceiling':gc,
-        'limiting_component':'CPU' if cc<gc else 'GPU','cpu_basis':'game_reference_or_legacy_curve',
+        'limiting_component':'CPU' if cc<gc else 'GPU',
+        'cpu_basis':cpu_reference['kind'] if cpu_reference else 'cpu_mark_fallback',
+        'cpu_reference':cpu_reference,
         'features':{'cpu_mark':cpu.raw_score,'single_thread_rating':None,'gpu_g3d_mark':gpu.raw_score,
                     'gpu_vram_gb':gpu.vram,'ram_capacity_gb':ram_capacity_gb,'ram_type':ram_type,'ram_channels':ram_channels},
         'sources':outlook['sources'],'warnings':warnings,'note':outlook['note']}

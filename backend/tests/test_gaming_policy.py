@@ -71,7 +71,9 @@ class GamingPolicyTests(unittest.TestCase):
         self.assertNotIn(office, result)
         self.assertNotIn(expensive, result)
         self.assertTrue(all(item.condition == 'new' for item in result))
-        self.assertIn(old, gaming_cases([old, gaming], 70000, 'budget'))
+        # The documented price floor applies to the budget style too.
+        used = case('PowerCool Slim V2', office.price_rub, 'used')
+        self.assertEqual(gaming_cases([old, gaming, used], 70000, 'budget'), [gaming, used])
 
     def test_case_accessories_never_fill_the_case_slot(self):
         def offer(name):

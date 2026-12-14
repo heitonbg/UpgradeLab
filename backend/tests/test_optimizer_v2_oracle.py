@@ -44,11 +44,21 @@ class OptimizerV2OracleTests(unittest.TestCase):
     def test_multicore_mark_cannot_hide_a_weak_per_core_cpu_proxy(self):
         totals=[7000,16000,22000,27000,45000]
         per_core=[1750,2600,2900,3300,3600]
-        many=cpu_gaming_percentile(Obj(raw_score=45000,cores=16),totals,per_core,'AM4')
-        balanced=cpu_gaming_percentile(Obj(raw_score=27000,cores=8),totals,per_core,'AM4')
+        many=cpu_gaming_percentile(Obj(raw_score=45000,cores=16),totals,per_core)
+        balanced=cpu_gaming_percentile(Obj(raw_score=27000,cores=8),totals,per_core)
         self.assertGreater(many['total'],balanced['total'])
         self.assertLess(many['effective'],balanced['effective'])
-        self.assertIsNone(cpu_gaming_percentile(Obj(raw_score=45000,cores=None),totals,per_core,'AM4')['per_core'])
+        self.assertIsNone(cpu_gaming_percentile(Obj(raw_score=45000,cores=None),totals,per_core)['per_core'])
+
+    def test_per_core_proxy_has_no_vendor_exception_and_skips_hybrid_layouts(self):
+        totals = [16000, 27000, 45000]
+        per_core = [2000, 3000, 4000]
+        amd = Obj(name='AMD Ryzen 5 4500', raw_score=16000, cores=6)
+        intel = Obj(name='Intel Core i5-12400F', raw_score=16000, cores=6)
+        hybrid = Obj(name='Intel Core i5-13600K', raw_score=27000, cores=14)
+        self.assertEqual(cpu_gaming_percentile(amd, totals, per_core),
+                         cpu_gaming_percentile(intel, totals, per_core))
+        self.assertIsNone(cpu_gaming_percentile(hybrid, totals, per_core)['per_core'])
 
     def test_ssd_frontier_keeps_affordable_1tb_nvme_and_separate_sources(self):
         drives=[Obj(id=1,source='regard',price_rub=9720),

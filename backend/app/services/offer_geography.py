@@ -72,7 +72,8 @@ def costed(row):
     return SimpleNamespace(**data)
 
 def financial_evidence(result,db,payload):
-    from app.db.models import StoreOffer,Hardware
+    from app.db.models import Hardware
+    from app.services.offers import selection_offer
     from app.core.price_time import current_verification
     variants=[result,*result.get('alternatives',[])]
     for variant in variants:
@@ -81,7 +82,7 @@ def financial_evidence(result,db,payload):
         unknown=False;seller=False
         technical=[]
         for part in variant.get('parts',[]):
-            row=db.get(StoreOffer,part.get('offer_id')) if part.get('offer_id') else None
+            row=selection_offer(db, part.get('offer_id'))
             if row is None:
                 if part.get('price') != 0:
                     stock_confirmed.append(False)
@@ -89,7 +90,7 @@ def financial_evidence(result,db,payload):
             attributes = json.loads(row.attributes)
             checked = current_verification(attributes.get('price_verification', {}))
             g=geo_details(row,payload);seller|=row.source=='upgradelab';unknown|=not g['local_match'] and (payload.geo_mode!='delivery' or g['delivery_cost_unknown'])
-            part.update(geography=g,price_origin=row.origin,listing_fingerprint=json.loads(row.attributes).get('listing_fingerprint'),goods_price_rub=row.price_rub,
+            part.update(geography=g,price_origin=row.origin,listing_fingerprint=attributes.get('listing_fingerprint'),goods_price_rub=row.price_rub,
                         delivery_cost_rub=g['delivery_cost_rub'] if payload.geo_mode in ('local','delivery') else None)
             confirmed = row.source != 'upgradelab' and (g['availability_status'] == 'in_stock'
                          or bool(row.origin == 'product_page' and checked and attributes.get('page_stock') == 'in_stock'))
@@ -101,9 +102,9 @@ def financial_evidence(result,db,payload):
         parts_by_type={p.get('type'):p for p in variant.get('parts',[])}
         from app.services.technical_evidence import storage_status,psu_status
         board_part=parts_by_type.get('motherboard',{});drive_part=parts_by_type.get('storage',{});supply_part=parts_by_type.get('psu',{})
-        board=db.get(StoreOffer,board_part.get('offer_id')) if board_part.get('offer_id') else None
-        drive=db.get(StoreOffer,drive_part.get('offer_id')) if drive_part.get('offer_id') else None
-        supply=db.get(StoreOffer,supply_part.get('offer_id')) if supply_part.get('offer_id') else None
+        board=selection_offer(db, board_part.get('offer_id'))
+        drive=selection_offer(db, drive_part.get('offer_id'))
+        supply=selection_offer(db, supply_part.get('offer_id'))
         if board and drive:
             evidence=storage_status(board,drive);drive_part['compatibility']=evidence;technical.append(evidence)
         if supply:
@@ -112,13 +113,15 @@ def financial_evidence(result,db,payload):
             evidence=psu_status(supply,cpu,gpu);supply_part['compatibility']=evidence;technical.append(evidence)
         from app.services.physical_fit import physical_fit
         gpu_part=parts_by_type.get('GPU',{});case_part=parts_by_type.get('case',{});cooler_part=parts_by_type.get('cooler',{})
-        physical_rows=[db.get(StoreOffer,p['offer_id']) if p.get('offer_id') else None for p in (gpu_part,case_part,cooler_part)]
+        physical_rows=[selection_offer(db, p.get('offer_id')) for p in (gpu_part,case_part,cooler_part)]
         if not payload.auto_parts:
             physical_rows[1] = physical_rows[1] or payload.case
             physical_rows[2] = physical_rows[2] or payload.cooler
         physical=physical_fit(board,physical_rows[0],physical_rows[1],supply,physical_rows[2])
         variant['physical_compatibility']=physical
         technical.append(physical)
+        if variant.get('integrated_graphics') and not variant.get('display_output_confirmed'):
+            technical.append({'status': 'unknown', 'reason': 'motherboard_video_output_unknown'})
         variant['compatibility_status']='incompatible' if any(e['status']=='incompatible' for e in technical) else 'unknown' if any(e['status']=='unknown' for e in technical) else 'compatible' if technical else 'unknown'
         if variant['compatibility_status']!='compatible':
             variant['purchase_ready']=False
@@ -128,9 +131,6 @@ def financial_evidence(result,db,payload):
         variant['financial_scope']='goods_and_known_delivery' if payload.geo_mode=='delivery' else 'goods_only'
         warnings=[]
         if unknown:warnings.append('Стоимость доставки неизвестна; итог покупки не подтверждён.')
-        if variant['compatibility_status']!='compatible':warnings.append('Недостаточно технических характеристик для гарантии совместимости.')
-        if case_part and cooler_part and 'case_cooler_height' in physical.get('missing', ()):
-            warnings.append('По высоте кулера совместимость не подтверждена. Перед покупкой сверьте высоту кулера и лимит корпуса.')
         if seller:warnings.append('Цена и наличие частного продавца являются его заявлением.')
         if warnings:variant['price_note']=' '.join(warnings)
         variant['payable_total_rub']=variant.get('total_price') if variant.get('purchase_ready') else None

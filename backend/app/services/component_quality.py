@@ -168,6 +168,8 @@ def quality_check(offer, socket=None):
                 if claimed_rating and claimed_rating[1].lower() != rating.split()[-1].lower():
                     return None, "В объявлении указан другой класс сертификата, чем в спецификации модели."
                 return {"model": model, "label": rating, "watts": watts, "source_url": url,
+                        "protections": protections,
+                        "native_gpu_power": model in ('DeepCool PN850M', 'DeepCool PN750M', 'MSI MAG A750GL PCIE5'),
                         "claims": [f"{watts} Вт · ATX", rating] + (["Защиты: " + ', '.join(protections)] if protections else ["Набор защит проверьте в документации конкретной ревизии"]),
                         "basis": "Характеристики модели по данным производителя; подлинность товара продавца отдельно не проверена."}, None
         return None, "Модель БП не подтверждена: одной надписи «650 Вт» или «80 PLUS» недостаточно."
@@ -239,7 +241,9 @@ def quality_check(offer, socket=None):
         return None, "Для этой серии SSD не подтверждены характеристики."
     if offer.category == 'cooler':
         for pattern, model, url in COOLERS:
-            supported = ({'AM4', 'AM5', 'LGA1700', 'LGA1851'} if model in
+            supported = ({'AM4', 'AM5', 'LGA1151', 'LGA1200', 'LGA1700', 'LGA1851'}
+                         if model == 'DeepCool AG400' else
+                         {'AM4', 'AM5', 'LGA1700', 'LGA1851'} if model in
                          ('ARCTIC Freezer 36', 'DeepCool AK400', 'Thermalright Phantom Spirit 120 SE')
                          else SOCKETS)
             if re.search(pattern, title, re.I) and socket in supported:

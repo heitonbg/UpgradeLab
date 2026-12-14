@@ -1,6 +1,7 @@
 """Read-only price evidence for immutable saved build/upgrade snapshots."""
 import json
 import re
+from functools import lru_cache
 from sqlalchemy import select
 from app.core.price_time import as_utc, iso_utc, current_verification, OFFER_TTL, VERIFICATION_TTL
 from app.core import price_time
@@ -22,6 +23,7 @@ def snapshot_items(result):
                       'name': result.get('upgrade_name') or result.get('upgrade_component') or 'Апгрейд'}]
     return [{
         'name': part.get('name') or 'Компонент', 'type': part.get('type'), 'price_basis':part.get('price_basis'),
+        'quantity': part.get('quantity', 1),
         'historical_price': amount(part.get('price')),
         'offer_id': part.get('offer_id'), 'url': part.get('price_url'),
         'offer_name': part.get('price_offer_name'),
@@ -67,7 +69,7 @@ def capture_snapshot(db, result):
     items = snapshot_items(result)
     for item in items:
         row = linked_offer(db, item)
-        if row is not None and row.price_rub == item['historical_price']:
+        if row is not None and row.price_rub * item['quantity'] == item['historical_price']:
             item['offer_name'] = row.name
             item['observed_at'] = item['observed_at'] or iso_utc(row.observed_at)
             try:
@@ -80,17 +82,20 @@ def capture_snapshot(db, result):
     return {'version': 1, 'items': items}
 
 
-def review_prices(db, data):
+def safe_offer_ids(db):
+    try:
+        return {row.id for row in available_offers(db, internal_synced=True)}
+    except (ValueError, TypeError, AttributeError):
+        return set()
+
+
+def review_prices(db, data, load_safe_ids=None):
     result = data.get('result') if isinstance(data.get('result'), dict) else {}
     historical = amount(result.get('total_price') if 'total_price' in result else result.get('avg_price'))
     stored = data.get('price_snapshot')
     items = stored.get('items') if isinstance(stored, dict) and stored.get('version') == 1 else None
     items = items if isinstance(items, list) else snapshot_items(result)
-    try:
-        safe_ids = {row.id for row in available_offers(db)}
-    except (ValueError, TypeError, AttributeError):
-        # Corrupt legacy metadata must not prevent access to historical data.
-        safe_ids = set()
+    safe_ids = None
     output = []
     for item in items:
         if not isinstance(item, dict):
@@ -132,21 +137,25 @@ def review_prices(db, data):
         if row.origin == 'catalog_import':
             from app.services.catalog_freshness import catalog_price_state
             entry.update(catalog_price_state(row.observed_at))
-        entry.update(latest_price=row.price_rub, latest_observed_at=iso_utc(row.observed_at),
-                     changed=price is not None and row.price_rub != price, state='unconfirmed')
+        quantity = item.get('quantity', 1)
+        current_cost = row.price_rub * (quantity if isinstance(quantity, int) and 1 <= quantity <= 16 else 1)
+        entry.update(latest_price=current_cost, latest_observed_at=iso_utc(row.observed_at),
+                     changed=price is not None and current_cost != price, state='unconfirmed')
         try:
             verification = json.loads(row.attributes).get('price_verification', {})
         except (ValueError, TypeError, AttributeError):
             verification = {}
         verification = verification if isinstance(verification, dict) else {}
         checked = current_verification(verification)
+        if safe_ids is None:
+            safe_ids = load_safe_ids() if load_safe_ids is not None else safe_offer_ids(db)
         safe = row.id in safe_ids
         if fresh(row) and safe and verification.get('status') != 'unavailable' and (checked or row.origin == 'feed'):
             observed = as_utc(row.observed_at)
             until = observed + OFFER_TTL
             if checked:
                 until = min(until, as_utc(checked) + VERIFICATION_TTL)
-            entry.update(confirmed_price=row.price_rub, confirmed_at=checked,
+            entry.update(confirmed_price=current_cost, confirmed_at=checked,
                          valid_until=iso_utc(until), state='confirmed' if checked else 'feed')
         elif verification.get('status') == 'unavailable':
             entry['state'] = 'unavailable'
@@ -165,7 +174,15 @@ def review_prices(db, data):
     }
 
 
-def saved_build_view(db, build):
+def saved_build_view(db, build, load_safe_ids=None):
     data = json.loads(build.data)
     return {**data, 'id': build.id, 'created_at': iso_utc(build.created_at),
-            'price_review': review_prices(db, data)}
+            'price_review': review_prices(db, data, load_safe_ids)}
+
+
+def saved_build_views(db, rows):
+    @lru_cache(maxsize=1)
+    def load_safe_ids():
+        return safe_offer_ids(db)
+
+    return [saved_build_view(db, row, load_safe_ids) for row in rows]

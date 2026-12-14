@@ -32,15 +32,17 @@ def planning_reserves(pool, budget, ram_types=None, ram_capacity_gb=16):
 
 
 def partial_budget_plan(pool, budget, preferred_source=None, compatible=None, ranker=None,
-                        ram_types=None, ram_capacity_gb=16, require_missing_reserves=True):
-    reserves = planning_reserves(pool, budget, ram_types, ram_capacity_gb)
+                        ram_types=None, ram_capacity_gb=16, require_missing_reserves=True,
+                        *, categories=CATEGORIES, observed_only=False):
+    reserves = ({category: min((row.price_rub for row in pool[category]), default=0) for category in categories}
+                if observed_only else planning_reserves(pool, budget, ram_types, ram_capacity_gb))
     if not require_missing_reserves:
-        reserves = dict.fromkeys(CATEGORIES, 0)
+        reserves = dict.fromkeys(categories, 0)
     # Beam search considers skipping an unaffordable category, instead of
     # displaying independent quotes whose combined price exceeds the budget.
     states = [([], 0, 0)]  # rows, quoted cost, reserve for skipped categories
-    for index, category in enumerate(CATEGORIES):
-        remaining = sum(reserves[c] for c in CATEGORIES[index+1:])
+    for index, category in enumerate(categories):
+        remaining = sum(reserves[c] for c in categories[index+1:])
         choices = sorted(pool[category], key=lambda row: (row.price_rub, row.id))
         next_states = []
         for rows, subtotal, skipped in states:

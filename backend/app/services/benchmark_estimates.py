@@ -8,6 +8,7 @@ import math
 import re
 from functools import lru_cache
 from pathlib import Path
+from app.services.selection_cache import memoized_check
 
 
 @lru_cache(maxsize=1)
@@ -32,6 +33,7 @@ def fpshq_top50_rows():
     return document["rows"]
 
 
+@memoized_check
 def fpshq_gpu_reference(gpu_name, game, mode, score_hint=None):
     """GPU-only FPSHQ reference; never represents a tested CPU/GPU pair."""
     resolution = {"1080p_high": "1080p", "1440p_high": "1440p", "4k_high": "4K"}.get(mode)
@@ -56,7 +58,7 @@ def fpshq_gpu_reference(gpu_name, game, mode, score_hint=None):
     if not candidate_key:
         return None
     exact = next((row for row in rows if signature(row.get("gpu", ""), "GPU") == candidate_key), None)
-    family_key = {"rtx5090d": "rtx5090", "rtx5090dv2": "rtx5090", "rtx4090d": "rtx4090"}.get(candidate_key)
+    family_key = {"rtx5090d": "rtx5090", "rtx4090d": "rtx4090"}.get(candidate_key)
     fallback = next((row for row in rows if signature(row.get("gpu", ""), "GPU") == family_key), None) if family_key and exact is None else None
     family_proxy = fallback is not None
     reference = exact or fallback

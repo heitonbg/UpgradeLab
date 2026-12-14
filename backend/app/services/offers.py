@@ -9,10 +9,13 @@ from app.services.network_policy import NetworkPolicyError
 from app.services.source_outcomes import SourceFailure, diagnose_source, http_outcome, outcome_code, public_outcome, public_runtime_message
 from urllib.parse import unquote, urlsplit
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import timedelta
 from app.core.price_time import as_utc, db_now, iso_utc, is_fresh, current_verification, OFFER_TTL, SEARCH_TTL, OBSERVATION_SKEW
 from pathlib import Path
 from functools import lru_cache
+from types import SimpleNamespace
 from sqlalchemy import select, or_, and_
 from app.core.config import settings, BACKEND_DIR
 from app.core.stores import PARTNER_CATALOG_SOURCES, STORES
@@ -21,6 +24,8 @@ from app.schemas.offers import OfferInput, LABELS
 from app.services.hardware_matching import match_model
 from app.services.search_projection import search_page
 from app.services.store_providers import fetch, search_public, search_url
+from app.services.selection_cache import read_offer_attributes
+from app.services.gpu_specs import RTX_2000_ADA_SKU
 
 
 def fresh(offer):
@@ -31,12 +36,28 @@ def fresh(offer):
 def model_signatures(name, kind):
     text = name.lower()
     if kind == "CPU":
-        pattern = r"(ryzen\s*[3579]\s*\d{4,5}[a-z0-9]*|i[3579][-\s]*\d{4,5}[a-z0-9]*|fx[-\s]*\d{4}[a-z0-9]*)"
+        pattern = (r"(\bcore\s*ultra\s*[3579]\s*[- ]?\d{3,4}[a-z0-9]*(?:\s+plus)?|"
+                   r"\bcore\s*[3579](?:\s+|\s*-\s*)\d{3}[a-z0-9]*|"
+                   r"\bryzen\s*[3579]\s*(?:pro\s+)?\d{4,5}[a-z0-9]*|"
+                   r"\bryzen\s+threadripper\s+(?:pro\s+)?\d{4,5}[a-z0-9]*|"
+                   r"i[3579][-\s]*\d{4,5}[a-z0-9]*(?:\s+cpt\b)?|fx[-\s]*\d{4}[a-z0-9]*)")
     else:
-        pattern = (r"\b(rtx[\s-]*(?:4090|5090)[\s-]*d(?:[\s-]*v2)?\b|"
+        pattern = (r"\b(rtx[\s-]*2000(?:e\b|(?:[\s-]+ada\b(?:[\s-]+generation\b)?"
+                   r"(?:[\s-]+(?:embedded|laptop|mobile)\b)?)?)\b|"
+                   r"rtx[\s-]*(?:4090|5090)[\s-]*d(?:[\s-]*v2)?\b|rx[\s-]*\d{4}[\s-]*gre\b|"
+                   r"rx[\s-]*5[0-9]{2}x\b|"
                    r"(?:rtx|gtx|gts|gt|rx)[\s-]*\d{3,4}(?!\d)(?:[\s-]*(?:ti[\s-]*super|ti|super|xtx|xt)\b)?|"
                    r"(?:rx[\s-]*)?vega[\s-]*(?:56|64)\b|arc[\s-]*[ab]\d{3}\b)")
-    return frozenset(re.sub(r"[^a-z0-9]", "", match).replace('rxvega', 'vega') for match in re.findall(pattern, text))
+    signatures = {re.sub(r"[^a-z0-9]", "", match).replace('rxvega', 'vega')
+                  for match in re.findall(pattern, text)}
+    if kind == 'GPU':
+        signatures = {re.sub(r'^rtx2000adageneration', 'rtx2000ada', value) for value in signatures}
+        if 'rtx2000ada' in signatures:
+            signatures.remove('rtx2000ada')
+            signatures.add('rtx2000')
+        if re.search(rf'(?<![\w-]){RTX_2000_ADA_SKU}(?![\w-])', text):
+            signatures.add('rtx2000')
+    return frozenset(signatures)
 
 
 def signature(name, kind):
@@ -50,6 +71,10 @@ def consistent_hardware_title(title, model, kind):
     if len(stated) > 1 or stated and canonical and stated != canonical:
         return False
     if kind == 'GPU':
+        embedded_title = bool(re.search(r'\bembedded\b', title, re.I))
+        embedded_model = bool(re.search(r'\bembedded\b', getattr(model, 'name', ''), re.I))
+        if embedded_title != embedded_model:
+            return False
         capacities = {int(value) for value in re.findall(r'\b(\d+)\s*(?:GB|ГБ)\b', title, re.I)}
         vram = getattr(model, 'vram', None)
         if len(capacities) > 1 or capacities and vram and capacities != {vram}:
@@ -62,9 +87,12 @@ def offer_model_signatures(row):
     return model_signatures(row.name, row.category) | model_signatures(path, row.category)
 
 
+@lru_cache(maxsize=8192)
 def component_listing(name):
     # Store search often returns entire PCs, notebooks and accessories alongside
     # a GPU. Those must not acquire the GPU's performance score or price.
+    if re.match(r'^\s*процессор\s+', name, re.I):
+        name = re.sub(r'\(\s*без\s+кулера\s*\)\s*$', '', name, flags=re.I)
     return not re.search(r"компьютер|системный блок|пэвм|ноутбук|моноблок|комплект|материнск|кулер|вентилятор|водоблок|радиатор|кабель|крепление|\bbundle\b|\bwaterblock\b|\blaptop\b|\bnotebook\b|\bssd\s*\d|\bwindows\b|\bfreedos\b|\bloq\b|\bkbd\b", name, re.I)
 
 
@@ -93,7 +121,7 @@ def match_offer(hardware, row):
     memory = re.search(r"\b(\d+)\s*(?:gb|гб)\b", row.name, re.I)
     if memory and row.category == "GPU":
         matches = [h for h in matches if h.vram == int(memory.group(1))]
-    return matches[0] if len(matches) == 1 else None
+    return matches[0] if len(matches) == 1 and consistent_hardware_title(row.name, matches[0], row.category) else None
 
 
 @lru_cache(maxsize=16384)
@@ -198,12 +226,57 @@ def public_offer(row):
 def usable_offer_attributes(attributes, include_unavailable=False):
     from app.services.price_verification import recent_check
 
-    verification = json.loads(attributes).get('price_verification', {})
+    verification = read_offer_attributes(attributes).get('price_verification', {})
     message = str(verification.get('message', ''))
     if re.search(r'не соответствует выбранной|модель.*не соответствует|outofstock|soldout|нет в наличии', message, re.I):
         return False
     return (include_unavailable or verification.get('status') != 'unavailable'
             or not recent_check(verification, 10))
+
+
+_local_snapshot = ContextVar('local_assembly_offers', default=None)
+
+
+@contextmanager
+def local_assembly_snapshot(db):
+    """Keep local catalog reads consistent within one selection request."""
+    from app.services.internal_offers import sync_internal
+
+    if sync_internal(db):
+        db.commit()
+    token = _local_snapshot.set((db, {}))
+    try:
+        yield
+    finally:
+        _local_snapshot.reset(token)
+
+
+def has_local_assembly_snapshot(db):
+    state = _local_snapshot.get()
+    return state is not None and state[0] is db
+
+
+def selection_offer(db, offer_id):
+    """Resolve the original goods record from the request snapshot."""
+    if not offer_id:
+        return None
+    state = _local_snapshot.get()
+    if state is not None and state[0] is db:
+        row = state[1].get('offer_ids', {}).get(offer_id)
+        if row is not None:
+            return row
+    return db.get(StoreOffer, offer_id)
+
+
+def assembly_hardware(db):
+    """Share the hardware catalog with the local inventory across both budgets."""
+    state = _local_snapshot.get()
+    if state is None or state[0] is not db:
+        return tuple(db.scalars(select(Hardware)))
+    cache = state[1]
+    if 'hardware' not in cache:
+        cache['hardware'] = tuple(db.scalars(select(Hardware)))
+    return cache['hardware']
 
 
 def available_offers(db, sources=None, category=None, include_unavailable=False,include_ineligible=False, *, browse=False, internal_synced=False, search_payload=None, selection_filter=None, check_anomalies=True):
@@ -212,6 +285,29 @@ def available_offers(db, sources=None, category=None, include_unavailable=False,
     if inventory is not None:
         rows = [r for r in inventory if (category is None or r.category==category) and (r.source=='reference' or sources is None or r.source in sources)]
         return _matching_search_rows(rows, search_payload) if search_payload is not None else rows
+    state = _local_snapshot.get()
+    if (state is not None and state[0] is db and sources is not None and category is None
+            and not browse and not include_ineligible and search_payload is None
+            and selection_filter is None and check_anomalies):
+        from app.services.offer_geography import query_scope
+
+        scope = query_scope()
+        key = (tuple(sorted(set(sources))), *(getattr(scope, field, None) for field in
+                ('condition', 'geo_mode', 'city_id', 'max_price', 'catalog_only')))
+        cache = state[1]
+        if key not in cache:
+            observed = _load_available_offers(db, sources, None, True, False, internal_synced=True, snapshot=True)
+            verified = tuple(row for row in observed if usable_offer_attributes(row.attributes))
+            cache[key] = (tuple(observed), verified)
+        return list(cache[key][0 if include_unavailable else 1])
+    return _load_available_offers(db, sources, category, include_unavailable, include_ineligible,
+                                  browse=browse, internal_synced=internal_synced, search_payload=search_payload,
+                                  selection_filter=selection_filter, check_anomalies=check_anomalies)
+
+
+def _load_available_offers(db, sources, category, include_unavailable, include_ineligible, *,
+                           browse=False, internal_synced=False, search_payload=None,
+                           selection_filter=None, check_anomalies=True, snapshot=False):
     from app.services.internal_offers import sync_internal
     if not internal_synced:
         sync_internal(db, browse=browse)
@@ -229,7 +325,13 @@ def available_offers(db, sources=None, category=None, include_unavailable=False,
     selected_query = query if sources is None else query.where(StoreOffer.source.in_(sources))
     if selection_filter is not None:
         selected_query = selected_query.where(selection_filter)
-    rows = list(db.scalars(selected_query.order_by(StoreOffer.price_rub, StoreOffer.id)))
+    def load(statement):
+        if snapshot:
+            columns = statement.with_only_columns(*StoreOffer.__table__.c)
+            return (SimpleNamespace(**row) for row in db.execute(columns).mappings())
+        return db.scalars(statement)
+
+    rows = list(load(selected_query.order_by(StoreOffer.price_rub, StoreOffer.id)))
     if not rows:
         return []
     if sources is not None and check_anomalies:
@@ -237,7 +339,7 @@ def available_offers(db, sources=None, category=None, include_unavailable=False,
         if any(row.hardware_id is not None and row.category in ('CPU', 'GPU') for row in rows):
             peer_ids = selected_query.with_only_columns(StoreOffer.hardware_id).where(
                 StoreOffer.category.in_(('CPU', 'GPU')), StoreOffer.hardware_id.is_not(None))
-            rows.extend(db.scalars(query.where(StoreOffer.source.not_in(sources),
+            rows.extend(load(query.where(StoreOffer.source.not_in(sources),
                                                StoreOffer.hardware_id.in_(peer_ids))))
     from app.services.offer_safety import safe_offers
     hardware_ids = sorted({row.hardware_id for row in rows if row.hardware_id is not None})
@@ -256,8 +358,11 @@ def available_offers(db, sources=None, category=None, include_unavailable=False,
     from app.services.catalog_access import filter_catalog
     from app.services.offer_geography import filter_geography,costed
     selected=filter_catalog(db, rows, browse=browse)
-    if not include_ineligible:selected=[row for row in selected if json.loads(row.attributes).get('optimizer_eligible',True)]
-    return sorted((costed(row) for row in filter_geography(selected)),key=lambda row:(row.price_rub,row.id))
+    if not include_ineligible:selected=[row for row in selected if read_offer_attributes(row.attributes).get('optimizer_eligible',True)]
+    selected = filter_geography(selected)
+    if snapshot:
+        _local_snapshot.get()[1].setdefault('offer_ids', {}).update((row.id, row) for row in selected)
+    return sorted((costed(row) for row in selected),key=lambda row:(row.price_rub,row.id))
 
 
 def public_catalog_lookup(payload):

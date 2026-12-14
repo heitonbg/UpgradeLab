@@ -1,0 +1,59 @@
+{
+  "offers": 11218,
+  "by_store_category": {
+    "regard": {
+      "case": 1260,
+      "cooler": 1038,
+      "gpu": 288,
+      "motherboard": 517,
+      "psu": 781,
+      "cpu": 123,
+      "ram": 858,
+      "ssd": 564,
+      "hdd": 148
+    },
+    "e2e4": {
+      "case": 1609,
+      "cooler": 849,
+      "gpu": 250,
+      "motherboard": 473,
+      "psu": 950,
+      "cpu": 141,
+      "ram": 760,
+      "ssd": 489,
+      "hdd": 120
+    }
+  },
+  "official_model_facts": 62,
+  "offers_with_official_facts": 354,
+  "by_status": {
+    "unresearched": 1862,
+    "partial_official": 354,
+    "retailer_only": 9002
+  },
+  "official_by_category": {
+    "case": 315,
+    "cooler": 15,
+    "gpu": 5,
+    "motherboard": 18,
+    "psu": 1,
+    "cpu": 0,
+    "ram": 0,
+    "ssd": 0,
+    "hdd": 0
+  },
+  "retailer_any": 9338,
+  "excluded_accessories": {
+    "regard:gpu_accessory": 1,
+    "regard:cooling_accessory": 2070
+  },
+  "source_total_rows": {
+    "regard": 79477,
+    "e2e4": 121878
+  },
+  "full_compatibility_verified": 0,
+  "verified_max_cpu_cooler_height_mm_case": 315,
+  "verified_length_mm_gpu": 5,
+  "verified_height_mm_cooler": 15,
+  "verified_vrm_power_design_motherboard": 12
+}

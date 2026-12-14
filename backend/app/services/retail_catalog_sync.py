@@ -148,8 +148,11 @@ def _completed_partner_receipt(engine, path, schema, rights):
         report = import_receipt(json.loads(receipt.report))
         if report.get('file_sha256') != file_hash or report.get('schema_sha256') != schema_hash:
             return None
-        expected = digest([schema.source, file_hash, schema_hash, digest(hardware_snapshot(db)),
-                           rights.model_dump(), 'public-noncommercial', False, False])
+        identity = [schema.source, file_hash, schema_hash, digest(hardware_snapshot(db)),
+                    rights.model_dump(), 'public-noncommercial', False, False]
+        if schema.input_adapter == 'e2e4-native-v1' and schema.complete:
+            identity.append('update_only')
+        expected = digest(identity)
         if receipt.key == expected:
             return {**report, 'idempotent': True}
     return None
@@ -175,7 +178,8 @@ def _apply_partner_file(engine, path, schema_path, schema, rights):
         raise CatalogError('no_public_candidates')
     native_vendor_sheet = schema.input_adapter in ('e2e4-native-v1', 'kns-native-v1')
     return apply_import(engine, path, schema_path, plan, rights.model_dump(),
-                        audience='public-noncommercial', allow_rejected=native_vendor_sheet)
+                        audience='public-noncommercial', allow_rejected=native_vendor_sheet,
+                        update_only=schema.input_adapter == 'e2e4-native-v1', _reuse_prepared=True)
 
 
 def import_price_packs(engine, directory: Path | None = None):

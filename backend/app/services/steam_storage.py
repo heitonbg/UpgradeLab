@@ -33,22 +33,27 @@ def reset_requirements_cache_once(engine, revision):
         conn.execute(delete(Task).where(Task.task_type == 'requirements'))
         conn.execute(delete(SteamRequirements))
         conn.execute(insert(Source).values(source=marker))
-    _ready_indexed.cache_clear()
+    _indexed_recommended.cache_clear()
     return True
 
 
-def wait_for_search_requirements(session_factory, game, on_wait):
+def wait_for_search_requirements(session_factory, game, on_wait, *, assembly=False):
     """Wait outside the calculation and outside any write transaction."""
     import time
+    from app.services.search_budget import checkpoint
 
     if not settings.steam_requirements_enabled or not settings.steam_worker_enabled or local_game(game) is None:
         return None
     with session_factory() as db:
         state = request_requirements(db, game)
+        if (assembly and state['refresh_pending'] and not state.get('requirements')
+                and _local_ready(local_game(game), db)):
+            return state
     deadline = time.monotonic() + settings.steam_search_wait_seconds
     if state['refresh_pending'] and not state.get('requirements'):
         on_wait('Проверяем требования игры в Steam')
         while state['refresh_pending'] and time.monotonic() < deadline:
+            checkpoint()
             time.sleep(min(1.0, max(0, deadline - time.monotonic())))
             with session_factory() as db:
                 state = read_status(db, game)
@@ -112,24 +117,89 @@ def _hardware_for_ready(engine,epoch):
         return tuple(SimpleNamespace(id=r.id,type=r.type,name=r.name,raw_score=r.raw_score) for r in rows)
 
 @lru_cache(maxsize=2000)
-def _ready_indexed(engine,epoch,game_id):
-    game=local_game(game_id);rec=game.get('recommended_requirements') or {}
-    if not isinstance(rec,dict) or not rec.get('cpu') or not rec.get('gpu'):return False
+def _indexed_recommended(engine,epoch,game_id):
+    from app.services.steam_parser import match_level, split_requirements
+    from app.services.external_fps_model import profiles_by_id
+    game = local_game(game_id)
+    rec = game.get('recommended_requirements') or {}
+    if not isinstance(rec, dict) or not rec.get('cpu') or not rec.get('gpu'):
+        return {}
     rows=_hardware_for_ready(engine,epoch)
-    from app.services.cpu_requirements import CpuRequirementResolver
-    from app.services.requirements_anchored_fps import resolve_gpu_requirement
-    cpu=CpuRequirementResolver([r for r in rows if r.type=='CPU']).resolve(rec['cpu'])
-    gpu=resolve_gpu_requirement(rec['gpu'],[r for r in rows if r.type=='GPU'])
-    return cpu.get('status')==gpu.get('status')=='resolved_exact_models'
+    fields = split_requirements(f"<b>Processor:</b> {rec['cpu']} <b>Graphics:</b> {rec['gpu']}")
+    # The compact Steam index omits memory. Use the same catalog record
+    # only when its two model descriptions still match the index.
+    profile = (profiles_by_id().get(game_id) or {}).get('recommended_requirements') or {}
+    ram = profile.get('ram_gb')
+    if (type(ram) is int and ram > 0
+            and all(profile.get(key) == rec[key] for key in ('cpu', 'gpu'))):
+        fields['ram_gb'] = ram
+    # Offline developer targets, only for the corresponding indexed record.
+    # Steam app 3357650 and the saved Steam fixture for app 1903340.
+    targets = {
+        'pcgb:pragmata-124136': ('balanced', '3357650'),
+        'pcgb:clair-obscur-expedition-33-280622': ('high', '1903340'),
+    }
+    if game_id in targets and ram == 16 and fields.get('ram_gb') == 16:
+        preset, app_id = targets[game_id]
+        fields.update(target_preset=preset, target_resolution='1080p', target_fps=60,
+                      target_source_url=f'https://store.steampowered.com/app/{app_id}/')
+    return match_level(fields, [r for r in rows if r.type == 'CPU'], [r for r in rows if r.type == 'GPU'])
 
-def _local_ready(game,db=None):
-    if db is None:return False
+def _local_recommended(game, db):
     import time
-    return _ready_indexed(db.get_bind().engine,int(time.monotonic()//300),str(game['id']))
+    return _indexed_recommended(db.get_bind().engine, int(time.monotonic()//300), str(game['id']))
+
+def _local_ready(game, db=None):
+    return db is not None and bool(_local_recommended(game, db).get('fully_resolved'))
+
+def recommended_reference(game, db):
+    """Return ranking references only. Never infer FPS from hardware scores."""
+    state = current_status(game) or {}
+    level = (state.get('requirements') or {}).get('recommended') or {}
+    source = state.get('source_url')
+    def usable(data):
+        return bool(data.get('fully_resolved') or
+                    (data.get('cpu_match') or {}).get('reference_cpu_mark') and
+                    (data.get('gpu_match') or {}).get('reference_gpu_mark'))
+    if not usable(level):
+        entry = local_game(game)
+        if not entry:
+            return None
+        level = _local_recommended(entry, db)
+        source = entry.get('source_url')
+    if usable(level):
+        cpu = level['cpu_match'].get('reference_cpu_mark')
+        gpu = level['gpu_match'].get('reference_gpu_mark')
+        if cpu and gpu and cpu > 0 and gpu > 0:
+            vram = level.get('vram_gb_values') or []
+            return {'game': game, 'source_url': source, 'cpu_mark': cpu, 'gpu_mark': gpu,
+                    'cpu': level['cpu'], 'gpu': level['gpu'], 'ram_gb': level.get('ram_gb'),
+                    'partial': not level.get('fully_resolved'),
+                    'target_fps': level.get('target_fps'), 'target_resolution': level.get('target_resolution'),
+                    'target_preset': level.get('target_preset'),
+                    'target_source_url': level.get('target_source_url') or source,
+                    'vram_gb_values': vram,
+                    'vram_gb': vram[0] if len(vram) == 1 else None}
+    return None
 
 def _parsed(row):
-    try:return json.loads(row.parsed_json) if row else None
-    except (ValueError,TypeError):return None
+    if not row:
+        return None
+    try:
+        parsed = json.loads(row.parsed_json)
+    except (ValueError, TypeError):
+        return None
+    if parsed and parsed.get('parser_version') == 'steam_requirements_v1':
+        # Recover new fields from the existing snapshot without another Steam
+        # request or a database write during a read-only status check.
+        from app.services.steam_parser import split_requirements
+        for key, html in (('minimum', row.minimum_html), ('recommended', row.recommended_html)):
+            if html and parsed.get(key):
+                fields = split_requirements(html)
+                parsed[key].update(ram_gb=fields['ram_gb'], target_preset=fields['target_preset'])
+        if parsed.get('official_target'):
+            parsed['official_target']['preset'] = parsed['recommended']['target_preset']
+    return parsed
 
 def read_status(db,game):
     game=local_game(game)
@@ -273,7 +343,10 @@ def finish_task(engine,task,owner,data,appid,now=None):
         row=db.get(SteamRequirements,task['game_id']) or SteamRequirements(game_id=task['game_id'])
         old=_parsed(row) or {}
         # A temporarily empty or less-complete payload cannot erase good stored requirements.
-        quality=lambda p:(sum(bool(p.get(level,{}).get('fully_resolved')) for level in ('minimum','recommended')),sum(bool(p.get(level,{}).get(field)) for level in ('minimum','recommended') for field in ('cpu','gpu')))
+        def quality(snapshot):
+            return tuple((bool(snapshot.get(level, {}).get('fully_resolved')),
+                          sum(bool(snapshot.get(level, {}).get(field)) for field in ('cpu', 'gpu')))
+                         for level in ('recommended', 'minimum'))
         if not old or quality(parsed)>=quality(old):
             raw=data.get('pc_requirements');raw=raw if isinstance(raw,dict) else {}
             stored={**parsed,**{kind:{k:v for k,v in parsed[kind].items() if k!='raw_html'} for kind in ('minimum','recommended')}}
@@ -294,7 +367,8 @@ def enriched_profile(base, game=None):
     for level in ('minimum','recommended'):
         fields=parsed.get(level,{})
         if fields.get('fully_resolved'):
-            result[level+'_requirements']={'cpu':fields['cpu'],'gpu':' or '.join(m['name'] for m in fields['gpu_match']['resolved_models'])}
+            result[level+'_requirements']={'cpu':fields['cpu'],'gpu':' or '.join(m['name'] for m in fields['gpu_match']['resolved_models']),
+                                           'ram_gb':fields.get('ram_gb'), 'vram_gb_values':fields.get('vram_gb_values', [])}
     result['developer_target']=parsed.get('official_target')
     minimum = parsed.get('minimum') or {}
     if minimum.get('target_fps') is not None:

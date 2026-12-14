@@ -1,6 +1,8 @@
 const money = value => Number.isFinite(value) ? value.toLocaleString('ru-RU') + ' ₽' : 'неизвестна'
 const basisLabels = {
-  target_fps_value_in_budget: 'Цена всей сборки сравнивается с целью FPS. Разница до 3 FPS считается сопоставимой.',
+  recommended_requirements: 'Для сравнения использованы рейтинги CPU и видеокарт из рекомендованных требований. Достижение цели FPS не подтверждено.',
+  target_fps_value_in_budget: 'Учитываются цена всей сборки, достижение цели и отдача от доплаты.',
+  workload_value: 'Учитываются ресурсы для заявленных задач и полная цена ПК.',
   target_fps_then_complete_cost: 'Варианты, достигшие цели, сравниваются по полной цене.',
   target_fps_platform_tier_and_performance: 'При выборе учитывались класс процессора и прогноз FPS в бюджете.',
   cpu_mark: 'Рабочий подбор по CPU Mark.',
@@ -15,7 +17,8 @@ const exclusionLabels = {
 export function RecommendationDetails({ evidence, fpsDetails, hideBudget = false, showExpert = true }) {
   if (!evidence) return null
   const { comparison, budget_remaining: remaining } = evidence
-  const excluded = Object.entries(evidence.search_limits?.excluded_pairs || {}).filter(([, count]) => count > 0)
+  const search = evidence.search_limits
+  const limited = search?.time_limit_reached || search?.profiles?.some(profile=>profile.time_limit_reached)
   return <section className="recommendation-details">
     {!hideBudget && Number.isFinite(remaining) && <p>{remaining >= 0 ? 'Останется в бюджете' : 'Понадобится доплатить'} · {money(Math.abs(remaining))}</p>}
     {comparison && Number.isFinite(comparison.extra_price) && <p>
@@ -27,9 +30,23 @@ export function RecommendationDetails({ evidence, fpsDetails, hideBudget = false
     {showExpert&&<details>
       <summary>Подробнее о подборе</summary>
       {basisLabels[evidence.basis] && <p>{basisLabels[evidence.basis]}</p>}
+      {evidence.game_requirements?.map(ref => (
+        <div key={ref.game}>
+          <strong>{ref.game} · рекомендованные требования</strong>
+          <ul>
+            <li>Процессор · {ref.cpu}</li>
+            <li>Видеокарта · {ref.gpu}</li>
+            {Number.isFinite(ref.ram_gb) && <li>Оперативная память · {ref.ram_gb} ГБ</li>}
+          </ul>
+          {/^https:\/\/(store\.steampowered\.com|pcgamebenchmarks\.com)\//i.test(ref.source_url) &&
+            <a href={ref.source_url} target="_blank" rel="noopener noreferrer">
+              {ref.source_url.includes('steampowered.com') ? 'Требования в Steam' : 'Данные PCGameBenchmarks'}
+            </a>}
+        </div>
+      ))}
       {evidence.limiting_component && <p>Ограничение FPS: {evidence.limiting_component === 'GPU' ? 'видеокарта' : evidence.limiting_component === 'CPU' ? 'процессор' : 'смешанная нагрузка'}.</p>}
       {evidence.modeled_limiting_component&&!evidence.limiting_component&&<p>По модели ограничивает {evidence.modeled_limiting_component==='GPU'?'видеокарта':'процессор'}. Это оценка по профилю игры.</p>}
-      {evidence.search_limits?.time_limit_reached && <p>Поиск остановлен по времени; могут существовать другие варианты.</p>}
+      {limited && <p>Поиск остановлен по времени. Другие варианты могли остаться вне перебора.</p>}
       <p>Перед покупкой проверьте совместимость, цену и наличие деталей.</p>
       {fpsDetails}
     </details>}

@@ -137,11 +137,12 @@ def internal_resale_estimates(db):
     return quotes
 
 
-def upgrade_price_map(db, sources=None):
+def upgrade_price_map(db, sources=None, *, market_rows=None):
     quotes = price_map(db, sources)
     # Upgrade estimates deliberately accept the documented seven-day observation window.
     # The generic offer list uses a stricter 24-hour window intended for a new PC purchase.
-    for row in upgrade_market_rows(db, sources):
+    rows = upgrade_market_rows(db, sources) if market_rows is None else market_rows
+    for row in rows:
         if not row.hardware_id:
             continue
         previous = quotes.get(row.hardware_id)

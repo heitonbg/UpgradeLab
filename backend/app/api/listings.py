@@ -1,8 +1,8 @@
-from fastapi import APIRouter, status, HTTPException, Response
+from fastapi import APIRouter, status, HTTPException, Query, Response
 from app.api.deps import DBSession
 from app.api.account import AuthUser
 from app.db.models import Listing, ListingOwner, ListingDelivery
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from app.crud import listing as listing_crud
 from app.schemas.listing import ListingCreate, ListingOut, ListingUpdate
 from app.services.listing_validation import validate_model
@@ -10,6 +10,56 @@ from app.core.price_time import db_now
 from app.services.listing_details import listing_view,save_details,save_delivery
 
 router = APIRouter(prefix="/api", tags=["listings"])
+
+
+@router.get("/marketplace")
+def marketplace(db: DBSession, page: int = Query(1, ge=1, le=100000), size: int = Query(24, ge=1, le=100),
+                search: str = Query('', max_length=200), city_id: str | None = None,
+                deal: str = 'all', category: str = 'all', condition: str = 'all',
+                min_price: int | None = Query(None, ge=0), max_price: int | None = Query(None, ge=0),
+                sort: str = 'newest'):
+    from app.services.cities import BY_ID
+
+    if city_id is not None and city_id not in BY_ID:
+        raise HTTPException(422, 'Неизвестный город')
+    if min_price is not None and max_price is not None and max_price < min_price:
+        raise HTTPException(422, 'Некорректный диапазон цены')
+    filters = [Listing.publication_status == 'active']
+    if city_id is not None:
+        filters.append(Listing.city_id == city_id)
+    title = Listing.title + ' ' + func.coalesce(Listing.description, '')
+    if category != 'all':
+        filters.append(func.coalesce(Listing.category, func.listing_category(title)) ==
+                       {'cpu': 'CPU', 'gpu': 'GPU'}.get(category, category))
+    if condition != 'all':
+        filters.append(Listing.condition == {'new': 'Новое', 'used': 'Б/У', 'broken': 'Неисправное'}.get(condition, condition))
+    if search.strip():
+        text = func.unicode_fold(title)
+        filters.append(text.contains(search.strip().casefold(), autoescape=True))
+    price = case((Listing.listing_type == 'sale', func.listing_price(Listing.price)), else_=None)
+    if deal != 'exchange':
+        if min_price is not None:
+            filters.append(price >= min_price)
+        if max_price is not None:
+            filters.append(price <= max_price)
+    counts = dict(db.execute(select(Listing.listing_type, func.count()).where(*filters)
+                             .group_by(Listing.listing_type)).all())
+    counts['all'] = sum(counts.values())
+    if deal != 'all':
+        filters.append(Listing.listing_type == deal)
+    order = [Listing.created_at.desc(), Listing.id.desc()]
+    if sort == 'price':
+        order.insert(0, price.asc().nulls_last())
+    rows = db.scalars(select(Listing).where(*filters).order_by(*order).offset((page - 1) * size).limit(size))
+    return {'items': [listing_view(db, row) for row in rows], 'total': counts.get(deal, 0), 'counts': counts}
+
+
+@router.get("/marketplace/{listing_id}", response_model=ListingOut)
+def marketplace_listing(listing_id: int, db: DBSession):
+    row = db.get(Listing, listing_id)
+    if not row or row.publication_status != 'active':
+        raise HTTPException(404, 'Объявление не найдено')
+    return listing_view(db, row)
 
 
 @router.get("/listings", response_model=list[ListingOut])

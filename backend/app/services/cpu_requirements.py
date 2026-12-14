@@ -7,22 +7,28 @@ from collections import defaultdict
 from typing import Any, Iterable
 
 from app.services.hardware_matching import model_key
+from app.services.selection_cache import memoized_check
 
 # Exact model tokens only. Family names and generic GHz/core-count statements
 # are intentionally handled separately and never promoted to a random SKU.
 _MODEL_TOKEN = re.compile(
     r"(?i)"
-    r"(?<![a-z0-9])(?:intel\s+)?(?:core\s*)?i[3579]\s*[- ]?\s*\d{3,5}[a-z0-9]{0,5}(?![a-z0-9])"
-    r"|(?<![a-z0-9])(?:amd\s+)?ryzen\s*[3579]\s*[- ]?\s*\d{4,5}[a-z0-9]{0,5}(?![a-z0-9])"
+    r"(?<![a-z0-9])(?:intel\s+)?core\s*ultra\s*[3579]\s*[- ]?\s*\d{3,4}[a-z0-9]{0,5}(?:\s+plus)?(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:intel\s+)?core\s*[3579](?:\s+|\s*-\s*)\d{3}[a-z0-9]{0,5}(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:intel\s+)?(?:core\s*)?i[3579]\s*[- ]?\s*\d{3,5}[a-z0-9]{0,5}(?:\s+cpt\b)?(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:amd\s+)?ryzen\s*[3579]\s*[- ]?\s*(?:pro\s+)?\d{4,5}[a-z0-9]{0,5}(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:amd\s+)?ryzen\s+threadripper\s+(?:pro\s+)?\d{4,5}[a-z0-9]{0,5}(?![a-z0-9])"
     r"|(?<![a-z0-9])r[3579]\s*[- ]?\s*\d{4,5}[a-z0-9]{0,5}(?![a-z0-9])"
     r"|(?<![a-z0-9])(?:amd\s+)?fx\s*[- ]?\s*\d{3,4}[a-z]{0,2}(?![a-z0-9])"
     r"|(?<![a-z0-9])(?:amd\s+)?phenom(?:\s+ii)?\s+x?[234]\s*[- ]?\s*\d{3,4}[a-z]{0,2}(?![a-z0-9])"
     r"|(?<![a-z0-9])(?:intel\s+)?core\s*2\s+(?:duo|quad)\s+[eq]\s*\d{3,4}(?![a-z0-9])"
 )
 _INTEL_FAMILY = re.compile(r"(?i)\b(?:intel\s+)?(?:core\s*)?i([3579])\b")
+_INTEL_ULTRA_FAMILY = re.compile(r"(?i)\b(?:intel\s+)?core\s+ultra\s*([3579])\b")
+_INTEL_CORE_FAMILY = re.compile(r"(?i)\b(?:intel\s+)?core\s*([3579])\b")
 _RYZEN_FAMILY = re.compile(r"(?i)\b(?:amd\s+)?ryzen\s*([3579])\b|\br([3579])\s*\d{4,5}")
 _GEN = re.compile(r"(?i)\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:gen(?:eration)?|generation)\b|\b(\d{1,2})\s*[- ]?gen\b")
-_SERIES = re.compile(r"(?i)\b(\d{4})\s*(?:series|series processors)\b")
+_SERIES = re.compile(r"(?i)\b(\d{3,5})\s*(?:series|series processors)\b")
 
 
 def _clean(text: str | None) -> str:
@@ -73,6 +79,32 @@ def _family_requirements(text: str) -> list[dict[str, Any]]:
         if generation is None and series and re.search(r"(?i)\b(?:intel|core|i[3579])\b", context):
             generation = series[0] // 1000 if series[0] >= 1000 else series[0]
         item = {"vendor": "intel", "family": f"i{number}", "generation": generation}
+        if item not in families:
+            families.append(item)
+    for match in _INTEL_ULTRA_FAMILY.finditer(value):
+        number = int(match.group(1))
+        context = value[max(0, match.start() - 28):match.end() + 36]
+        explicit_gen = _GEN.search(context)
+        generation = int(next(group for group in explicit_gen.groups() if group)) if explicit_gen else None
+        if generation is None and series and re.search(r"(?i)\b(?:intel|core|ultra)\b", context):
+            series_number = series[0]
+            generation = series_number // (1000 if series_number >= 1000 else 100)
+        item = {"vendor": "intel", "family": f"coreultra{number}", "generation": generation}
+        if item not in families:
+            families.append(item)
+    for match in _INTEL_CORE_FAMILY.finditer(value):
+        # Core 5/7/9 without "Ultra" is a separate recent Intel naming line.
+        # Do not let "Core Ultra" be consumed as that family.
+        if re.match(r"(?i)\s+ultra\b", value[match.end():]):
+            continue
+        number = int(match.group(1))
+        context = value[max(0, match.start() - 28):match.end() + 36]
+        explicit_gen = _GEN.search(context)
+        generation = int(next(group for group in explicit_gen.groups() if group)) if explicit_gen else None
+        if generation is None and series and re.search(r"(?i)\b(?:intel|core)\b", context):
+            series_number = series[0]
+            generation = series_number // (1000 if series_number >= 1000 else 100)
+        item = {"vendor": "intel", "family": f"core{number}", "generation": generation}
         if item not in families:
             families.append(item)
     for match in _RYZEN_FAMILY.finditer(value):
@@ -128,6 +160,13 @@ def _cpu_rows(cpu_catalog: Iterable[Any]) -> list[dict[str, Any]]:
 
 def _family_of_name(name: str) -> tuple[str, int | None] | None:
     value = _clean(name)
+    ultra = re.search(r"(?i)\b(?:intel\s+)?core\s+ultra\s*([3579])\s*[- ]?\s*(\d{3,4})", value)
+    if ultra:
+        digits = ultra.group(2)
+        return f"coreultra{ultra.group(1)}", int(digits[0])
+    intel_core = re.search(r"(?i)\b(?:intel\s+)?core\s*([3579])\s*[- ]?\s*(\d{3})", value)
+    if intel_core:
+        return f"core{intel_core.group(1)}", int(intel_core.group(2)[0])
     intel = re.search(r"(?i)\b(?:intel\s+)?(?:core\s*)?i([3579])\s*[- ]?\s*(\d{3,5})", value)
     if intel:
         digits = intel.group(2)
@@ -222,6 +261,7 @@ def _cached_resolver(fingerprint: tuple[tuple[int | None, str, float], ...]) -> 
     ])
 
 
+@memoized_check
 def resolver_for_catalog(cpu_catalog: Iterable[Any]) -> CpuRequirementResolver:
     # The cache key uses the source data. Parsing model names to compute a
     # key performed the costliest part of index construction on every hit.
